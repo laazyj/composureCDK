@@ -6,8 +6,11 @@ import { buildFixture } from "@composurecdk/cdk-testing";
 import { ref } from "@composurecdk/core";
 import { createWebAclBuilder } from "../src/web-acl-builder.js";
 import type { IWebAclRuleBuilder } from "../src/rule-builder.js";
+import { ruleStatements } from "../src/statements.js";
 
 const buildAndSynth = buildFixture(createWebAclBuilder, "Waf");
+
+const IP_SET_ARN = "arn:aws:wafv2:us-east-1:123456789012:regional/ipset/office/abc";
 
 const ADMIN_PATH = {
   byteMatchStatement: {
@@ -439,20 +442,20 @@ describe("rule helpers", () => {
   });
 
   describe("ipSet", () => {
-    it("references an IP set by ARN", () => {
-      const { template } = withRule((r) =>
-        r.ipSet("arn:aws:wafv2:us-east-1:123456789012:regional/ipset/office/abc").allow(),
-      );
+    it.each([
+      [
+        "ruleStatements.ipSet",
+        (r: IWebAclRuleBuilder) => r.statement(ruleStatements.ipSet(IP_SET_ARN)),
+      ],
+      ["the deprecated rule.ipSet", (r: IWebAclRuleBuilder) => r.ipSet(IP_SET_ARN)],
+    ])("references an IP set by ARN with %s", (_, match) => {
+      const { template } = withRule((r) => match(r).allow());
 
       template.hasResourceProperties("AWS::WAFv2::WebACL", {
         Rules: [
           Match.objectLike({
             Action: { Allow: {} },
-            Statement: {
-              IPSetReferenceStatement: {
-                Arn: "arn:aws:wafv2:us-east-1:123456789012:regional/ipset/office/abc",
-              },
-            },
+            Statement: { IPSetReferenceStatement: { Arn: IP_SET_ARN } },
           }),
         ],
       });
@@ -460,18 +463,20 @@ describe("rule helpers", () => {
 
     it("matches a forwarded IP", () => {
       const { template } = withRule((r) =>
-        r.ipSet("arn:ipset", {
-          headerName: "X-Forwarded-For",
-          fallbackBehavior: "NO_MATCH",
-          position: "FIRST",
-        }),
+        r.statement(
+          ruleStatements.ipSet(IP_SET_ARN, {
+            headerName: "X-Forwarded-For",
+            fallbackBehavior: "NO_MATCH",
+            position: "FIRST",
+          }),
+        ),
       );
 
       template.hasResourceProperties(
         "AWS::WAFv2::WebACL",
         ruleStatement({
           IPSetReferenceStatement: {
-            Arn: "arn:ipset",
+            Arn: IP_SET_ARN,
             IPSetForwardedIPConfig: {
               HeaderName: "X-Forwarded-For",
               FallbackBehavior: "NO_MATCH",
@@ -490,7 +495,9 @@ describe("rule helpers", () => {
         addresses: ["192.0.2.0/24"],
       });
       const { webAcl } = createWebAclBuilder()
-        .addRule("Office", (r) => r.ipSet(ref("ips", (s: CfnIPSet) => s.attrArn)).allow())
+        .addRule("Office", (r) =>
+          r.statement(ruleStatements.ipSet(ref("ips", (s: CfnIPSet) => s.attrArn))).allow(),
+        )
         .build(stack, "WithIpSet", { ips: office });
 
       const [rule] = webAcl.rules as CfnWebACL.RuleProperty[];

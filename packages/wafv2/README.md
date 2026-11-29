@@ -143,6 +143,19 @@ createWebAclBuilder()
 
 Each checks WAF's documented limits when it is called, skipping tokens: those in the table, 1 to 10 text transformations, a query argument name of at most 30 characters, and an ARN of 20 to 2,048 characters.
 
+`and(...statements)`, `or(...statements)` and `not(statement)` combine statements, and nest to any depth. A ref inside one, such as a regex pattern set's ARN, is resolved at build. WAF evaluates a rate-based or rule-group statement only as a rule's own statement, so nesting one, in a combinator or a `scopeDown()`, throws.
+
+```ts
+createWebAclBuilder().addRule("AdminFromAbroad", (rule) =>
+  rule.statement(
+    ruleStatements.and(
+      ruleStatements.byteMatch(fieldToMatch.uriPath(), "STARTS_WITH", "/admin"),
+      ruleStatements.not(ruleStatements.geoMatch(["GB"])),
+    ),
+  ),
+);
+```
+
 ### IP sets
 
 `ruleStatements.ipSet(arn, forwardedIp?)` matches requests from the addresses in an `AWS::WAFv2::IPSet`, given by ARN or as a `ref`. The rule blocks by default; `.allow()` makes it an allow-list. Pass `{ headerName, fallbackBehavior, position }` to match the address in a header such as `X-Forwarded-For` instead.

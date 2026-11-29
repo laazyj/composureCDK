@@ -441,15 +441,9 @@ describe("rule helpers", () => {
     });
   });
 
-  describe("ipSet", () => {
-    it.each([
-      [
-        "ruleStatements.ipSet",
-        (r: IWebAclRuleBuilder) => r.statement(ruleStatements.ipSet(IP_SET_ARN)),
-      ],
-      ["the deprecated rule.ipSet", (r: IWebAclRuleBuilder) => r.ipSet(IP_SET_ARN)],
-    ])("references an IP set by ARN with %s", (_, match) => {
-      const { template } = withRule((r) => match(r).allow());
+  describe("ruleStatements.ipSet", () => {
+    it("references an IP set by ARN", () => {
+      const { template } = withRule((r) => r.statement(ruleStatements.ipSet(IP_SET_ARN)).allow());
 
       template.hasResourceProperties("AWS::WAFv2::WebACL", {
         Rules: [

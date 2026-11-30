@@ -12,7 +12,7 @@ An app has four layers, and dependencies point one way down this list (LAYER-1):
 
 | Layer             | What it owns                                                                              | Where it lives                                 |
 | ----------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **Configuration** | What changes with the environment: the account, and the context that selects a variant    | `config.ts`                                    |
+| **Configuration** | What changes with the environment: the account, and any other context the app reads       | `config.ts`                                    |
 | **App**           | Policy that holds whatever the system contains: template hygiene, alarm routing           | `app.ts`                                       |
 | **Stack**         | Deployment units: account and region, tags, retention, deploy order                       | inline at first, then `stacks.ts`              |
 | **System**        | The architecture: `compose()`, its components, their configuration and their dependencies | `app.ts` at first, then one file per subsystem |
@@ -21,44 +21,30 @@ Each layer uses only what the layers before it provide. A component never reads 
 
 ## Configuration: read once, into typed settings
 
-Read context and environment variables in one module, validate them against a closed set, and hand the rest of the app typed settings (LAYER-2, LAYER-3). The choice is configuration; what each choice means is code.
+Read context and environment variables in one module, check them, and hand the rest of the app typed settings (LAYER-2).
 
 ```ts
 export const ACCOUNT_KEY = "feedback:account";
-export const ACCOUNT_CLASS_KEY = "feedback:accountClass";
-
-const ACCOUNT_CLASSES = ["integrated", "personal"] as const;
-type AccountClass = (typeof ACCOUNT_CLASSES)[number];
 
 export interface Settings {
   readonly account: string;
-  readonly accountClass: AccountClass;
-  readonly throttle: { readonly rateLimit: number; readonly burstLimit: number };
 }
 
-const BY_CLASS: Record<AccountClass, Omit<Settings, "account">> = {
-  integrated: { accountClass: "integrated", throttle: { rateLimit: 50, burstLimit: 100 } },
-  personal: { accountClass: "personal", throttle: { rateLimit: 3, burstLimit: 3 } },
-};
-
 export function settings(app: App, env: NodeJS.ProcessEnv = process.env): Settings {
-  const account: unknown = app.node.tryGetContext(ACCOUNT_KEY) ?? env.CDK_DEFAULT_ACCOUNT;
+  const account: unknown = app.node.tryGetContext(ACCOUNT_KEY);
   if (typeof account !== "string" || account === "") {
-    throw new Error(`Set -c ${ACCOUNT_KEY}=<account> or CDK_DEFAULT_ACCOUNT`);
+    throw new Error(`Set -c ${ACCOUNT_KEY}=<account>`);
   }
-  const accountClass: unknown = app.node.tryGetContext(ACCOUNT_CLASS_KEY) ?? "integrated";
-  if (!ACCOUNT_CLASSES.includes(accountClass as AccountClass)) {
-    throw new Error(
-      `${ACCOUNT_CLASS_KEY} must be one of ${ACCOUNT_CLASSES.join(", ")}, not ${JSON.stringify(accountClass)}`,
-    );
+  const credentials = env.CDK_DEFAULT_ACCOUNT;
+  if (credentials && credentials !== account) {
+    throw new Error(`The credentials are for account ${credentials}, not ${account}`);
   }
-  return { account, ...BY_CLASS[accountClass as AccountClass] };
+  return { account };
 }
 ```
 
-- **There is no default account.** Synthesis fails fast without one (LAYER-4).
+- **There is no default account, and it must match the credentials,** so synthesis fails fast (LAYER-4).
 - **`env` is a parameter**, so a test can drive it instead of the machine's environment.
-- **A typo can't deploy the other variant**, because an unknown value throws.
 
 ## The system: start with one `compose()`
 
@@ -176,7 +162,7 @@ A subsystem asks for what it needs as a typed parameter, and never imports anoth
 
 ```ts
 /** Accepts feedback over HTTPS and queues it. */
-export function ingestEdge(settings: Settings, { queue }: { queue: Ref<IQueue> }) {
+export function ingestEdge({ queue }: { queue: Ref<IQueue> }) {
   return compose(
     {
       /** Validates a submission and queues it. */
@@ -186,10 +172,6 @@ export function ingestEdge(settings: Settings, { queue }: { queue: Ref<IQueue> }
       /** The public endpoint. */
       api: createRestApiBuilder()
         .restApiName("Feedback")
-        .deployOptions({
-          throttlingRateLimit: settings.throttle.rateLimit,
-          throttlingBurstLimit: settings.throttle.burstLimit,
-        })
         .addMethod(
           "POST",
           ref("accept", (r: FunctionBuilderResult) => new LambdaIntegration(r.function)),
@@ -206,13 +188,13 @@ export function ingestEdge(settings: Settings, { queue }: { queue: Ref<IQueue> }
 compose(
   {
     dataPlane: dataPlane(),
-    ingestEdge: ingestEdge(config, { queue: ref("dataPlane", (r: DataPlane) => r.queue.queue) }),
+    ingestEdge: ingestEdge({ queue: ref("dataPlane", (r: DataPlane) => r.queue.queue) }),
   },
   { dataPlane: [], ingestEdge: ["dataPlane"] },
 );
 ```
 
-Settings reach a subsystem as parameters, never as context it reads itself. Where configuration chooses between two shapes of the system, the choice is an expression in this `compose()` call (LAYER-9).
+A subsystem that needs a setting takes it as a parameter, never as context it reads itself. Where configuration chooses between two shapes of the system, the choice is an expression in this `compose()` call (LAYER-9).
 
 **Split before production.** Nesting a `compose()` changes the construct path of everything in it, and so its logical IDs: the bucket's `FeedbackdataF4A54D3B` becomes `FeedbackdataPlanedata63640C24`, and CloudFormation replaces it (PATH-1). Settle the hierarchy before the first production deploy. If you must restructure a deployed system, pin the old IDs with [`at()`](../architecture.md#pinning-a-components-construct-id-with-at), or with [`overrideLogicalIds`](../architecture.md#pinning-a-resources-logical-id-with-overridelogicalids) for a resource that moves between builders and whose replacement would do harm (PATH-3), and prove the refactor is pure by diffing the synthesized templates resource by resource (PATH-2). Don't wrap app subsystems in [`scoped()`](../architecture.md#encapsulating-a-system-with-scoped), for the same reason (INLINE-7).
 
@@ -264,7 +246,7 @@ export function buildApp(app = new App()) {
   compose(
     {
       dataPlane: dataPlane(),
-      ingestEdge: ingestEdge(config, { queue: ref("dataPlane", (r: DataPlane) => r.queue.queue) }),
+      ingestEdge: ingestEdge({ queue: ref("dataPlane", (r: DataPlane) => r.queue.queue) }),
     },
     { dataPlane: [], ingestEdge: ["dataPlane"] },
   )

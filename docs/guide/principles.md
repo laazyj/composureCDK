@@ -108,6 +108,7 @@ Configuration may choose the system's shape, but only as an expression in the ap
 ### LAYER-10: Cross a stack boundary with `ref` in one account, and by deterministic name across accounts
 
 - **Within one account, in the same region or another:** a `ref` between stacks becomes a cross-stack reference, whose strength is your decision. A strong reference to another region goes through CDK's export custom resources and blocks replacing the resource it points at, so replacing it takes two deploys. A weak one reads the value with `Fn::GetStackOutput` and blocks nothing.
+- **When a name links two stacks in one account instead of a `ref`:** nothing orders their deploys. Add the deploy order with `addStackDependency(…, reason)` in the stack layer, and test it.
 - **Across accounts, or into a stack that may not exist:** both sides import one function that builds the name, and the system takes the link as an optional typed input. For example, an approval step in a pipeline's account that waits on an alarm in the service's account names the alarm by ARN, and both sides import the helper that builds it.
 
 Make the link visible in the declaration rather than hiding it. Test the name helper by rebuilding the name from the synthesized resource's properties, so it can't drift from what the builder produces.
@@ -288,7 +289,7 @@ Diff the synthesized templates resource by resource, for every stack and every d
 
 ### PATH-3: When a resource has to move, keep its ID or plan its replacement
 
-- To nest a deployed system without changing its IDs, pin them with `at(id, component)`.
+- To nest a deployed system without changing its IDs, pin them with `at(id, component)`, giving the component's full build id, not its key.
 - When a resource changes which construct creates it (a builder option replaces a workaround, or it moves between builders), `at()` can't keep its path. If it needs a pin (below), pin its logical ID with `overrideLogicalIds(component, select)`.
 - Otherwise CloudFormation creates the new resource before deleting the old one. Plan for both existing at once (for example `retainOnDelete`), and change a unique physical name, or keep it through the builder's `configure` hook.
 - Rename with `cdk refactor`.
@@ -333,7 +334,7 @@ That means the sorted list of alarms (by component key, TEST-7), IAM statements 
 
 ### TEST-5: Check every stack for annotations, with `it.each` so a failure names the stack
 
-CDK reports some mistakes only as warnings on synth, such as an unset cross-stack reference strength.
+CDK reports some mistakes only as warnings on synth, such as an unset cross-stack reference strength. When the app can synthesize only once, as some construct libraries require, read each stack's messages from that one cloud assembly.
 
 `core` · `established`
 

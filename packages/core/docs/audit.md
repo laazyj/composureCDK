@@ -14,6 +14,8 @@ Read the [agent rules](agent-rules.md) and the [review rubric](review-rubric.md)
 
 Record the app's ComposureCDK version. A rule that names an API the app's version lacks is "needs upgrade", not a breach.
 
+To audit a builder library, record its own ComposureCDK version, and prove each deploy impact on a representative consumer system built from the package. The [library rules](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#writing-a-builder-library) say which other rules apply.
+
 ## What to check
 
 Go through every rule in the agent rules, not only the rubric's checks. For each rule, decide whether it applies to this app, and if it does, look for breaches. Use the rubric's [severities](review-rubric.md#severity), as it applies them to an audit. The rubric's PATH-1 and LAYER-7 checks are written for a change; in an audit, report a construct-path hazard that a likely edit would trigger under PATH-3 or PATH-4, as should fix.

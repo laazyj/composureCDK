@@ -62,7 +62,7 @@ Throw on an unknown value, so a typo can't deploy the other variant. Check combi
 
 ### LAYER-4: Don't hard-code the account; check the credentials against the account you expect
 
-Take the expected account from committed configuration or explicit context, and fail synthesis when it is missing or differs from the account the credentials resolve to (`CDK_DEFAULT_ACCOUNT`). Comparing `CDK_DEFAULT_ACCOUNT` with itself proves nothing.
+Take the expected account from committed configuration or explicit context, such as a value the deploy pipeline passes from a stored variable so a public repository needn't commit it. Fail synthesis when it is missing or differs from the account the credentials resolve to (`CDK_DEFAULT_ACCOUNT`). Comparing `CDK_DEFAULT_ACCOUNT` with itself proves nothing.
 
 `practice` · `established`
 
@@ -87,7 +87,7 @@ A stack carries its account and region, tags, description, deploy order, and any
 
 Place the **top-level subsystems**, never their inner components, so each deployment unit matches part of the architecture. Each stack source is a stack builder with its own environment, or a stack built in the stack layer when the app needs a handle for retention, Aspects or deploy order. A builder's stack is named after the system and its key or group, so renaming either replaces a deployed stack: pin it with `.stackName()`, or with `at()`.
 
-A subsystem that spans regions, such as a CloudFront app with parts that must be in `us-east-1`, can't be placed whole. Pass it the region's stack as a typed input, and let it place its region-bound components itself, keeping the rest in its parent's stack with [`BUILD_SCOPE`](../stack-management.md#3-stack-map-withstacks). In a flat system, the top-level keys are the components themselves.
+A subsystem that spans regions, such as a CloudFront app with parts that must be in `us-east-1`, can't be placed whole. Pass it the region's stack as a typed input, and let it place its region-bound components itself, keeping the rest in its parent's stack with [`BUILD_SCOPE`](../stack-management.md#3-stack-map-withstacks). In a flat system, the top-level keys are the components themselves, and `.withStacks(map)` may send several of them to the same stack built in the stack layer.
 
 A deployment framework that supplies its own `Stack` subclass needs the stack layer from the start. If that stack needs a component that is already built (say its environment comes from a pipeline construct), build that part of the system first, then the stacks, then the rest, until stack sources can depend on components.
 
@@ -206,7 +206,7 @@ A state-machine definition, constants, log formats and URI helpers live in helpe
 
 `core` · `established`
 
-### INLINE-6: Don't export internal helpers; delete unused ones on every refactor
+### INLINE-6: Export only what another module or test imports; delete unused helpers and options on every refactor
 
 Keep `xOf` selectors private. Keep a one-line `ref` beside its only consumer, and move it to a shared module only once a second consumer needs it.
 
@@ -254,7 +254,9 @@ App-wide policy reaches only constructs in the tree. A builder can add resources
 
 ### DEFAULT-1: Know how a builder's defaults combine with what you pass, and add only the difference
 
-Top-level props replace the default, so passing a config object, or a list such as `.lifecycleRules([...])`, can drop the whole default. Override only what differs: spread the exported defaults (`BUCKET_DEFAULTS`, `DEFAULT_BUCKET_LIFECYCLE_RULES`, …) and add the difference. To change one entry of a default list, keep the others (filter by `id`) and replace that one. Then check how what you add combines with what stays: an expiry rule on a versioned bucket combines with the default noncurrent-version rule, and keeps objects longer than either says alone.
+Top-level props replace the default, so passing a config object, or a list such as `.lifecycleRules([...])`, can drop the whole default, so repeat each of its fields you still want, such as a log prefix. Override only what differs: spread the exported defaults (`BUCKET_DEFAULTS`, `DEFAULT_BUCKET_LIFECYCLE_RULES`, …) and add the difference. To change one entry of a default list, keep the others (filter by `id`) and replace that one. Then check how what you add combines with what stays: an expiry rule on a versioned bucket combines with the default noncurrent-version rule, and keeps objects longer than either says alone.
+
+Don't restate a default, in a setter that passes the default's value or in a comment that describes it. A restated value stops tracking the library's, and a comment drifts. The exception is a default DEFAULT-3 asks you to state.
 
 `core` · `established` · gap: [#907](https://github.com/laazyj/composureCDK/issues/907) · see: [Defaults](../architecture.md#defaults), [ADR-0009](../adr/0009-defaults-yield-to-mutually-exclusive-siblings.md)
 
@@ -289,15 +291,23 @@ Diff the synthesized templates resource by resource, for every stack and every d
 - To nest a deployed system without changing its IDs, pin them with `at(id, component)`.
 - Otherwise CloudFormation creates the new resource before deleting the old one. Plan for both existing at once (for example `retainOnDelete`), and change a unique physical name, or keep it through the builder's `configure` hook.
 - Rename with `cdk refactor`, or pin a critical resource with `overrideLogicalId`.
-- Before any change could move it, pin and retain a resource whose replacement would fail (a distribution whose alias is in use, a fixed physical name) or whose loss is costly (a hosted zone's delegation).
+- Before any change could move it, pin the logical ID of a resource whose replacement would fail: a distribution whose alias is in use, or anything with a fixed physical name, such as a CloudFront Function or a budget. Pin and retain one whose loss is costly, such as a hosted zone. A pin keeps the ID but doesn't stop deletion, so retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)` beside it.
+
+A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `overrideLogicalId`, or a literal id at a stack's root.
 
 `core` · `established` · see: [Pinning a component's construct id](../architecture.md#pinning-a-components-construct-id-with-at)
 
+### PATH-4: Build the system under a constant id, never one derived from a setting
+
+The id passed to `build()` prefixes every construct path. Taken from configuration, such as a domain name, it lets a settings change replace most of the system's resources (PATH-1).
+
+`core` · `provisional`
+
 ## Tests
 
-### TEST-1: Build every test through one `testApp()` that pins every input from the environment
+### TEST-1: Build every test through one function that pins every input, with the CLI's context
 
-Load context from the same `cdk.json` the CLI uses, never a copy. Blank `CDK_DEFAULT_ACCOUNT` in the test config.
+Pass it the context from the same `cdk.json` the CLI uses, never a copy: an `App` built in a test gets none unless passed in (`new App({ context })`). If the app reads `CDK_DEFAULT_ACCOUNT`, blank it in the test config. Say what the tests replace on purpose, such as fixture content.
 
 `core` · `established`
 
@@ -379,7 +389,7 @@ Leave out what changes: remediation steps, runbook links and owners.
 
 ### ALARM-3: Decide where alarms go once, for the whole system, and in every region that has alarms
 
-Until then, alarms change state and notify no one. An alarm can only notify a topic in its own region. Route alarms with `alarmActionsPolicy` on the `App`, or on each region's stack when the topic differs by region. When the topic is a component, `.afterBuild()` is the escape hatch until the policy accepts one. Pin it with a test that every alarm in every stack has actions (TEST-9).
+Until then, alarms change state and notify no one. An alarm can only notify a topic in its own region. Route alarms with `alarmActionsPolicy` on the `App`, or on every stack in each region that has alarms when the topic differs by region. When the topic is a component, `.afterBuild()` is the escape hatch until the policy accepts one. However alarms are routed, pin it with a test that every alarm in every stack has actions (TEST-9).
 
 `core` · `established` · gap: [#908](https://github.com/laazyj/composureCDK/issues/908)
 

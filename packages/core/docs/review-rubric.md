@@ -38,7 +38,8 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 
 - **VOCAB-2** (blocking) A grant is wider than what the code does, such as `readWrite` where the handler only reads, an account or region wildcard in an ARN the code reaches in one account, or a deploy role a pull request's code can assume.
 - **LAYER-4** (should fix) An account ID is written into the app as a default or constant, or the expected account is read from `CDK_DEFAULT_ACCOUNT` itself, so the check against the credentials can't fail.
-- **PATH-3** (should fix) A resource whose replacement would fail (an alias in use, a fixed physical name) or whose deletion would be costly (a hosted zone) has no logical-ID pin or no retention.
+- **PATH-3** (should fix) A resource whose replacement would fail (an alias in use, a fixed physical name) has no logical-ID pin, or a resource whose deletion would be costly (a hosted zone) lacks a pin or retention. What counts as pinned is in PATH-3.
+- **PATH-4** (should fix) The system is built under an id taken from configuration: `.build(app, x)` where `x` comes from a setting.
 
 ### The declaration
 
@@ -50,6 +51,7 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 
 - **DECL-8** (blocking) A construct is created outside `compose()`, in a different stack or scope from the component it is passed into (or a value read from it is). Lookups and stacks are allowed. Fix: wrap the construct in a builder and make it a component, pinned with `at()` if it is already deployed. If the consuming prop takes no `ref`, report the library gap instead.
 - **DECL-8** (should fix) The same, but the construct shares its only consumer's stack.
+- **DECL-8** (consider) A lookup is made inside a system or subsystem module rather than passed in as a typed input.
 - **DECL-9** (blocking) Siblings change a shared parent through an `add*`-style call and the order matters, but neither lists the other in the dependency map.
 - **DECL-4** (should fix) A subsystem's module imports another subsystem's module, or uses another subsystem's key in a `ref`. Fix: take a typed `Ref<T>` parameter, and wire it in the app layer.
 - **DECL-6** (should fix) A component is built in a variable and post-processed, or wrapped in a helper (`withX(builder, …)`) that adds grants, alarms or configuration out of sight (INLINE-1).
@@ -61,24 +63,25 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 
 ### Layers and stacks
 
-- **LAYER-2** (should fix) `tryGetContext` or `process.env` is read below the app layer: in a subsystem, a component or a builder.
+- **LAYER-2** (should fix) `tryGetContext` or `process.env` is read, or a file is read (`readFileSync`, a JSON import), below the app layer: in a subsystem, a component or a builder.
 - **LAYER-3** (should fix) A context value is used without being checked against a closed set.
-- **LAYER-6** (should fix) A stack holds a resource of its own, created with `new X(stack, …)` and never passed into the system. If it is passed in, report DECL-8 instead.
+- **LAYER-6** (should fix) A stack holds a resource of its own, created in it outside any `compose()` (`new X(stack, …)` or a builder's `.build(stack, …)`) and never passed into the system. Report this rather than INLINE-5. If it is passed in, report DECL-8 instead.
 - **LAYER-6** (should fix) A stack is added per business area rather than per deployment unit (region, lifetime, blast radius, a reference cycle).
 - **LAYER-7** (should fix) A placement (`groupedStacks` or `withStacks`) places a subsystem's inner component rather than the subsystem, other than a region-bound component placed by its own subsystem.
 - **LAYER-7** (blocking) A stack built from a builder gets a new id, because its group, its `withStacks` key or the system id passed to `build()` is renamed, and the builder has no `.stackName()` or `at()` pin: the deployed stack is replaced.
 - **LAYER-10** (blocking) A name that links accounts or regions is written out on both sides rather than built by one helper both import.
 - **LAYER-10** (consider) A strong cross-region `ref` points at a resource the change could replace, which will take two deploys.
-- **ALARM-3** (should fix) A stack with alarms has no alarm routing, or routing is installed per region with no test that every alarm has actions.
+- **ALARM-3** (should fix) A stack with alarms has no alarm routing, or no test checks that every alarm in every stack has actions.
 
 ### The library's vocabulary and defaults
 
 - **VOCAB-1** (should fix) A raw `PolicyStatement`, `addToPrincipalPolicy` or L2 `grant*()` call where the library has a typed `*Grants`, or `grantVia` would do.
 - **VOCAB-3** (should fix) `node.addDependency(resolve(…))`, or an inline `Lifecycle` written only to order a deploy. Fix: `dependsOn(component, { target, sources })`.
 - **VOCAB-4** (should fix) An L1 construct where a ComposureCDK builder exists.
-- **DEFAULT-1** (should fix) A config object passed to a builder restates or drops its default, for example a list replaced rather than extended by spreading the exported default.
+- **DEFAULT-1** (should fix) A config object or list passed to a builder drops part of its default, for example a list replaced rather than extended by spreading the exported default.
+- **DEFAULT-1** (consider) A setter or comment restates a default that would hold anyway, other than one DEFAULT-3 asks you to state.
 - **DEFAULT-2** (blocking) A secure default is switched off anywhere but explicitly, at the call site. Recommended alarms are ALARM-1's.
-- **ALARM-1** (should fix) A recommended alarm is switched off (`recommendedAlarms(false)`, or a key set to `false`) with no reason specific to the system.
+- **ALARM-1** (should fix) An alarm the builder would otherwise create is switched off (`recommendedAlarms(false)`, or a key set to `false`) with no reason specific to the system.
 
 ### Tests
 
@@ -86,7 +89,7 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **TEST-4** (should fix) IAM statements, trust conditions, alarms, policies, retention or ID pins are checked with `arrayContaining`, `objectLike`, a text search or only a snapshot, where `toEqual` would pin them.
 - **TEST-8** (should fix) A loop over found resources has no check that it found any, or selects them by the property it then asserts.
 - **TEST-5** (should fix) A stack is missing from the per-stack annotations check.
-- **TEST-1** (consider) A test builds `new App()` itself rather than through the shared `testApp()`.
+- **TEST-1** (consider) A test builds `new App()` itself rather than through the shared test app, or the shared test app doesn't load the `cdk.json` context.
 
 ### Builder libraries
 

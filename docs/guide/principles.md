@@ -407,7 +407,7 @@ Budgets and account-level alarms sit together, in a stack that is never torn dow
 
 ## Writing a builder library
 
-These apply when you publish builders for others to use, such as a library that fills a DECL-8 gap. Start by extending the `recommended` and `libraryAuthor` [lint presets](../../packages/eslint-plugin/README.md#presets), which check much of what a library owes its consumers; the rules here are what they don't, or don't yet, check. The rules above apply too, wherever a library builds a system of its own. See also [Public API](../architecture.md#public-api) and [Implementing a component with a builder](../architecture.md#implementing-a-component-with-a-builder).
+These apply when you publish builders for others to use, such as a library that fills a DECL-8 gap. Start by extending the `recommended` and `libraryAuthor` [lint presets](../../packages/eslint-plugin/README.md#presets), which check much of what a library owes its consumers; the rules here are what they don't, or don't yet, check. The rules above apply too, wherever a library builds a system of its own. Read them for a library where they assume an app: a part the wrapped library requires for the resource to exist is owned (INLINE-3), even when other components ref it, and the shared test app (TEST-1) pins a private `outdir` and a blank CLI environment, since there is no `cdk.json`. See also [Public API](../architecture.md#public-api) and [Implementing a component with a builder](../architecture.md#implementing-a-component-with-a-builder).
 
 ### LIB-1: Export every type your emitted declarations name, starting with each `*BuilderProps`
 
@@ -433,8 +433,14 @@ The ESM and CommonJS copies of a package can both load in one process, even thro
 
 `library` · `decided` ([ADR-0007](../adr/0007-dual-esm-cjs-publishing.md), [ADR-0011](../adr/0011-cross-component-relationship-guards.md)) · enforced: `lint` ([`no-realm-bound-instanceof`](../../packages/eslint-plugin/docs/rules/no-realm-bound-instanceof.md))
 
-### LIB-5: Test a builder that wraps another library through the synthesized template
+### LIB-5: Test a builder that wraps another library through what it synthesizes
 
-Don't assert on the wrapped library's internal APIs, such as underscore-prefixed methods: they change without notice.
+That is the template, or the wrapped library's own output when that is its product. Don't assert on the wrapped library's internal APIs, such as underscore-prefixed methods, or on how it treats your arguments: they change without notice.
 
 `library` · `decided` ([feedback 5](https://github.com/laazyj/composureCDK/pull/859#issuecomment-7106549266))
+
+### LIB-6: Say when a builder creates a resource with a fixed physical name, and how to keep its logical ID
+
+Only the library knows the name is fixed, and it can't pin the ID itself without replacing the resource for consumers who already deployed it. Its docs say to pin it with `at()` (PATH-3).
+
+`library` · `provisional`

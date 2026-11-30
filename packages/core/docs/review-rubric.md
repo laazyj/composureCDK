@@ -97,7 +97,8 @@ Only for a change to a library of builders that others use.
 - **LIB-1** (blocking) A builder's `*BuilderProps`, or another type its declarations name, isn't exported from the package.
 - **LIB-2** (blocking) A physical name or other durable name is derived from the build id or the compose key.
 - **LIB-3** (should fix) "At least one" is typed as a plain array, with no run-time check.
-- **LIB-5** (should fix) A test asserts on the wrapped library's internal API rather than the synthesized template.
+- **LIB-5** (should fix) A test asserts on the wrapped library's internal API rather than what it synthesizes.
+- **LIB-6** (should fix) A builder creates a resource with a fixed physical name, and its docs don't say so or how to pin it.
 
 ## Reporting
 

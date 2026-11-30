@@ -42,21 +42,26 @@ const BY_CLASS: Record<AccountClass, Omit<Settings, "account">> = {
 };
 
 export function settings(app: App, env: NodeJS.ProcessEnv = process.env): Settings {
-  const account: unknown = app.node.tryGetContext(ACCOUNT_KEY) ?? env.CDK_DEFAULT_ACCOUNT;
-  if (typeof account !== "string" || account === "") {
-    throw new Error(`Set -c ${ACCOUNT_KEY}=<account> or CDK_DEFAULT_ACCOUNT`);
-  }
   const accountClass: unknown = app.node.tryGetContext(ACCOUNT_CLASS_KEY) ?? "integrated";
   if (!ACCOUNT_CLASSES.includes(accountClass as AccountClass)) {
     throw new Error(
       `${ACCOUNT_CLASS_KEY} must be one of ${ACCOUNT_CLASSES.join(", ")}, not ${JSON.stringify(accountClass)}`,
     );
   }
+  const credentials = env.CDK_DEFAULT_ACCOUNT;
+  const account: unknown =
+    app.node.tryGetContext(ACCOUNT_KEY) ?? (accountClass === "personal" ? credentials : undefined);
+  if (typeof account !== "string" || account === "") {
+    throw new Error(`Set -c ${ACCOUNT_KEY}=<account>`);
+  }
+  if (credentials && credentials !== account) {
+    throw new Error(`The credentials are for account ${credentials}, not ${account}`);
+  }
   return { account, ...BY_CLASS[accountClass as AccountClass] };
 }
 ```
 
-- **There is no default account.** Synthesis fails fast without one (LAYER-4).
+- **The account is named, and must match the credentials.** Only a `personal` account may default to the credentials' account (LAYER-4).
 - **`env` is a parameter**, so a test can drive it instead of the machine's environment.
 - **A typo can't deploy the other variant**, because an unknown value throws.
 

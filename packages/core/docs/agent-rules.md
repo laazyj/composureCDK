@@ -52,7 +52,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 ### Defaults
 
 - **DEFAULT-1** Top-level props replace a builder's default, so pass only the difference and repeat the fields of a default object you still want. Extend a default list by spreading the exported default; to change one entry, keep the others by `id` and replace that one. Check how what you add combines with what stays. Don't restate a default in a no-op setter or a comment, except one DEFAULT-3 asks you to state.
-- **DEFAULT-2** Opt out of a secure default explicitly, at the call site.
+- **DEFAULT-2** Opt out of a secure default explicitly: at the call site, or in the one resolver of the setting that decides it for every use, tested for each value.
 - **DEFAULT-3** State in code, not only in a comment, the defaults that rollback or security depend on, and assert them in a test.
 
 ### Construct paths and logical IDs
@@ -81,7 +81,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 ### Alarms
 
-- **ALARM-1** Keep every recommended alarm. Turn one off only for a reason specific to the system (the signal can't occur, it duplicates another, it costs more than it is worth), given beside the opt-out.
+- **ALARM-1** Keep every recommended alarm. Turn one off only for a reason specific to the system (the signal can't occur, it duplicates another, it costs more than it is worth), given beside the opt-out. A reason that holds for every use of a shared factory may sit in the factory (INLINE-2).
 - **ALARM-2** An alarm's description says what it measures and what breaching it means, not remediation steps, runbook links or owners.
 - **ALARM-3** Route alarms once, for the whole system, in each region that has alarms: `alarmActionsPolicy` on the `App`, or on every such region's stacks when the topic differs by region. When the topic is a component, use `.afterBuild()`. However alarms are routed, test that every alarm in every stack has actions.
 - **ALARM-4** Keep account-scoped components once per account and region, in a stack that lives as long as the account.

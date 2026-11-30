@@ -261,9 +261,9 @@ Don't restate a default, in a setter that passes the default's value or in a com
 
 `core` · `established` · gap: [#907](https://github.com/laazyj/composureCDK/issues/907) · see: [Defaults](../architecture.md#defaults), [ADR-0009](../adr/0009-defaults-yield-to-mutually-exclusive-siblings.md)
 
-### DEFAULT-2: Opt out of a secure default explicitly, at the call site
+### DEFAULT-2: Opt out of a secure default explicitly, at the call site or in the setting that decides it
 
-A reviewer then sees each weakened default where it is set, and no factory or shared configuration can switch it off for every use at once.
+A reviewer then sees each weakened default where it is set. When one setting decides an opt-out for every use, such as whether an environment's data is retained, make it in that setting's one resolver (LAYER-3) and test each value.
 
 `core` · `established`
 
@@ -380,7 +380,7 @@ A failure found on deploy costs a deploy cycle every time it recurs. A guard (`n
 
 ### ALARM-1: Keep every alarm the builders recommend; turn one off only for a reason specific to your system
 
-For example, the signal can't occur in this system, the alarm duplicates another, or it costs more than it is worth. Give the reason beside the opt-out.
+For example, the signal can't occur in this system, the alarm duplicates another, or it costs more than it is worth. Give the reason beside the opt-out. A reason that holds for every use of a shared factory may sit in the factory (INLINE-2).
 
 `core` · `established`
 

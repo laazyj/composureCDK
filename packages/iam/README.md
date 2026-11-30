@@ -171,21 +171,34 @@ The builder wraps the L2 [OpenIdConnectProvider](https://docs.aws.amazon.com/cdk
 GitHub Actions is the common case, so its issuer, audience, and `sub`-claim shapes are provided as batteries under the `githubActions` sub-namespace — a thin layer over the primitives above, kept isolated from the general IAM API:
 
 ```ts
-import { createRoleBuilder, githubActions } from "@composurecdk/iam";
+import { compose, ref } from "@composurecdk/core";
+import {
+  createRoleBuilder,
+  githubActions,
+  type OpenIdConnectProviderBuilderResult,
+} from "@composurecdk/iam";
 
-const { provider } = githubActions.provider().build(stack, "GithubOidcProvider");
-
-const { role } = createRoleBuilder()
-  .assumedBy(
-    githubActions.principal({
-      owner: "acme",
-      repo: "app",
-      provider,
-      subjects: [githubActions.Subject.branch("main"), githubActions.Subject.pullRequest()],
-    }),
-  )
-  .build(stack, "GitHubActionsDeployRole");
+compose(
+  {
+    github: githubActions.provider(),
+    deployRole: createRoleBuilder().assumedBy(
+      ref("github", (r: OpenIdConnectProviderBuilderResult) =>
+        githubActions.principal({
+          owner: "acme",
+          repo: "app",
+          provider: r.provider,
+          subjects: [githubActions.Subject.branch("main")],
+        }),
+      ),
+    ),
+  },
+  { github: [], deployRole: ["github"] },
+).build(stack, "Ci");
 ```
+
+The provider is a component, so the role's dependency on it is in the map. In an app that already has a deployed provider or role, wrap each in `at()` with its current id, so composing them doesn't replace them.
+
+A role that can deploy should trust only the branches that deploy. Code from a pull request runs before review, and the workflow file that gates it is the pull request's own, so give pull requests a separate role that can do no more than the review needs, such as assuming CDK's lookup role for `cdk diff`.
 
 `githubActions.principal()` pins the `aud` claim with `StringEquals` and scopes `sub` with `StringLike`, and requires at least one subject — a principal with no `sub` condition would trust every repository on GitHub. Further conditions go in `conditions`, as for `openIdConnectPrincipal()`. Build subjects with `Subject.branch(name)`, `.tag(pattern)`, `.pullRequest()`, `.environment(name)`, or `.custom(suffix)`.
 

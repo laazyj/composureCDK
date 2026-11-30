@@ -25,19 +25,29 @@ import {
  *
  * @example
  * ```ts
- * import { createRoleBuilder, githubActions } from "@composurecdk/iam";
+ * import { compose, ref } from "@composurecdk/core";
+ * import {
+ *   createRoleBuilder,
+ *   githubActions,
+ *   type OpenIdConnectProviderBuilderResult,
+ * } from "@composurecdk/iam";
  *
- * const { provider } = githubActions.provider().build(stack, "GithubOidcProvider");
- * const { role } = createRoleBuilder()
- *   .assumedBy(
- *     githubActions.principal({
- *       owner: "acme",
- *       repo: "app",
- *       provider,
- *       subjects: [githubActions.Subject.branch("main"), githubActions.Subject.pullRequest()],
- *     }),
- *   )
- *   .build(stack, "GitHubActionsDeployRole");
+ * compose(
+ *   {
+ *     github: githubActions.provider(),
+ *     deployRole: createRoleBuilder().assumedBy(
+ *       ref("github", (r: OpenIdConnectProviderBuilderResult) =>
+ *         githubActions.principal({
+ *           owner: "acme",
+ *           repo: "app",
+ *           provider: r.provider,
+ *           subjects: [githubActions.Subject.branch("main")],
+ *         }),
+ *       ),
+ *     ),
+ *   },
+ *   { github: [], deployRole: ["github"] },
+ * ).build(stack, "Ci");
  * ```
  *
  * @module
@@ -190,10 +200,7 @@ export function principal(opts: PrincipalOptions): OpenIdConnectPrincipal {
  * Only one GitHub OIDC provider may exist per account — if one already exists,
  * reference it with {@link importProvider} instead of building a second.
  *
- * @example
- * ```ts
- * const { provider } = githubActions.provider().build(stack, "GithubOidcProvider");
- * ```
+ * Make it a component of the `compose()` that uses it: see the module example.
  */
 export function provider(): IOpenIdConnectProviderBuilder {
   return createOpenIdConnectProviderBuilder()

@@ -87,7 +87,7 @@ A stack carries its account and region, tags, description, deploy order, and any
 
 Place the **top-level subsystems**, never their inner components, so each deployment unit matches part of the architecture. Each stack source is a stack builder with its own environment, or a stack built in the stack layer when the app needs a handle for retention, Aspects or deploy order. A builder's stack is named after the system and its key or group, so renaming either replaces a deployed stack: pin it with `.stackName()`, or with `at()`.
 
-A subsystem that spans regions, such as a CloudFront app with parts that must be in `us-east-1`, can't be placed whole. Pass it the region's stack as a typed input, and let it place its region-bound components itself, keeping the rest in its parent's stack with [`BUILD_SCOPE`](../stack-management.md#3-stack-map-withstacks). In a flat system, the top-level keys are the components themselves, and `.withStacks(map)` may send several of them to the same stack built in the stack layer.
+A subsystem that spans regions, such as a CloudFront app with parts that must be in `us-east-1`, can't be placed whole, and nor can one whose components must sit in different stacks to break a reference cycle. Pass it the stacks it needs as typed inputs, and let it place those components itself, keeping the rest in its parent's stack with [`BUILD_SCOPE`](../stack-management.md#3-stack-map-withstacks). In a flat system, the top-level keys are the components themselves, and `.withStacks(map)` may send several of them to the same stack built in the stack layer.
 
 A deployment framework that supplies its own `Stack` subclass needs the stack layer from the start. If that stack needs a component that is already built (say its environment comes from a pipeline construct), build that part of the system first, then the stacks, then the rest, until stack sources can depend on components.
 
@@ -95,7 +95,7 @@ A deployment framework that supplies its own `Stack` subclass needs the stack la
 
 ### LAYER-8: Put a region-bound resource in a stack in that region, rather than switching it off
 
-Switching a feature off for its own reason, such as cost, is DEFAULT-2's explicit opt-out.
+This covers a feature the builder leaves off by default, too: leaving it off because its resources would sit in the wrong region is the same choice. Switching a feature off for its own reason, such as cost, is DEFAULT-2's explicit opt-out.
 
 `core` · `established`
 
@@ -125,7 +125,7 @@ A reader should see the components, their key configuration and their dependenci
 
 ### DECL-2: Start with one `compose()`; split into named subsystems along the high-level design
 
-Begin with one flat `compose()`. Split it into named subsystems when the system has subsystems in its high-level design (for example an ingestion edge, a UI edge and a core processing unit), so the compose graph and the HLD show the same shape. Size alone is not a reason to split: shorten a long declaration with factories (INLINE-2). The app composes the subsystems, and each subsystem composes its components inline. Settle the split before production (PATH-1).
+Begin with one flat `compose()`. Split it into named subsystems when the system has subsystems in its high-level design (for example an ingestion edge, a UI edge and a core processing unit), so the compose graph and the HLD show the same shape. Size alone is not a reason to split: shorten a long declaration with factories (INLINE-2). The app composes the subsystems, and each subsystem composes its components inline. Settle the split before production (PATH-1). A separately deployed concern with no edges to the system, such as a CI deploy role, may be a `compose()` of its own, built into its own stack. A flat system already in production is not a breach on its own: weigh a split against the `at()` pins it needs (PATH-1).
 
 `core` · `decided` ([decision 1](https://github.com/laazyj/composureCDK/issues/784#issuecomment-7081589648))
 
@@ -247,7 +247,7 @@ Look for a builder (budgets, Bedrock, WAF, …) and its recommended-defaults met
 
 ### VOCAB-5: Check what a library builder, or CDK itself, synthesizes against your own policies
 
-App-wide policy reaches only constructs in the tree. A builder can add resources you didn't expect, such as a custom-resource Lambda whose log group has no retention, and CDK adds its own, for strong cross-region references and OIDC providers. When a library builder does it, replace it locally (DECL-8) and [report the gap](#reporting-a-gap-in-composurecdk). In a deployed app, the log groups Lambda already created must be imported or removed before CloudFormation can create them.
+App-wide policy reaches only constructs in the tree. A builder can add resources you didn't expect, such as a custom-resource Lambda whose log group has no retention, and CDK adds its own, for strong cross-region references and OIDC providers. When a library builder does it, replace it locally (DECL-8) and [report the gap](#reporting-a-gap-in-composurecdk). Check them against the library's defaults too: a Lambda function CDK adds for itself gets a log group that never expires. Report it as a library gap. In a deployed app, the log groups Lambda already created must be imported or removed before CloudFormation can create them.
 
 `core` · `established`
 
@@ -392,13 +392,13 @@ Leave out what changes: remediation steps, runbook links and owners.
 
 ### ALARM-3: Decide where alarms go once, for the whole system, and in every region that has alarms
 
-Until then, alarms change state and notify no one. An alarm can only notify a topic in its own region. Route alarms with `alarmActionsPolicy` on the `App`, or on every stack in each region that has alarms when the topic differs by region. When the topic is a component, `.afterBuild()` is the escape hatch until the policy accepts one. However alarms are routed, pin it with a test that every alarm in every stack has actions (TEST-9).
+Until then, alarms change state and notify no one. An alarm can only notify a topic in its own region. Route alarms with `alarmActionsPolicy` on the `App`, or on every stack in each region that has alarms when the topic differs by region. When the topic is a component, install the policy in the app layer, passing the topic from `build()`'s result, since the policy can't yet take a `ref`. As an Aspect, it still reaches every alarm at synth. However alarms are routed, pin it with a test that every alarm in every stack has actions (TEST-9).
 
 `core` · `established` · gap: [#908](https://github.com/laazyj/composureCDK/issues/908)
 
 ### ALARM-4: Account-scoped components live once per account and region, in a stack that lives as long as the account
 
-Budgets and account-level alarms sit together, in a stack that is never torn down with an environment.
+Budgets and account-level alarms sit together, in a stack that is never torn down with an environment. When several apps share an account, one of them owns these, or an app of their own does, and the others import what they need, such as the GitHub OIDC provider.
 
 `core` · `established`
 

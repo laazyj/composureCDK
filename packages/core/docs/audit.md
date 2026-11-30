@@ -16,26 +16,26 @@ Record the app's ComposureCDK version. A rule that names an API the app's versio
 
 ## What to check
 
-Go through every rule in the agent rules, not only the rubric's checks. For each rule, decide whether it applies to this app, and if it does, look for breaches. Use the rubric's [severities](review-rubric.md#severity), as it applies them to an audit.
+Go through every rule in the agent rules, not only the rubric's checks. For each rule, decide whether it applies to this app, and if it does, look for breaches. Use the rubric's [severities](review-rubric.md#severity), as it applies them to an audit. The rubric's PATH-1 and LAYER-7 checks are written for a change; in an audit, report a construct-path hazard that a likely edit would trigger under PATH-3 or PATH-4, as should fix.
 
 ## What to report
 
 One row per breach, most severe first:
 
-| Field         | What it holds                                                                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Rule          | The rule ID.                                                                                                                                                             |
-| Where         | File and line.                                                                                                                                                           |
-| Evidence      | What the code does, in one or two sentences.                                                                                                                             |
-| Severity      | Blocking, should fix or consider, as the rubric defines them.                                                                                                            |
-| Risk if left  | What goes wrong, and when: the next deploy, a rename, an incident, the next change.                                                                                      |
-| Change        | The fix, in one sentence.                                                                                                                                                |
-| Effort        | S (under an hour), M (under a day) or L (more).                                                                                                                          |
-| Deploy impact | None, in-place update, resource replacement, or needs a migration. Say how you know: synthesize the app with and without the change and diff the templates (PATH-2).     |
-| Verdict       | "Fix now", "fix when next touched", "leave", "needs library change" or "rule doesn't fit", with one sentence weighing the risk against the effort and the deploy impact. |
-| Confidence    | High, medium or low.                                                                                                                                                     |
+| Field         | What it holds                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rule          | The rule ID.                                                                                                                                                                                                                                                                                                                                           |
+| Where         | File and line.                                                                                                                                                                                                                                                                                                                                         |
+| Evidence      | What the code does, in one or two sentences.                                                                                                                                                                                                                                                                                                           |
+| Severity      | Blocking, should fix or consider, as the rubric defines them.                                                                                                                                                                                                                                                                                          |
+| Risk if left  | What goes wrong, and when: the next deploy, a rename, an incident, the next change.                                                                                                                                                                                                                                                                    |
+| Change        | The fix, in one sentence.                                                                                                                                                                                                                                                                                                                              |
+| Effort        | S (under an hour), M (under a day) or L (more).                                                                                                                                                                                                                                                                                                        |
+| Deploy impact | None, in-place update, resource replacement, or needs a migration. Say how you know: synthesize the app with and without the change and diff the templates (PATH-2). Synthesize as the CLI does, with `cdk.json` context. A change that touches only tests, or adds no construct, is "None (test only)" or "None (adds no construct)" without a synth. |
+| Verdict       | "Fix now", "fix when next touched", "leave", "needs upgrade", "needs library change" or "rule doesn't fit", with one sentence weighing the risk against the effort and the deploy impact.                                                                                                                                                              |
+| Confidence    | High, medium or low.                                                                                                                                                                                                                                                                                                                                   |
 
-Use "needs library change" when the rule fits but ComposureCDK blocks the fix, and "rule doesn't fit" when following the rule here would make the app worse, saying why.
+Use "needs upgrade" when the rule fits and a newer ComposureCDK release has what the fix needs, "needs library change" when the rule fits but ComposureCDK blocks the fix, and "rule doesn't fit" when following the rule here would make the app worse, saying why. Give a finding that needs two verdicts one row per fix, and say in Change when one fix must land before another.
 
 Then report, separately:
 

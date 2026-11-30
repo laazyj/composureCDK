@@ -11,10 +11,10 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **LAYER-1** Keep configuration, app, stack and system as separate layers, for example `config.ts`, `app.ts`, `stacks.ts` and a file per subsystem; a small app can share one file. A layer uses only what the layers before it provide.
 - **LAYER-2** Read every external input (context, `process.env`, files) once, in the configuration module, into typed settings. Nothing below the app reads them. Take `env` as a parameter so tests can drive it.
 - **LAYER-3** Validate settings against a closed set and throw on anything else. Check combinations at synth. Give each switch one resolver that holds its default.
-- **LAYER-4** Never hard-code an account. Take the expected account from committed config or context, and fail synthesis when it is missing or differs from `CDK_DEFAULT_ACCOUNT`.
+- **LAYER-4** Never hard-code an account. Take the expected account from committed config or from context the pipeline passes, and fail synthesis when it is missing or differs from `CDK_DEFAULT_ACCOUNT`.
 - **LAYER-5** Install app-wide policy once, on the `App`, with the library's policies (`templateTextPolicy`, `alarmActionsPolicy`, …) before writing your own. Don't configure per builder what a policy already enforces. Route alarms with `alarmActionsPolicy` on the `App`, or on each region's stack (ALARM-3).
 - **LAYER-6** A stack carries an environment (account, region, tags, retention, deploy order), never resources or wiring of its own. Split stacks by deployment unit (region, lifetime, blast radius, a reference cycle), not by business area.
-- **LAYER-7** One stack: `singleStack(createStackBuilder()…)`. A stack per top-level subsystem: `.withStacks(map)`. Stacks per Region or per deployment unit: `groupedStacks(groups, placement)`. Place top-level subsystems, never their inner components, except that a subsystem spanning regions places its own region-bound components. Pin a deployed builder's stack with `.stackName()`, or `at()`, before renaming it.
+- **LAYER-7** One stack: `singleStack(createStackBuilder()…)`. A stack per top-level subsystem: `.withStacks(map)`. Stacks per Region or per deployment unit: `groupedStacks(groups, placement)`. Place top-level subsystems, never their inner components, except that a subsystem spanning regions places its own region-bound components. In a flat system, `.withStacks(map)` may send several keys to the same stack built in the stack layer. Pin a deployed builder's stack with `.stackName()`, or `at()`, before renaming it.
 - **LAYER-8** Put a region-bound resource in a stack in that region. Don't switch it off; for cost, that is DEFAULT-2.
 - **LAYER-9** Choose between variants of the system with an expression in the app layer's `compose()` call, from settings passed in as parameters.
 - **LAYER-10** Within one account, connect stacks with `ref`, in the same region or another; choose the reference strength (a strong cross-region reference makes replacing the producer take two deploys). Across accounts: a deterministic name built by one helper both sides import, and tested against the synthesized resource.
@@ -38,7 +38,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **INLINE-3** A builder makes one resource and the parts it owns (log group, role, stage). When the result would be a set of peers, which other components ref, grant on or alarm on, or which have edges between them, `compose()` them: a subsystem in an app, or a composite builder returning `scoped(compose(...))` when reusable. One exposed peer is a judgement call.
 - **INLINE-4** Put logic beyond a builder chain in a named builder in a module of its own, in the library's shape, and create it inline.
 - **INLINE-5** Your app's helper modules hold pieces (a state-machine definition, constants), take resolved resources, and never build whole components.
-- **INLINE-6** Don't export internal helpers. Delete unused ones on every refactor.
+- **INLINE-6** Export only what another module or test imports. Delete unused helpers and options on every refactor.
 - **INLINE-7** Don't use `scoped()` in an app; keep it for reusable composite builders.
 
 ### The library's vocabulary
@@ -51,7 +51,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 ### Defaults
 
-- **DEFAULT-1** Top-level props replace a builder's default, so pass only the difference. Extend a default list by spreading the exported default; to change one entry, keep the others by `id` and replace that one. Check how what you add combines with what stays.
+- **DEFAULT-1** Top-level props replace a builder's default, so pass only the difference and repeat the fields of a default object you still want. Extend a default list by spreading the exported default; to change one entry, keep the others by `id` and replace that one. Check how what you add combines with what stays. Don't restate a default in a no-op setter or a comment, except one DEFAULT-3 asks you to state.
 - **DEFAULT-2** Opt out of a secure default explicitly, at the call site.
 - **DEFAULT-3** State in code, not only in a comment, the defaults that rollback or security depend on, and assert them in a test.
 
@@ -59,11 +59,12 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 - **PATH-1** Construct paths follow the compose tree. Nesting a `compose()` or moving a component replaces its resources.
 - **PATH-2** Prove a refactor is pure by diffing the synthesized templates resource by resource. A snapshot test shows that diff on every change.
-- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`. Otherwise plan the replacement. Pin and retain, before any change, a resource whose replacement would fail (an alias in use, a fixed physical name) or whose loss is costly (a hosted zone).
+- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`. Otherwise plan the replacement. Before any change, pin the logical ID of a resource whose replacement would fail (an alias in use, a fixed physical name); pin and retain one whose loss is costly (a hosted zone). A pin doesn't stop deletion: retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)`.
+- **PATH-4** Build the system under a constant id, never one taken from configuration.
 
 ### Tests
 
-- **TEST-1** Build every test through one `testApp()` that pins every input, with context from the same `cdk.json` the CLI uses.
+- **TEST-1** Build every test through one function that pins every input (a `testApp()`, or a shared `buildApp(options)`), and pass it the context from the same `cdk.json` the CLI uses: `new App()` in a test gets none.
 - **TEST-2** Synthesize the real app once per context. Test each subsystem in a bare `Stack`.
 - **TEST-3** Find a resource by its identity, and assert there is exactly one. Never by position or a literal logical ID, except in a test that pins a deployed resource's logical ID.
 - **TEST-4** Pin exactly, with `toEqual`: alarms, IAM statements, trust conditions, policies, retention, ID pins. A snapshot shows change, not safety, and doesn't count.
@@ -82,7 +83,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 - **ALARM-1** Keep every recommended alarm. Turn one off only for a reason specific to the system (the signal can't occur, it duplicates another, it costs more than it is worth), given beside the opt-out.
 - **ALARM-2** An alarm's description says what it measures and what breaching it means, not remediation steps, runbook links or owners.
-- **ALARM-3** Route alarms once, for the whole system, in each region that has alarms: `alarmActionsPolicy` on the `App`, or on each region's stack when the topic differs by region. When the topic is a component, use `.afterBuild()`. Test that every alarm has actions.
+- **ALARM-3** Route alarms once, for the whole system, in each region that has alarms: `alarmActionsPolicy` on the `App`, or on every such region's stacks when the topic differs by region. When the topic is a component, use `.afterBuild()`. However alarms are routed, test that every alarm in every stack has actions.
 - **ALARM-4** Keep account-scoped components once per account and region, in a stack that lives as long as the account.
 
 ### Dependencies

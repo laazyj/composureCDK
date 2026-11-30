@@ -27,7 +27,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **DECL-4** Give each subsystem typed `Ref<T>` parameters for what it needs, and wire them in the app layer. Subsystems never import each other or use each other's keys.
 - **DECL-5** Make each side effect that creates resources a named component in the map. Keep `.afterBuild()` for outputs, and pin logical IDs with `overrideLogicalIds`; apply policy app-wide or stack-wide instead, unless neither is narrow enough.
 - **DECL-6** Write each component as one fluent expression in the map. Don't hoist it into a variable or wrap it in a helper.
-- **DECL-7** When components come from a record or a condition, derive their dependency entries from the same source.
+- **DECL-7** When components come from a record or a condition, derive their dependency entries from the same source. Build each from one function of the entry.
 - **DECL-8** Never create a construct outside `compose()` and pass it in. Wrap one with no ComposureCDK builder in a builder of your own. Lookups (`fromBucketName`, `fromLookup`) and stacks are the exceptions: make them in the stack or app layer and pass them in as typed inputs. If the consuming prop takes no `ref`, report the gap.
 - **DECL-9** When siblings change a shared parent and the order matters, list each one's predecessor in the dependency map. Siblings with no edge between them have no defined order.
 
@@ -72,7 +72,8 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **TEST-6** Test both variants of an optional feature, and the failure path.
 - **TEST-7** Assert what clients depend on, not the library's internal naming: a library-default alarm by your component key.
 - **TEST-8** Never pass vacuously: check a population is non-empty, and don't select it by the property under test.
-- **TEST-9** Check invariants across the whole template, such as every alarm having actions.
+- **TEST-9** Check invariants across the whole template, such as every alarm having actions. Mark one that can't hold yet as pending, rather than pinning the gap.
+- **TEST-10** When more than one app synthesizes the system (the CLI's and a pipeline's), compare their templates, leaving out only asset locations.
 
 ### Deploying
 

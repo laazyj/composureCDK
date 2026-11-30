@@ -52,7 +52,7 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **DECL-8** (consider) A lookup is made inside a system or subsystem module rather than passed in as a typed input.
 - **DECL-9** (blocking) Siblings change a shared parent through an `add*`-style call and the order matters, but neither lists the other in the dependency map.
 - **DECL-4** (should fix) A subsystem's module imports another subsystem's module, or uses another subsystem's key in a `ref`. Fix: take a typed `Ref<T>` parameter, and wire it in the app layer.
-- **DECL-6** (should fix) A component is built in a variable and post-processed, or wrapped in a helper (`withX(builder, …)`) that adds grants, alarms or configuration out of sight (INLINE-1).
+- **DECL-6** (should fix) A component is built in a variable and post-processed, or wrapped in a helper (`withX(builder, …)`) that adds grants, alarms or configuration out of sight (INLINE-1). A component built from a record (DECL-7) by one function of the entry is not a finding.
 - **INLINE-2** (should fix) A shared factory takes an options object, or sets something that differs between its uses: a timeout, an environment, grants, alarms or refs.
 - **INLINE-3** (should fix) A builder or inline `Lifecycle` returns two or more peers (resources other components ref, grant on or alarm on), or one peer with an edge to a sibling, rather than composing them. Fix: `compose()` them, as a subsystem, or wrapped in `scoped()` when the builder is reusable.
 - **INLINE-3** (consider) A builder exposes one peer beside parts it owns. Raise it with the reason, and accept "one consumer, no edges" in reply.

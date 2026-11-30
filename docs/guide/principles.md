@@ -155,7 +155,7 @@ Don't hoist a component into a variable to post-process it.
 
 ### DECL-7: Generate conditional components and their dependency entries from the same source
 
-When components come from a record or a condition, derive their dependency entries from it too, so adding one can't leave an entry missing.
+When components come from a record or a condition, derive their dependency entries from it too, so adding one can't leave an entry missing. Build each from one function of the entry; that function is the component's one expression (DECL-6).
 
 `core` · `established`
 
@@ -358,9 +358,15 @@ Check a population is non-empty before looping over it. Don't select it by the p
 
 ### TEST-9: Check invariants across the whole template
 
-For example: every alarm has actions, every role can decrypt with its table's key, and every handler keeps its shared environment.
+For example: every alarm has actions, every role can decrypt with its table's key, and every handler keeps its shared environment. When one can't hold yet, such as alarm actions before their destination exists, mark its test pending (`it.todo`) rather than pinning the gap.
 
 `core` · `established`
+
+### TEST-10: When more than one app synthesizes the system, compare their templates
+
+The CLI's app and a pipeline's app can drift apart. Diff their templates as PATH-2 does, leaving out only what must differ, such as asset locations.
+
+`core` · `provisional`
 
 ## Deploying
 

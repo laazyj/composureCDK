@@ -37,10 +37,15 @@ export interface OpenIdConnectProviderBuilderResult {
  *
  * @example
  * ```ts
- * const { provider } = createOpenIdConnectProviderBuilder()
- *   .url("https://token.actions.githubusercontent.com")
- *   .clientIds(["sts.amazonaws.com"])
- *   .build(stack, "GithubOidcProvider");
+ * compose(
+ *   {
+ *     oidc: createOpenIdConnectProviderBuilder()
+ *       .url("https://oidc.example.com")
+ *       .clientIds(["sts.amazonaws.com"]),
+ *     // ...components that use it, through ref("oidc", ...)
+ *   },
+ *   { oidc: [] },
+ * );
  * ```
  */
 // eslint-disable-next-line composurecdk/builder-must-be-tagged -- OpenIdConnectProvider is an L2 custom resource that exposes no taggable props surface

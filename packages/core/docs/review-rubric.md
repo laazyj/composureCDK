@@ -67,7 +67,7 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **LAYER-3** (should fix) A context value is used without being checked against a closed set.
 - **LAYER-6** (should fix) A stack holds a resource of its own, created in it outside any `compose()` (`new X(stack, …)` or a builder's `.build(stack, …)`) and never passed into the system. Report this rather than INLINE-5. If it is passed in, report DECL-8 instead.
 - **LAYER-6** (should fix) A stack is added per business area rather than per deployment unit (region, lifetime, blast radius, a reference cycle).
-- **LAYER-7** (should fix) A placement (`groupedStacks` or `withStacks`) places a subsystem's inner component rather than the subsystem, other than a region-bound component placed by its own subsystem.
+- **LAYER-7** (should fix) A placement (`groupedStacks` or `withStacks`) places a subsystem's inner component rather than the subsystem, other than components a subsystem places itself because they must sit in different stacks, for region or to break a reference cycle.
 - **LAYER-7** (blocking) A stack built from a builder gets a new id, because its group, its `withStacks` key or the system id passed to `build()` is renamed, and the builder has no `.stackName()` or `at()` pin: the deployed stack is replaced.
 - **LAYER-10** (blocking) A name that links accounts or regions is written out on both sides rather than built by one helper both import.
 - **LAYER-10** (consider) A strong cross-region `ref` points at a resource the change could replace, which will take two deploys.

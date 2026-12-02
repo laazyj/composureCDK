@@ -92,13 +92,14 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 ### Writing a builder library
 
-Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-plugin` first.
+Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-plugin` first. A part the wrapped library requires is owned (INLINE-3), even when ref'd, and the shared test app (TEST-1) pins a private `outdir` and a blank CLI environment.
 
 - **LIB-1** Export every type your emitted declarations name, starting with each `*BuilderProps`.
 - **LIB-2** Make a durable name a required prop. Never derive it from the build id or the compose key.
 - **LIB-3** Type "at least one" as a non-empty tuple, and check it at run time.
 - **LIB-4** Identify a value by a `Symbol.for` brand, never `instanceof`.
-- **LIB-5** Test a builder that wraps another library through the synthesized template, not that library's internals.
+- **LIB-5** Test a builder that wraps another library through what it synthesizes, not that library's internals.
+- **LIB-6** Document that a builder creates a resource with a fixed physical name, and how to pin its logical ID with `at()`.
 
 ## Don't and do
 

@@ -13,7 +13,6 @@ import { type ManagedRuleGroupOptions, managedRuleGroupStatement } from "./manag
 import {
   assertNestable,
   fieldToMatch,
-  type IpSetForwardedIpOptions,
   isRuleGroupStatement,
   ruleStatements,
 } from "./statements.js";
@@ -250,20 +249,6 @@ class WebAclRuleBuilder {
    */
   managedRuleGroup<G extends string>(name: G, options: ManagedRuleGroupOptions<G> = {}): this {
     return this.#setStatement("managedRuleGroup", { kind: "managed", name, options });
-  }
-
-  /**
-   * Matches requests from the addresses in an IP set: by its ARN, or a `ref`
-   * to it.
-   *
-   * @deprecated Use `.statement(ruleStatements.ipSet(arn, forwardedIp))`,
-   *   which builds the same statement and can also be nested.
-   */
-  ipSet(arn: Resolvable<string>, forwardedIp?: IpSetForwardedIpOptions): this {
-    return this.#setStatement("ipSet", {
-      kind: "raw",
-      statement: ruleStatements.ipSet(arn, forwardedIp),
-    });
   }
 
   /** Blocks matching requests. This is the default action. */

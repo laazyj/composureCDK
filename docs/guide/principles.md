@@ -30,7 +30,7 @@ Each entry ends with a line of tags, in this order:
 
 ### How rules change
 
-A rule moves from `provisional` to `established` when a second, unrelated app needs it: an audit or a review finds a breach of it that a person agreed was worth fixing. Apps that share code or an author count as one. A rule that apps keep reporting as a poor fit is narrowed, reworded or retired. The evidence for each change is in the issue or commit that makes it, not here. This bar is a starting point, and will rise as more apps report back.
+A rule moves from `provisional` to `established` when a second, unrelated app needs it: an audit or a review finds a breach of it that a person agreed was worth fixing. Apps that share code count as one; one author's separate apps count separately. A rule that apps keep reporting as a poor fit is narrowed, reworded or retired. The evidence for each change is in the issue or commit that makes it, not here. This bar is a starting point, and will rise as more apps report back.
 
 To say a rule is missing, wrong, unclear, in conflict with another, belongs somewhere else, or held up in your app, use the [**Guide feedback** template](https://github.com/laazyj/composureCDK/issues/new?template=guide_feedback.md). Rules that were removed for lack of evidence are listed as [candidates](https://github.com/laazyj/composureCDK/issues/784#issuecomment-7257580671), and feedback can bring one back.
 
@@ -301,7 +301,7 @@ A logical ID is pinned when it depends on no compose key, system id or nesting: 
 
 The id passed to `build()` prefixes every construct path. Taken from configuration, such as a domain name, it lets a settings change replace most of the system's resources (PATH-1).
 
-`core` · `provisional`
+`core` · `established`
 
 ## Tests
 
@@ -401,7 +401,9 @@ Budgets and account-level alarms sit together, in a stack that is never torn dow
 
 ## Dependencies
 
-### DEP-1: List only the `@composurecdk/*` packages the code imports, and move them together on one version
+### DEP-1: List only the `@composurecdk/*` packages the code imports, and their peer dependencies, on one version
+
+A peer dependency is part of a package's contract; left out, it installs at a version nothing ties to the others.
 
 `practice` · `established`
 

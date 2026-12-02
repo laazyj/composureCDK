@@ -32,22 +32,20 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **PATH-1** (blocking) A deployed component's construct path changes:
   - its key is renamed;
   - it moves into or out of a nested `compose()`, or between builders;
-  - a system is newly wrapped in `scoped()` (INLINE-7).
+  - a system is newly wrapped in `scoped()` (INLINE-7);
+  - it is wrapped in `at()` with an id other than its current full build id, such as a bare key inside a nested `compose()`.
 
   Fix: keep its IDs with `at(id, component)` (PATH-3), or show with a synthesized template diff (PATH-2) what CloudFormation will replace.
 
 - **VOCAB-2** (blocking) A grant is wider than what the code does, such as `readWrite` where the handler only reads, an account or region wildcard in an ARN the code reaches in one account, or a deploy role a pull request's code can assume.
-- **LAYER-4** (should fix) An account ID is written into the app as a default or constant, or the expected account is read from `CDK_DEFAULT_ACCOUNT` itself, so the check against the credentials can't fail.
+- **LAYER-4** (should fix) An account ID is written into the app as a default or constant, or the expected account is read from `CDK_DEFAULT_ACCOUNT` itself for credentials that could be a deployed environment's, so the check against them can't fail.
 - **PATH-3** (should fix) A resource whose replacement would fail (an alias in use, a fixed physical name) has no logical-ID pin, or a resource whose deletion would be costly (a hosted zone) lacks a pin or retention. What counts as pinned is in PATH-3.
 - **PATH-4** (should fix) The system is built under an id taken from configuration: `.build(app, x)` where `x` comes from a setting.
 
 ### The declaration
 
-- **DECL-3** (blocking) A dependency is hidden from the map:
-  - `resolve(` inside a component's `build()`, or an inline `{ build }` that reads `context`;
-  - a `ref("key", …)` or a grant naming a sibling that isn't in that component's dependency entry.
-
-  Fix: take the value as a builder prop set with a `ref`, and add the edge.
+- **DECL-3** (blocking) A component reads or changes a sibling, through a `ref`, a grant or `resolve(`, that isn't in its dependency entry. Fix: add the edge, and take the value as a builder prop set with a `ref`.
+- **DECL-3** (should fix) An inline `{ build }` resolves a ref whose edge is in the map. Fix: a builder prop set with a `ref`, or `dependsOn` for deploy order (VOCAB-3). A builder in the library's shape that resolves its own props in `build()` is not a finding.
 
 - **DECL-8** (blocking) A construct is created outside `compose()`, in a different stack or scope from the component it is passed into (or a value read from it is). Lookups and stacks are allowed. Fix: wrap the construct in a builder and make it a component, pinned with `at()` if it is already deployed. If the consuming prop takes no `ref`, report the library gap instead.
 - **DECL-8** (should fix) The same, but the construct shares its only consumer's stack.
@@ -70,6 +68,7 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **LAYER-7** (should fix) A placement (`groupedStacks` or `withStacks`) places a subsystem's inner component rather than the subsystem, other than a region-bound component placed by its own subsystem.
 - **LAYER-7** (blocking) A stack built from a builder gets a new id, because its group, its `withStacks` key or the system id passed to `build()` is renamed, and the builder has no `.stackName()` or `at()` pin: the deployed stack is replaced.
 - **LAYER-10** (blocking) A name that links accounts or regions is written out on both sides rather than built by one helper both import.
+- **LAYER-10** (should fix) Two stacks in one account are linked by a name rather than a `ref`, and nothing orders their deploys.
 - **LAYER-10** (consider) A strong cross-region `ref` points at a resource the change could replace, which will take two deploys.
 - **ALARM-3** (should fix) A stack with alarms has no alarm routing, or no test checks that every alarm in every stack has actions.
 

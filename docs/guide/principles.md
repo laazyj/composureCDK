@@ -62,7 +62,7 @@ Throw on an unknown value, so a typo can't deploy the other variant. Check combi
 
 ### LAYER-4: Don't hard-code the account; check the credentials against the account you expect
 
-Take the expected account from committed configuration or explicit context, such as a value the deploy pipeline passes from a stored variable so a public repository needn't commit it. Fail synthesis when it is missing or differs from the account the credentials resolve to (`CDK_DEFAULT_ACCOUNT`). Comparing `CDK_DEFAULT_ACCOUNT` with itself proves nothing.
+Take the expected account from committed configuration or explicit context, such as a value the deploy pipeline passes from a stored variable so a public repository needn't commit it. Fail synthesis when it differs from the account the credentials resolve to (`CDK_DEFAULT_ACCOUNT`) or is missing, unless configuration marks a developer's own account, which may default to the credentials. Comparing `CDK_DEFAULT_ACCOUNT` with itself proves nothing.
 
 `practice` · `established`
 
@@ -108,6 +108,7 @@ Configuration may choose the system's shape, but only as an expression in the ap
 ### LAYER-10: Cross a stack boundary with `ref` in one account, and by deterministic name across accounts
 
 - **Within one account, in the same region or another:** a `ref` between stacks becomes a cross-stack reference, whose strength is your decision. A strong reference to another region goes through CDK's export custom resources and blocks replacing the resource it points at, so replacing it takes two deploys. A weak one reads the value with `Fn::GetStackOutput` and blocks nothing.
+- **When a name links two stacks in one account instead of a `ref`:** nothing orders their deploys. Add the order the `ref` would have given with `addStackDependency(…, reason)` in the stack layer, and test it.
 - **Across accounts, or into a stack that may not exist:** both sides import one function that builds the name, and the system takes the link as an optional typed input. For example, an approval step in a pipeline's account that waits on an alarm in the service's account names the alarm by ARN, and both sides import the helper that builds it.
 
 Make the link visible in the declaration rather than hiding it. Test the name helper by rebuilding the name from the synthesized resource's properties, so it can't drift from what the builder produces.
@@ -293,7 +294,7 @@ Diff the synthesized templates resource by resource, for every stack and every d
 - Rename with `cdk refactor`, or pin a critical resource with `overrideLogicalId`.
 - Before any change could move it, pin the logical ID of a resource whose replacement would fail: a distribution whose alias is in use, or anything with a fixed physical name, such as a CloudFront Function or a budget. Pin and retain one whose loss is costly, such as a hosted zone. A pin keeps the ID but doesn't stop deletion, so retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)` beside it.
 
-A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `overrideLogicalId`, or a literal id at a stack's root.
+A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `overrideLogicalId`, or a literal id at a stack's root. `at()` takes the component's full build id, such as `System/ingest/reporter`, not its key: a bare key moves it.
 
 `core` · `established` · see: [Pinning a component's construct id](../architecture.md#pinning-a-components-construct-id-with-at)
 
@@ -331,7 +332,7 @@ That means the sorted list of alarms (by component key, TEST-7), IAM statements 
 
 ### TEST-5: Check every stack for annotations, with `it.each` so a failure names the stack
 
-CDK reports some mistakes only as warnings on synth, such as an unset cross-stack reference strength.
+CDK reports some mistakes only as warnings on synth, such as an unset cross-stack reference strength. When the app can synthesize only once, as some construct libraries require, read each stack's messages from that one cloud assembly.
 
 `core` · `established`
 

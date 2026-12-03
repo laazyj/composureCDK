@@ -62,6 +62,6 @@
     "prettier": "^3.10.1",
     "publint": "^0.3.25",
     "tshy": "^4.1.4",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.74.0"
   }
 }

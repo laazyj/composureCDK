@@ -52,7 +52,7 @@
     "@kjanat/actionlint": "1.17.1",
     "@nx/eslint-plugin": "24.0.6",
     "@nx/js": "24.0.6",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",

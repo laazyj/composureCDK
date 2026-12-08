@@ -293,6 +293,7 @@ exports[`static-website-app > stack > matches the expected synthesised template 
       "UpdateReplacePolicy": "Retain",
     },
     "StaticWebsitecdnAccessLogsPolicy6BB3093C": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Bucket": {
           "Ref": "StaticWebsitecdnAccessLogsFAE00048",
@@ -338,6 +339,7 @@ exports[`static-website-app > stack > matches the expected synthesised template 
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+      "UpdateReplacePolicy": "Retain",
     },
     "StaticWebsitecdnBehaviorApiSlashStarViewerRequestExecutionErrorsAlarmE949C7D3": {
       "Properties": {
@@ -988,6 +990,7 @@ exports[`static-website-app > stack > matches the expected synthesised template 
       "UpdateReplacePolicy": "Retain",
     },
     "StaticWebsitesiteAccessLogsPolicyE4141491": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Bucket": {
           "Ref": "StaticWebsitesiteAccessLogsC30B6C68",
@@ -1069,6 +1072,7 @@ exports[`static-website-app > stack > matches the expected synthesised template 
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+      "UpdateReplacePolicy": "Retain",
     },
     "StaticWebsitesiteClientErrorsEntireBucketAlarmBDD2E6F0": {
       "Properties": {
@@ -1104,6 +1108,7 @@ exports[`static-website-app > stack > matches the expected synthesised template 
       "Type": "AWS::CloudWatch::Alarm",
     },
     "StaticWebsitesitePolicy0FD77C0C": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Bucket": {
           "Ref": "StaticWebsitesite792D65DA",
@@ -1193,6 +1198,7 @@ exports[`static-website-app > stack > matches the expected synthesised template 
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+      "UpdateReplacePolicy": "Retain",
     },
     "StaticWebsitesiteServerErrorsEntireBucketAlarm4D0598AA": {
       "Properties": {

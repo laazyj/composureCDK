@@ -20,6 +20,7 @@ import {
 import type { BucketAlarmConfig, BucketAlarmKey } from "./alarm-config.js";
 import { createBucketAlarms } from "./bucket-alarms.js";
 import { DEFAULT_ACCESS_LOG_BUCKET_LIFECYCLE_RULES, BUCKET_DEFAULTS } from "./defaults.js";
+import { retainPolicyWithBucket } from "./retain-bucket-policy.js";
 
 /**
  * Configures how server access logs are handled. Pass `false` to disable
@@ -242,6 +243,7 @@ class BucketBuilder implements Lifecycle<WithCustomAlarms<BucketBuilderResult, s
     } as BucketProps;
 
     const bucket = new Bucket(bucketScope, bucketId, mergedProps);
+    retainPolicyWithBucket(bucket);
 
     for (const statement of this.#policyStatements) {
       const resolvable = typeof statement === "function" ? statement(bucket) : statement;

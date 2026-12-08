@@ -584,6 +584,46 @@ describe("BucketBuilder", () => {
     });
   });
 
+  describe("bucket policy removal", () => {
+    it("leaves the policy to be deleted with a destroyed bucket", () => {
+      const { template } = buildAndSynth((b) =>
+        withoutLogging(b).removalPolicy(RemovalPolicy.DESTROY),
+      );
+
+      template.hasResource("AWS::S3::BucketPolicy", { DeletionPolicy: Match.absent() });
+    });
+
+    it("retains the policies of a retained bucket and its access-logs bucket", () => {
+      const { template } = buildAndSynth();
+
+      template.resourceCountIs("AWS::S3::BucketPolicy", 2);
+      template.allResources("AWS::S3::BucketPolicy", {
+        DeletionPolicy: "Retain",
+        UpdateReplacePolicy: "Retain",
+      });
+    });
+
+    it("retains a policy created after the build", () => {
+      const stack = newStack();
+      const { bucket } = withoutLogging(createBucketBuilder()).enforceSSL(false).build(stack, "B");
+      bucket.addToResourcePolicy(listStatement([bucket.bucketArn]));
+
+      Template.fromStack(stack).hasResource("AWS::S3::BucketPolicy", {
+        DeletionPolicy: "Retain",
+      });
+    });
+
+    it("follows a removal policy applied after the build", () => {
+      const stack = newStack();
+      const { bucket } = withoutLogging(createBucketBuilder()).build(stack, "B");
+      bucket.applyRemovalPolicy(RemovalPolicy.DESTROY);
+
+      Template.fromStack(stack).hasResource("AWS::S3::BucketPolicy", {
+        DeletionPolicy: Match.absent(),
+      });
+    });
+  });
+
   describe("autoDeleteObjects", () => {
     it("enables autoDeleteObjects when removalPolicy is DESTROY", () => {
       const { template } = buildAndSynth((b) =>

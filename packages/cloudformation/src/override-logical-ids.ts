@@ -1,6 +1,6 @@
 import { CfnResource } from "aws-cdk-lib";
 import { type IConstruct } from "constructs";
-import { type Lifecycle } from "@composurecdk/core";
+import { type Lifecycle, wrap } from "@composurecdk/core";
 import { validateLogicalId } from "./constraints/logical-id.js";
 
 /**
@@ -12,8 +12,8 @@ import { validateLogicalId } from "./constraints/logical-id.js";
  *
  * Pin only a resource whose replacement would fail, lose data, or break
  * something that depends on it. Prefer
- * {@link at} when a whole component moved. See ADR-0024 and this package's
- * README.
+ * {@link at} when a whole component moved. An `at()` pin on `inner` is kept.
+ * See ADR-0024 and this package's README.
  *
  * @param inner - The component that creates the resources.
  * @param select - Maps each deployed logical ID to the construct to pin.
@@ -36,23 +36,21 @@ export function overrideLogicalIds<T extends object>(
   inner: Lifecycle<T>,
   select: (result: T) => Readonly<Record<string, IConstruct | undefined>>,
 ): Lifecycle<T> {
-  return {
-    build: (scope, id, context) => {
-      const before = new Set(scope.node.root.node.findAll());
-      const result = inner.build(scope, id, context);
-      for (const [logicalId, construct] of Object.entries(select(result))) {
-        const cfn = toCfnResource(logicalId, construct);
-        if (before.has(cfn)) {
-          throw new Error(
-            `overrideLogicalIds: "${logicalId}" selects ${cfn.node.path}, which existed before ` +
-              `the component built. Pin a resource where the component that creates it is declared.`,
-          );
-        }
-        cfn.overrideLogicalId(logicalId);
+  return wrap(inner, (scope, id, context) => {
+    const before = new Set(scope.node.root.node.findAll());
+    const result = inner.build(scope, id, context);
+    for (const [logicalId, construct] of Object.entries(select(result))) {
+      const cfn = toCfnResource(logicalId, construct);
+      if (before.has(cfn)) {
+        throw new Error(
+          `overrideLogicalIds: "${logicalId}" selects ${cfn.node.path}, which existed before ` +
+            `the component built. Pin a resource where the component that creates it is declared.`,
+        );
       }
-      return result;
-    },
-  };
+      cfn.overrideLogicalId(logicalId);
+    }
+    return result;
+  });
 }
 
 function toCfnResource(logicalId: string, construct: IConstruct | undefined): CfnResource {

@@ -82,29 +82,21 @@ describe("overrideLogicalIds", () => {
     ).toThrow(/"Deployed" selects .*PassedIn.*existed before the component built/);
   });
 
-  it("keeps an at() pin placed outside it", () => {
+  it.each([
+    [
+      "at() outside it",
+      at(
+        "Pinned",
+        overrideLogicalIds(topics, (r) => ({ Deployed: r.topic })),
+      ),
+    ],
+    ["at() inside it", overrideLogicalIds(at("Pinned", topics), (r) => ({ Deployed: r.topic }))],
+  ])("keeps an at() pin with %s", (_, component) => {
     const stack = newStack();
 
-    compose(
-      {
-        topics: at(
-          "Pinned",
-          overrideLogicalIds(topics, (r) => ({ Deployed: r.topic })),
-        ),
-      },
-      { topics: [] },
-    ).build(stack, "System");
+    compose({ topics: component }, { topics: [] }).build(stack, "System");
 
     expect(stack.node.tryFindChild("PinnedOther")).toBeDefined();
     expect(logicalIds(stack)).toContain("Deployed");
-  });
-
-  it("throws at synth when an at() pin is hidden inside it", () => {
-    expect(() =>
-      compose(
-        { topics: overrideLogicalIds(at("Pinned", topics), (r) => ({ Deployed: r.topic })) },
-        { topics: [] },
-      ).build(newStack(), "System"),
-    ).toThrow(expect.objectContaining({ name: "BuildIdMismatchError" }));
   });
 });

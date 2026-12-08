@@ -149,7 +149,7 @@ compose(
 
 The selector reads the component's build result and maps each deployed logical ID to a construct. Each construct is pinned through CDK's `overrideLogicalId`: the construct itself if it is a `CfnResource`, or else its `node.defaultChild`. Each ID is checked with [`constraints.validate.logicalId`](https://github.com/laazyj/composureCDK/blob/main/docs/constraints.md).
 
-- **Prefer [`at()`](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#pinning-a-components-construct-id-with-at) when a whole component moved.** It keeps the construct path, so everything derived from the path keeps its value too, such as default alarm names. `overrideLogicalIds` keeps logical IDs only. Put `at()` outside `overrideLogicalIds`, as with any wrapper.
+- **Prefer [`at()`](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#pinning-a-components-construct-id-with-at) when a whole component moved.** It keeps the construct path, so everything derived from the path keeps its value too, such as default alarm names. `overrideLogicalIds` keeps logical IDs only. An `at()` pin on the component is kept, inside `overrideLogicalIds` or outside it.
 - **Find the old IDs with `cdk diff`.** A resource shown as removed and added again is being replaced, and its old logical ID is the one removed.
 - **Say where each ID came from, and test it.** The IDs are hashes, so add a comment naming the deployment that created them, and a test that asserts the template still has them.
 - **It throws for a construct that existed before the component built.** That is a resource the component was passed, and pinning it would move another component's resource.

@@ -132,6 +132,10 @@
       "status": "no-effect",
       "recommended": true
     },
+    "@aws-cdk/aws-iam:importedUserAndGroupStackSafeDefaultPolicyName": {
+      "status": "no-effect",
+      "recommended": true
+    },
     "@aws-cdk/aws-iam:minimizePolicies": {
       "status": "declined",
       "recommended": true,

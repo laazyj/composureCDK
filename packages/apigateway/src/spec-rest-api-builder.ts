@@ -10,7 +10,7 @@ import {
 import type { RestApiBuilderPropsBase, RestApiBuilderResultBase } from "./builder-common.js";
 import { SPEC_REST_API_DEFAULTS } from "./defaults.js";
 import { resolveDeployOptions } from "./deploy-options.js";
-import { resolveDomainName } from "./domain-name.js";
+import { findBasePathMapping, resolveDomainName } from "./domain-name.js";
 import { resolveExecutionLogGroup } from "./execution-logging.js";
 import { createRestApiAlarms } from "./rest-api-alarms.js";
 
@@ -168,7 +168,8 @@ class SpecRestApiBuilder implements Lifecycle<WithCustomAlarms<SpecRestApiBuilde
 
     const alarms = createRestApiAlarms(scope, id, api, alarmConfig, this.#customAlarms);
 
-    return { api, accessLogGroup, executionLogGroup, alarms };
+    const basePathMapping = findBasePathMapping(api);
+    return { api, accessLogGroup, executionLogGroup, basePathMapping, alarms };
   }
 }
 

@@ -1,12 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
   ApiDefinition,
+  type BasePathMapping,
   MockIntegration,
   type RestApiBase,
   SecurityPolicy,
 } from "aws-cdk-lib/aws-apigateway";
+import type { CfnApiMapping } from "aws-cdk-lib/aws-apigatewayv2";
 import { Certificate, type ICertificate } from "aws-cdk-lib/aws-certificatemanager";
-import { type Stack } from "aws-cdk-lib";
+import { type CfnResource, type Stack } from "aws-cdk-lib";
 import { type IConstruct } from "constructs";
 import { buildFixture } from "@composurecdk/cdk-testing";
 import { ref } from "@composurecdk/core";
@@ -24,7 +26,11 @@ function certificate(stack: Stack): ICertificate {
 /** The surface both REST API builders share that these tests drive. */
 interface DomainBuilder {
   domainName(options: RestApiBuilderPropsBase["domainName"]): DomainBuilder;
-  build(scope: IConstruct, id: string, context?: Record<string, object>): { api: RestApiBase };
+  build(
+    scope: IConstruct,
+    id: string,
+    context?: Record<string, object>,
+  ): { api: RestApiBase; basePathMapping?: BasePathMapping | CfnApiMapping };
 }
 
 const seeded: Record<string, () => DomainBuilder> = {
@@ -47,10 +53,11 @@ describe.each(Object.entries(seeded))("%s domainName", (_, factory) => {
 
     template.resourceCountIs("AWS::ApiGateway::DomainName", 0);
     expect(result.api.domainName).toBeUndefined();
+    expect(result.basePathMapping).toBeUndefined();
   });
 
   it("creates a TLS 1.2 domain with a concrete certificate, mapped to the API root", () => {
-    const { result, template } = buildAndSynth((b, stack) =>
+    const { result, stack, template } = buildAndSynth((b, stack) =>
       b.domainName({ domainName: DOMAIN, certificate: certificate(stack) }),
     );
 
@@ -60,8 +67,21 @@ describe.each(Object.entries(seeded))("%s domainName", (_, factory) => {
       EndpointConfiguration: { Types: ["REGIONAL"] },
       SecurityPolicy: "TLS_1_2",
     });
-    template.resourceCountIs("AWS::ApiGateway::BasePathMapping", 1);
     expect(result.api.domainName).toBeDefined();
+    const mapping = result.basePathMapping?.node.defaultChild as CfnResource;
+    expect(Object.keys(template.findResources("AWS::ApiGateway::BasePathMapping"))).toEqual([
+      stack.getLogicalId(mapping),
+    ]);
+  });
+
+  it("returns the ApiGatewayV2 mapping CDK uses for a multi-level base path", () => {
+    const { result, stack, template } = buildAndSynth((b, stack) =>
+      b.domainName({ domainName: DOMAIN, certificate: certificate(stack), basePath: "v1/orders" }),
+    );
+
+    expect(Object.keys(template.findResources("AWS::ApiGatewayV2::ApiMapping"))).toEqual([
+      stack.getLogicalId(result.basePathMapping as CfnApiMapping),
+    ]);
   });
 
   it("lets the user override the security policy", () => {

@@ -87,3 +87,7 @@ can preserve the logical ids it had standalone.
   outcome by inverting the `Lifecycle` contract — the component throws away the
   framework-supplied id — and has no collision guard. `at()` keeps the `build` id
   meaningful end to end for the same call-site cost.
+
+## Amendment (2026-12-08): wrappers keep the pin with `wrap()`
+
+A combinator that wraps a pinned component keeps the pin by building its wrapper with `core`'s `wrap()`, which re-wraps with `at()`. The brand stays unexported. See [ADR-0022's amendment](0022-deploy-dependencies-at-composition.md#amendment-2026-12-08-wrappers-outside-core-keep-the-pin-with-wrap).

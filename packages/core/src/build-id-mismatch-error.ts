@@ -18,7 +18,7 @@ export class BuildIdMismatchError extends Error {
     super(
       `at("${pinnedId}") was built under "${buildId}", so its pin would be lost and its ` +
         `resources replaced. compose() reads an at() pin only on a component's ` +
-        `outermost object: make at() the outermost wrapper.`,
+        `outermost object: make at() the outermost wrapper, or build the wrapper with wrap().`,
     );
     this.name = "BuildIdMismatchError";
   }

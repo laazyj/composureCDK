@@ -1,4 +1,5 @@
-import type { RestApiBase, RestApiBaseProps } from "aws-cdk-lib/aws-apigateway";
+import type { BasePathMapping, RestApiBase, RestApiBaseProps } from "aws-cdk-lib/aws-apigateway";
+import type { CfnApiMapping } from "aws-cdk-lib/aws-apigatewayv2";
 import type { LogGroup } from "aws-cdk-lib/aws-logs";
 import type { AlarmsOf } from "@composurecdk/cloudwatch";
 import type { Resolvable } from "@composurecdk/core";
@@ -97,6 +98,13 @@ export interface RestApiBuilderResultBase<T extends RestApiBase> {
    * `undefined` if execution logging is off or `executionLogging` is `false`.
    */
   executionLogGroup?: LogGroup;
+
+  /**
+   * The mapping of the custom domain (`api.domainName`) to the API, or
+   * `undefined` if no `domainName` is set. CDK maps a multi-level `basePath`
+   * (`"a/b"`) with a `CfnApiMapping`, and any other with a `BasePathMapping`.
+   */
+  basePathMapping?: BasePathMapping | CfnApiMapping;
 
   /**
    * CloudWatch alarms created for the API, keyed by alarm name.

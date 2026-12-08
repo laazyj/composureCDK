@@ -16,7 +16,7 @@ import {
 import type { RestApiBuilderPropsBase, RestApiBuilderResultBase } from "./builder-common.js";
 import { REST_API_DEFAULTS } from "./defaults.js";
 import { resolveDeployOptions } from "./deploy-options.js";
-import { resolveDomainName } from "./domain-name.js";
+import { findBasePathMapping, resolveDomainName } from "./domain-name.js";
 import { resolveExecutionLogGroup } from "./execution-logging.js";
 import { ResourceBuilder } from "./resource-builder.js";
 import { createRestApiAlarms } from "./rest-api-alarms.js";
@@ -173,7 +173,8 @@ class RestApiBuilder implements Lifecycle<WithCustomAlarms<RestApiBuilderResult,
 
     const alarms = createRestApiAlarms(scope, id, api, alarmConfig, this.#customAlarms);
 
-    return { api, accessLogGroup, executionLogGroup, alarms };
+    const basePathMapping = findBasePathMapping(api);
+    return { api, accessLogGroup, executionLogGroup, basePathMapping, alarms };
   }
 }
 

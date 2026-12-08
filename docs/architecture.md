@@ -91,6 +91,10 @@ compose(
 
 The id rides on a `Symbol.for` brand that only `compose` reads; the wiring key (used in the dependency map and in `ref()`) is unaffected. A pinned id shares the sibling namespace of the scope it builds into, so `compose` throws if it collides with another component's id. See [ADR-0012](adr/0012-explicit-build-id-decoupled-from-compose-key.md).
 
+### Pinning a resource's logical id with `overrideLogicalIds`
+
+`at()` keeps where a component sits, not which construct creates a resource inside it. When a deployed resource moves to another creator, such as a builder option that replaces a workaround, `overrideLogicalIds(component, select)` from [`@composurecdk/cloudformation`](../packages/cloudformation/README.md#overridelogicalids) pins the logical ids of the resources `select` picks from the component's result. Pin only a resource whose replacement would fail, lose data or break something that depends on it ([PATH-3](guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)). Prefer `at()` when a whole component moved: it keeps everything derived from the path, not only logical ids. See [ADR-0024](adr/0024-pin-logical-ids-at-composition.md).
+
 ### Encapsulating a system with `scoped`
 
 The derived `` `${parentId}/${key}` `` is not real nesting: `constructs` rewrites the `/` to `--`, so a nested system's components land beside the parent's as siblings. `scoped(system)` creates `new Construct(scope, id)` and builds the system into it with each component at its key, so `App--failures--bucket` becomes `App--failures/bucket`. A composite builder uses it to keep what it creates under one node, which `Tags.of()` and Aspects can then target alone: its `build` returns `scoped(compose(...)).build(scope, id, context)`. Unwrapped systems derive ids as before. See [ADR-0020](adr/0020-scoped-system-construct.md).

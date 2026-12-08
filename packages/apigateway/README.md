@@ -227,6 +227,7 @@ compose(
 - **`securityPolicy` defaults to `TLS_1_2`**; see [Secure Defaults](#secure-defaults).
 - **Set `endpointType` to match the API.** It keeps CDK's default, `REGIONAL`, whatever the API's own endpoint type, and `createRestApiBuilder()`'s API is `EDGE` unless you say otherwise. An `EDGE` domain needs its certificate in us-east-1. [#898](https://github.com/laazyj/composureCDK/issues/898) tracks defaulting it to the API's type.
 - **The domain is on the result as `api.domainName`, and its mapping to the API as `basePathMapping`.** For several domains or base paths, create CDK `DomainName`s yourself and alias them with `apiGatewayDomainAliasTarget`.
+- **Moving a deployed domain onto `.domainName()`** gives the domain and its mapping new logical IDs, and the deploy fails because the domain's name is fixed. This happens if the domain was made with `api.addDomainName(id, …)` under any id other than `CustomDomain`, or by a construct of its own. Keep the deployed IDs with [`overrideLogicalIds`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudformation/README.md#overridelogicalids), selecting `r.api.domainName` and `r.basePathMapping`. `cdk diff` shows both old IDs as removed.
 
 ## Secure Defaults
 

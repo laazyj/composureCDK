@@ -515,6 +515,13 @@ Exact-duplicate string values (same IP appearing twice in an `A` merge, the same
 
 The DSL supports value-mode HTTPS/SVCB records (fixed advertised parameters). For alias-mode records — typically pointing at a CloudFront distribution — use `createHttpsRecordBuilder().target(cloudfrontAliasTarget(dist))` directly; `HTTPS(...)` is intentionally value-mode only to keep the DSL's merge semantics consistent.
 
+### Keeping deployed records' logical IDs
+
+A record's logical ID comes from its construct path. Under `zoneRecords()`, that is the list's own path, the record type, and the record's `id`: its name unless `{ id }` is set, and `Apex` at the apex. If any of these changes on a deployed record, the deploy fails, because Route 53 rejects the replacement: a record with that name and type already exists. `cdk diff` shows the old logical ID as removed.
+
+- **The whole list moved**, under a new compose key or into a nested system: pin it with [`at()`](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#pinning-a-components-construct-id-with-at), which keeps every record's path.
+- **One record's path changed**: it moved between its own builder, such as `createARecordBuilder()`, and a `zoneRecords()` list, in either direction, or between two lists, or its `{ id }` changed. Keep its old ID with [`overrideLogicalIds`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudformation/README.md#overridelogicalids), which has a worked example. From a list's result, select the record by type and `id`, such as `r.a.api.record`, or `r.a["@"].record` at the apex. From a record builder's result, select `r.record`.
+
 ### Worked example
 
 A production-like zone with every record type is demonstrated in [`packages/examples/src/dns-zone-app.ts`](https://github.com/laazyj/composureCDK/blob/main/packages/examples/src/dns-zone-app.ts).

@@ -25,7 +25,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **DECL-2** Start with one flat `compose()`. Split into subsystems along the high-level design, not by size, and before the first production deploy.
 - **DECL-3** Put every dependency in the dependency map, and pass every input as a `ref` in the declaration. Never resolve a `ref` the declaration didn't pass in.
 - **DECL-4** Give each subsystem typed `Ref<T>` parameters for what it needs, and wire them in the app layer. Subsystems never import each other or use each other's keys.
-- **DECL-5** Make each side effect that creates resources a named component in the map. Keep `.afterBuild()` for outputs and logical-ID pins; apply policy app-wide or stack-wide instead, unless neither is narrow enough.
+- **DECL-5** Make each side effect that creates resources a named component in the map. Keep `.afterBuild()` for outputs, and pin logical IDs with `overrideLogicalIds`; apply policy app-wide or stack-wide instead, unless neither is narrow enough.
 - **DECL-6** Write each component as one fluent expression in the map. Don't hoist it into a variable or wrap it in a helper.
 - **DECL-7** When components come from a record or a condition, derive their dependency entries from the same source.
 - **DECL-8** Never create a construct outside `compose()` and pass it in. Wrap one with no ComposureCDK builder in a builder of your own. Lookups (`fromBucketName`, `fromLookup`) and stacks are the exceptions: make them in the stack or app layer and pass them in as typed inputs. If the consuming prop takes no `ref`, report the gap.
@@ -59,7 +59,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 - **PATH-1** Construct paths follow the compose tree. Nesting a `compose()` or moving a component replaces its resources.
 - **PATH-2** Prove a refactor is pure by diffing the synthesized templates resource by resource. A snapshot test shows that diff on every change.
-- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`. Otherwise plan the replacement. Before any change, pin the logical ID of a resource whose replacement would fail (an alias in use, a fixed physical name); pin and retain one whose loss is costly (a hosted zone). A pin doesn't stop deletion: retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)`.
+- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`. When a resource changes which construct creates it, pin its logical ID with `overrideLogicalIds(component, select)`. Otherwise plan the replacement. Before any change, pin only a resource whose replacement would fail (an alias in use, a DNS record, a fixed physical name), that holds data, or that something outside the stack depends on; not functions, roles or alarms. A pin doesn't stop deletion: retain a costly one (a hosted zone) with `applyRemovalPolicy(RemovalPolicy.RETAIN)`.
 - **PATH-4** Build the system under a constant id, never one taken from configuration.
 
 ### Tests

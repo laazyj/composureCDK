@@ -21,6 +21,7 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | Package                        | Constraint                 | Validate                                        | Sanitize                            |
 | ------------------------------ | -------------------------- | ----------------------------------------------- | ----------------------------------- |
 | `@composurecdk/budgets`        | `email`                    | `constraints.validate.email`                    | —                                   |
+| `@composurecdk/cloudformation` | `logicalId`                | `constraints.validate.logicalId`                | —                                   |
 | `@composurecdk/cloudformation` | `templateText`             | `constraints.validate.templateText`             | `constraints.sanitize.templateText` |
 | `@composurecdk/cloudwatch`     | `alarmName`                | `constraints.validate.alarmName`                | —                                   |
 | `@composurecdk/ec2`            | `securityGroupDescription` | `constraints.validate.securityGroupDescription` | —                                   |

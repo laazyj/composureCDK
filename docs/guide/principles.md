@@ -142,7 +142,7 @@ A subsystem asks for what it needs (`{ queue }: { queue: Ref<Queue> }`), and the
 
 ### DECL-5: Side effects that create resources are named components in the map, not hidden in `.afterBuild()` or inside another builder
 
-`.afterBuild()` is for outputs and logical-ID pins. Apply policy app-wide (LAYER-5), or stack-wide on a stack the stack layer builds; `.afterBuild()` is the escape hatch when neither is narrow enough.
+`.afterBuild()` is for outputs. Pin logical IDs with `overrideLogicalIds` on the component (PATH-3). Apply policy app-wide (LAYER-5), or stack-wide on a stack the stack layer builds; `.afterBuild()` is the escape hatch when neither is narrow enough.
 
 `core` · `provisional`
 
@@ -289,13 +289,15 @@ Diff the synthesized templates resource by resource, for every stack and every d
 ### PATH-3: When a resource has to move, keep its ID or plan its replacement
 
 - To nest a deployed system without changing its IDs, pin them with `at(id, component)`.
+- When a resource changes which construct creates it (a builder option replaces a workaround, or it moves between builders), `at()` can't keep its path. If it needs a pin (below), pin its logical ID with `overrideLogicalIds(component, select)`.
 - Otherwise CloudFormation creates the new resource before deleting the old one. Plan for both existing at once (for example `retainOnDelete`), and change a unique physical name, or keep it through the builder's `configure` hook.
-- Rename with `cdk refactor`, or pin a critical resource with `overrideLogicalId`.
-- Before any change could move it, pin the logical ID of a resource whose replacement would fail: a distribution whose alias is in use, or anything with a fixed physical name, such as a CloudFront Function or a budget. Pin and retain one whose loss is costly, such as a hosted zone. A pin keeps the ID but doesn't stop deletion, so retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)` beside it.
+- Rename with `cdk refactor`.
+- Pin a resource only if its replacement would do harm, and pin it before any change could move it. That is a resource whose replacement would fail (a distribution whose alias is in use, a DNS record, or anything with a fixed physical name, such as a CloudFront Function or a budget), one that holds data, or one that something outside the stack depends on by ID, ARN or endpoint. Let the rest be replaced, such as functions, execution roles and alarms.
+- Pin and retain one whose loss is costly, such as a hosted zone. A pin keeps the ID but doesn't stop deletion, so retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)` beside it.
 
-A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `overrideLogicalId`, or a literal id at a stack's root.
+A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
 
-`core` · `established` · see: [Pinning a component's construct id](../architecture.md#pinning-a-components-construct-id-with-at)
+`core` · `established` · see: [Pinning a component's construct id](../architecture.md#pinning-a-components-construct-id-with-at), [Pinning a resource's logical id](../architecture.md#pinning-a-resources-logical-id-with-overridelogicalids), [ADR-0024](../adr/0024-pin-logical-ids-at-composition.md)
 
 ### PATH-4: Build the system under a constant id, never one derived from a setting
 

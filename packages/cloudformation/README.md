@@ -114,6 +114,46 @@ compose(
   .build(stack, "StaticWebsite");
 ```
 
+## overrideLogicalIds
+
+A combinator that pins the CloudFormation logical IDs of resources a component creates. When a deployed resource changes which construct creates it, its logical ID changes, and CloudFormation replaces it. That happens when a builder option takes over a resource you created yourself, or when a resource moves from one builder to another. See [ADR-0024](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0024-pin-logical-ids-at-composition.md).
+
+Pin only a resource whose replacement would do harm ([PATH-3](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)), and let the rest, such as functions, execution roles and alarms, be replaced. A replacement does harm when:
+
+- **It would fail.** The resource has a fixed name or a value that must be unique, such as a DNS record, a custom domain, or anything given an explicit physical name. CloudFormation creates the replacement before deleting the original, and the duplicate is rejected.
+- **It holds data**, such as a table, a bucket, a stream or a KMS key. The replacement starts empty.
+- **Something outside the stack depends on it**, by its ID, ARN or endpoint: another account, a client, a partner's configuration.
+
+Here an app first declared each DNS record as a component of its own, then moved its records into one [`zoneRecords()`](https://github.com/laazyj/composureCDK/blob/main/packages/route53/README.md#zone-dsl) list. The `api` record gets a new parent, and so a new logical ID. Replacing it would fail, because a record with that name and type already exists. The apex record is new, so it needs no pin:
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import { overrideLogicalIds } from "@composurecdk/cloudformation";
+import { createHostedZoneBuilder, type HostedZoneBuilderResult } from "@composurecdk/route53";
+import { A, APEX, zoneRecords } from "@composurecdk/route53/zone";
+
+compose(
+  {
+    zone: createHostedZoneBuilder().zoneName("example.com"),
+    records: overrideLogicalIds(
+      zoneRecords([A(APEX, "203.0.113.10"), A("api", "203.0.113.20")]).zone(
+        ref<HostedZoneBuilderResult>("zone").get("hostedZone"),
+      ),
+      // Deployed when "api" was a createARecordBuilder() component of its own.
+      (r) => ({ DNSapi5AFFEF69: r.a.api.record }),
+    ),
+  },
+  { zone: [], records: ["zone"] },
+).build(stack, "DNS");
+```
+
+The selector reads the component's build result and maps each deployed logical ID to a construct. Each construct is pinned through CDK's `overrideLogicalId`: the construct itself if it is a `CfnResource`, or else its `node.defaultChild`. Each ID is checked with [`constraints.validate.logicalId`](https://github.com/laazyj/composureCDK/blob/main/docs/constraints.md).
+
+- **Prefer [`at()`](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#pinning-a-components-construct-id-with-at) when a whole component moved.** It keeps the construct path, so everything derived from the path keeps its value too, such as default alarm names. `overrideLogicalIds` keeps logical IDs only. Put `at()` outside `overrideLogicalIds`, as with any wrapper.
+- **Find the old IDs with `cdk diff`.** A resource shown as removed and added again is being replaced, and its old logical ID is the one removed.
+- **Say where each ID came from, and test it.** The IDs are hashes, so add a comment naming the deployment that created them, and a test that asserts the template still has them.
+- **It throws for a construct that existed before the component built.** That is a resource the component was passed, and pinning it would move another component's resource.
+
 ## templateTextPolicy
 
 CloudFormation stores template text as ASCII. An em-dash, a curly quote or an ellipsis is **silently transliterated to `?` at deploy time** — no error, no `CREATE_FAILED`. The deployed template simply stops matching the synthesised one, so `cdk diff` reports a change on every run afterwards, forever, on a stack nobody touched. The only way out is to notice the character and strip it by hand.

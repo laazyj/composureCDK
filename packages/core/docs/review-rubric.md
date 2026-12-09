@@ -34,11 +34,11 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
   - it moves into or out of a nested `compose()`, or between builders;
   - a system is newly wrapped in `scoped()` (INLINE-7).
 
-  Fix: keep its IDs with `at(id, component)` (PATH-3), or show with a synthesized template diff (PATH-2) what CloudFormation will replace.
+  Fix: keep its IDs with `at(id, component)`, or with `overrideLogicalIds` when a resource moves between builders (PATH-3), or show with a synthesized template diff (PATH-2) what CloudFormation will replace.
 
 - **VOCAB-2** (blocking) A grant is wider than what the code does, such as `readWrite` where the handler only reads, an account or region wildcard in an ARN the code reaches in one account, or a deploy role a pull request's code can assume.
 - **LAYER-4** (should fix) An account ID is written into the app as a default or constant, or the expected account is read from `CDK_DEFAULT_ACCOUNT` itself, so the check against the credentials can't fail.
-- **PATH-3** (should fix) A resource whose replacement would fail (an alias in use, a fixed physical name) has no logical-ID pin, or a resource whose deletion would be costly (a hosted zone) lacks a pin or retention. What counts as pinned is in PATH-3.
+- **PATH-3** (should fix) A resource whose replacement would do harm (it would fail on an alias in use, a DNS record or a fixed physical name; it holds data; or something outside the stack depends on it) has no logical-ID pin, or a resource whose deletion would be costly (a hosted zone) lacks a pin or retention. A pin on a resource that can be replaced, such as a function or a role, is a nit. What counts as pinned is in PATH-3.
 - **PATH-4** (should fix) The system is built under an id taken from configuration: `.build(app, x)` where `x` comes from a setting.
 
 ### The declaration

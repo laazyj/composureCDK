@@ -1,7 +1,7 @@
 import { type IConstruct } from "constructs";
-import { at, buildIdOf } from "./build-id.js";
 import { addDependencies, type DependencySource } from "./dependencies.js";
 import { type Lifecycle } from "./lifecycle.js";
+import { wrap } from "./wrap.js";
 
 /** Options for {@link dependsOn}. */
 export interface DependsOnOptions<T extends object> {
@@ -20,7 +20,7 @@ export interface DependsOnOptions<T extends object> {
  * Refs in `sources` resolve against the build context: a sibling declared in
  * the `compose()` dependency record, or, failing that, a component of the same
  * name in a parent system's context (ADR-0003). An `at()` pin on `inner` is
- * kept. See ADR-0022 for why this is a combinator.
+ * kept, by {@link wrap}. See ADR-0022 for why this is a combinator.
  *
  * Prefer a builder's own option where it has one, such as custom-resources'
  * `.dependsOn()` or lambda's `.invokeOnDeploy({ after })`: they pick the
@@ -58,14 +58,9 @@ export function dependsOn<T extends object>(
   options: DependsOnOptions<T>,
 ): Lifecycle<T> {
   const { target, sources } = options;
-  const dependent: Lifecycle<T> = {
-    build: (scope, id, context) => {
-      const result = inner.build(scope, id, context);
-      addDependencies(target(result), sources, context ?? {});
-      return result;
-    },
-  };
-  // Keep the at() pin: see BUILD_ID.
-  const pinned = buildIdOf(inner);
-  return pinned === undefined ? dependent : at(pinned, dependent);
+  return wrap(inner, (scope, id, context) => {
+    const result = inner.build(scope, id, context);
+    addDependencies(target(result), sources, context ?? {});
+    return result;
+  });
 }

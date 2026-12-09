@@ -16,6 +16,7 @@ export { BuildIdMismatchError } from "./build-id-mismatch-error.js";
 export { type Grant, grantVia, GrantQueue } from "./grant.js";
 export { type Lifecycle } from "./lifecycle.js";
 export { scoped } from "./scoped.js";
+export { wrap } from "./wrap.js";
 export { Ref, ref, combine, resolve, isRef, type Resolvable, type Resolved } from "./ref.js";
 export {
   BUILD_SCOPE,

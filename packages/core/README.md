@@ -111,6 +111,27 @@ The new construct is a target for `Tags.of()` and Aspects that reaches only the 
 
 Wrapping a system that is already deployed changes its construct paths, which replaces its resources. See [ADR-0020](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0020-scoped-system-construct.md).
 
+### Writing a combinator: `wrap`
+
+A combinator takes a component and returns one that builds it and adds to it, as [`dependsOn`](#in-a-composed-system-dependson) does. Build the wrapper with `wrap(inner, build)`. `compose()` reads an `at()` pin only on a component's outermost object, so a hand-written wrapper hides the pin, and `at()` throws at synth. `wrap` carries `inner`'s pin, so `at()` can go inside the combinator or outside it:
+
+```ts
+import { type Lifecycle, wrap } from "@composurecdk/core";
+
+function retained<T extends object>(
+  inner: Lifecycle<T>,
+  select: (result: T) => IResource,
+): Lifecycle<T> {
+  return wrap(inner, (scope, id, context) => {
+    const result = inner.build(scope, id, context);
+    select(result).applyRemovalPolicy(RemovalPolicy.RETAIN);
+    return result;
+  });
+}
+```
+
+`build` must build `inner` under the id it is given. The wrapper is a component, not a system, so `scoped()` rejects it: wrap the system after `scoped()`, not before.
+
 ## Ref
 
 Lazy cross-component references that are resolved at build time. Use `ref` to reference a dependency's output at configuration time — the value is resolved when the system is built.

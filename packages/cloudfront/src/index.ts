@@ -16,6 +16,7 @@ export {
   type ICloudFrontAlarmBuilder,
 } from "./cloudfront-alarm-builder.js";
 export {
+  createCloudFrontLogDeliveryBuilder,
   type CloudFrontLogDeliveryBuilderProps,
   type CloudFrontLogDeliveryBuilderResult,
   type ICloudFrontLogDeliveryBuilder,

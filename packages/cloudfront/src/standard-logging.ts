@@ -112,13 +112,14 @@ export interface CloudFrontLogDeliveryBuilderProps {
 
 /**
  * Standard logging (v2) as configured on a distribution, through
- * `accessLogs({ v2: {...} })`. The delivery is built in the distribution's
- * stack by a {@link ICloudFrontLogDeliveryBuilder}, so it is configured
- * through that builder: there is one set of options, whether the delivery is
- * built here or on its own.
+ * `accessLogs({ v2: {...} })`. The delivery is built by a
+ * {@link ICloudFrontLogDeliveryBuilder}, so it is configured through that
+ * builder: there is one set of options, whether the delivery is built next to
+ * the distribution or on its own.
  *
- * The delivery source must be created in `us-east-1`, so the distribution's
- * stack must be deployed there.
+ * The delivery source must be created in `us-east-1`, so built next to the
+ * distribution it needs the distribution's stack there. For a stack in
+ * another region, see {@link external}.
  */
 export interface StandardLoggingConfig {
   /**
@@ -130,6 +131,15 @@ export interface StandardLoggingConfig {
    * to a sibling component. Declare that component as a dependency.
    */
   configure?: (b: ICloudFrontLogDeliveryBuilder) => ICloudFrontLogDeliveryBuilder;
+
+  /**
+   * The delivery is built elsewhere: in a `us-east-1` stack, by
+   * {@link createCloudFrontLogDeliveryBuilder} given the distribution by `ref`.
+   * The distribution builder builds none. Legacy logging stays off, and
+   * `includeCookies` is still rendered on the distribution. Cannot be combined
+   * with {@link configure}.
+   */
+  external?: boolean;
 
   /**
    * Include cookies in the logs. A distribution-wide setting, so the
@@ -281,9 +291,10 @@ class CloudFrontLogDeliveryBuilder implements Lifecycle<CloudFrontLogDeliveryBui
 /**
  * Creates a new {@link ICloudFrontLogDeliveryBuilder}, which delivers a
  * CloudFront distribution's access logs through standard logging (v2).
- * {@link createDistributionBuilder} uses it for `accessLogs({ v2: {...} })`.
  *
- * @internal Not yet exported from the package.
+ * {@link createDistributionBuilder} uses it for `accessLogs({ v2: {...} })`.
+ * Build it yourself in a `us-east-1` stack when the distribution's stack is
+ * elsewhere; see {@link StandardLoggingConfig.external}.
  */
 export function createCloudFrontLogDeliveryBuilder(): ICloudFrontLogDeliveryBuilder {
   return taggedBuilder<CloudFrontLogDeliveryBuilderProps, CloudFrontLogDeliveryBuilder>(
@@ -478,12 +489,12 @@ function errorIfStackNotUsEast1(scope: IConstruct): void {
 
 function regionErrorMessage(region: string): string {
   return (
-    `CloudFront standard logging (v2) must be set up in ${DELIVERY_REGION}, but this stack is ` +
-    `deployed in "${region}". The delivery source is created next to the distribution, so ` +
-    `either:\n` +
-    `  1. Deploy the stack containing this distribution in ${DELIVERY_REGION}, or\n` +
-    `  2. Use legacy logging: accessLogs({ prefix: "logs/" }), or\n` +
-    `  3. Set accessLogs(false) to opt out.`
+    `CloudFront standard logging (v2) creates its delivery source in this stack, and ` +
+    `CloudWatch Logs accepts it only in ${DELIVERY_REGION}, but this stack is deployed in ` +
+    `"${region}". Build the delivery in a ${DELIVERY_REGION} stack. For a distribution ` +
+    `outside ${DELIVERY_REGION}, build it there with createCloudFrontLogDeliveryBuilder() and ` +
+    `set accessLogs({ v2: { external: true } }) on the distribution. Otherwise, use legacy ` +
+    `logging (accessLogs({ prefix: "logs/" })) or turn access logs off (accessLogs(false)).`
   );
 }
 

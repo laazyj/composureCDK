@@ -146,7 +146,7 @@ The auto-created logging bucket uses `DEFAULT_ACCESS_LOG_BUCKET_LIFECYCLE_RULES`
 
 `.accessLogs({ v2: {...} })` uses CloudFront's [standard logging (v2)](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html), which delivers through CloudWatch Logs vended-log delivery (`AWS::Logs::DeliverySource`, `AWS::Logs::DeliveryDestination` and `AWS::Logs::Delivery`). Its S3 destination is granted through the bucket policy, so the bucket keeps ACLs disabled.
 
-The delivery is built in the distribution's stack by a delivery builder (`ICloudFrontLogDeliveryBuilder`), and `configure` customizes it. Its options are listed below; `includeCookies` sits beside `configure` because it is a setting on the distribution.
+The delivery is built by `createCloudFrontLogDeliveryBuilder()`: with `{ v2 }`, the distribution builder builds it and `configure` customizes it; for a stack outside `us-east-1`, build it yourself ([Distributions outside `us-east-1`](#distributions-outside-us-east-1)). Its options are listed below; `includeCookies` sits beside `configure` because it is a setting on the distribution.
 
 ```ts
 // Auto-create an ACL-free bucket (the default destination)
@@ -229,7 +229,7 @@ logDelivery?.delivery.addPropertyOverride("S3SuffixPath", "{DistributionId}/{yyy
 
 #### The auto-created bucket
 
-The bucket is built by `@composurecdk/s3`'s `createAccessLogsBucketBuilder()`, the preset the legacy bucket also starts from, which sets `BUCKET_OWNER_ENFORCED` object ownership explicitly. `s3.configure` customizes it, as `configure` does for legacy logging. It is created at `<id>LogDelivery/Bucket`, beside the delivery resources, not at the legacy `<id>AccessLogs`: a legacy bucket can't be switched to `BucketOwnerEnforced` in place, because CloudFront adds its log-delivery grant to the bucket ACL outside CloudFormation. Moving an existing distribution from legacy to v2 therefore creates a new bucket; the legacy one is retained with its logs.
+The bucket is built by `@composurecdk/s3`'s `createAccessLogsBucketBuilder()`, the preset the legacy bucket also starts from, which sets `BUCKET_OWNER_ENFORCED` object ownership explicitly. `s3.configure` customizes it, as `configure` does for legacy logging. It is created at `<id>LogDelivery/Bucket`, beside the delivery resources, not at the legacy `<id>AccessLogs`: a legacy bucket can't be switched to `BucketOwnerEnforced` in place, because CloudFront adds its log-delivery grant to the bucket ACL outside CloudFormation. Moving an existing distribution from legacy to v2 therefore creates a new bucket; see [Switching from legacy logging](#switching-from-legacy-logging).
 
 Without `s3.prefix`, CloudFront writes under `AWSLogs/<account-id>/CloudFront/`. A prefix **replaces** that path rather than preceding it.
 
@@ -241,15 +241,74 @@ Without `s3.prefix`, CloudFront writes under `AWSLogs/<account-id>/CloudFront/`.
 
 #### Region
 
-CloudWatch Logs accepts a CloudFront delivery source only in `us-east-1`, and the builder creates it next to the distribution, so **the distribution's stack must be deployed in `us-east-1`**. `build()` throws when the stack's region is a known other region. For an env-agnostic stack it checks `CDK_DEFAULT_REGION`, and warns (`@composurecdk/cloudfront:log-delivery-region`) when that is unset. A log group outside `us-east-1` raises the same warning, since CloudFront documents cross-region delivery for S3 only. An S3 bucket may be in any region.
+CloudWatch Logs accepts a CloudFront delivery source only in `us-east-1`, so **the stack the delivery is built in must be deployed in `us-east-1`**. With `{ v2 }`, that is the distribution's stack. `build()` throws when the stack's region is a known other region. For an env-agnostic stack it checks `CDK_DEFAULT_REGION`, and warns (`@composurecdk/cloudfront:log-delivery-region`) when that is unset. A log group outside `us-east-1` raises the same warning, since CloudFront documents cross-region delivery for S3 only. An S3 bucket may be in any region.
+
+#### Distributions outside `us-east-1`
+
+When the distribution's stack is in another region, build the delivery in a `us-east-1` stack with `createCloudFrontLogDeliveryBuilder()`, and set `accessLogs({ v2: { external: true } })` on the distribution. `external` builds no delivery and keeps legacy logging off; `includeCookies` still goes beside it, since it is rendered on the distribution. The builder takes the same options as `configure` does.
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import {
+  createCloudFrontLogDeliveryBuilder,
+  createDistributionBuilder,
+  type DistributionBuilderResult,
+} from "@composurecdk/cloudfront";
+
+compose(
+  {
+    cdn: createDistributionBuilder()
+      .origin(siteOrigin)
+      .accessLogs({ v2: { external: true } }),
+
+    cdnLogs: createCloudFrontLogDeliveryBuilder()
+      .distribution(ref("cdn", (r: DistributionBuilderResult) => r.distribution))
+      .destination({ s3: { prefix: "cdn" } }),
+  },
+  { cdn: [], cdnLogs: ["cdn"] },
+)
+  .withStacks({
+    cdn: siteStack, // e.g. eu-west-2
+    cdnLogs: usEast1Stack, // typically your existing certStack
+  })
+  .build(app, "App");
+```
+
+Set `crossRegionReferences: true` on both stacks, as for the [cross-region alarm builder](#cross-region-alarm-builder). The result is the delivery's `source`, `destination` and `delivery`, and the `bucket` when it auto-created one. That bucket is in `us-east-1`; a bucket you pass in may be in any region.
 
 #### Constraints
 
-- A distribution can have only **one** delivery source. The source's name is derived from its construct path so it is never replaced; moving the distribution's construct to another path means removing logging in one deploy and adding it in the next.
+- A distribution can have only **one** delivery source, so `{ v2 }` and `createCloudFrontLogDeliveryBuilder()` must not both deliver for it. The source's name is derived from its construct path so it is never replaced; moving the delivery to another path, or between `{ v2 }` and the builder, takes two deploys: one to remove it and one to add it.
 - Changing the destination, its prefix or the output format replaces the delivery destination. CloudFormation creates the new one before deleting the old, and the name must be unique in the account, so the destination's name ends in a hash of those settings and changes with them. The delivery is replaced along with it, while the source stays.
 - The delivery depends on its destination's constructs (the bucket or log group, with their policies). On stack deletion it is removed first, so a bucket with `autoDeleteObjects` is emptied only once CloudFront has stopped delivering to it.
 - S3 bucket names must match `[\w-]`: a bucket name with dots is rejected.
-- Legacy and v2 logging can run side by side on one distribution, but not through one builder: `accessLogs` takes one or the other.
+- `accessLogs` takes legacy logging or v2, not both. To run both on one distribution, see [Switching from legacy logging](#switching-from-legacy-logging).
+
+#### Switching from legacy logging
+
+Changing `.accessLogs()` from legacy logging to `{ v2 }` takes one deploy:
+
+- Legacy logging is turned off on the distribution, and the delivery and a new bucket are created. The two changes aren't ordered, so expect a gap or an overlap of a few minutes in the logs.
+- The legacy bucket leaves the stack but is retained, with its logs, lifecycle rules and bucket policy. It still has CloudFront's ACL grant; delete it yourself once you no longer need its logs.
+- `accessLogsBucket` in the build result is now the new bucket. Point anything that reads the logs at it.
+- The logs land under a new path (`AWSLogs/<account-id>/CloudFront/` unless you set a prefix).
+
+v2 accepts the legacy field names. To keep legacy's columns for an existing reader, such as an Athena table, set the record fields to them. Check a delivered file against the reader before switching it over: CloudFront doesn't document whether v2 keeps the order you give.
+
+```ts
+// Legacy logging's 33 fields, in its order.
+const legacyFields =
+  "date time x-edge-location sc-bytes c-ip cs-method cs(Host) cs-uri-stem " +
+  "sc-status cs(Referer) cs(User-Agent) cs-uri-query cs(Cookie) " +
+  "x-edge-result-type x-edge-request-id x-host-header cs-protocol cs-bytes " +
+  "time-taken x-forwarded-for ssl-protocol ssl-cipher x-edge-response-result-type " +
+  "cs-protocol-version fle-status fle-encrypted-fields c-port time-to-first-byte " +
+  "x-edge-detailed-result-type sc-content-type sc-content-len sc-range-start " +
+  "sc-range-end";
+logDelivery?.delivery.addPropertyOverride("RecordFields", legacyFields.split(" "));
+```
+
+To switch with no gap, run both for a while. Keep legacy logging on the distribution builder, and add the v2 delivery with `createCloudFrontLogDeliveryBuilder()`, writing to a different bucket or prefix. Once the new logs check out, change the distribution to `accessLogs({ v2: { external: true } })` and keep the builder. Moving the delivery into `{ v2 }` afterwards takes two deploys (see the constraints above).
 
 ### Origin object-expiration guard
 

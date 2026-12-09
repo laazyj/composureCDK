@@ -544,7 +544,9 @@ class DistributionBuilder implements Lifecycle<
     }
 
     const logDelivery =
-      standardLogging && buildLogDelivery(scope, id, distribution, standardLogging, context);
+      standardLogging && !standardLogging.external
+        ? buildLogDelivery(scope, id, distribution, standardLogging, context)
+        : undefined;
     // Cookie logging is a distribution-wide setting, so it lives on the
     // distribution rather than the delivery. The L2 renders `Logging` only
     // for a legacy bucket, hence the override.
@@ -641,6 +643,12 @@ function resolveAccessLogs(
     return { accessLogProps: {} };
   }
   if ("v2" in cfg) {
+    if (cfg.v2.external && cfg.v2.configure) {
+      throw new Error(
+        "standard logging (v2): 'configure' cannot be combined with 'external' — " +
+          "the delivery is built elsewhere, by createCloudFrontLogDeliveryBuilder().",
+      );
+    }
     return { accessLogProps: {}, standardLogging: cfg.v2 };
   }
 

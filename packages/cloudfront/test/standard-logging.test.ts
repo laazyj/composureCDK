@@ -10,7 +10,10 @@ import { buildFixture, newStack, TEST_ACCOUNT, testEnv } from "@composurecdk/cdk
 import { compose, ref } from "@composurecdk/core";
 import { type BucketBuilderResult, createAccessLogsBucketBuilder } from "@composurecdk/s3";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
-import { createDistributionBuilder } from "../src/distribution-builder.js";
+import {
+  createDistributionBuilder,
+  type DistributionBuilderResult,
+} from "../src/distribution-builder.js";
 import {
   type CloudFrontLogDeliveryBuilderProps,
   createCloudFrontLogDeliveryBuilder,
@@ -18,6 +21,9 @@ import {
 } from "../src/standard-logging.js";
 
 const ORIGIN = new HttpOrigin("origin.example.com");
+
+/** The vended-log delivery resources a delivery is made of. */
+const DELIVERY_TYPES = ["Delivery", "DeliverySource", "DeliveryDestination"];
 
 const buildAndSynth = buildFixture(
   () => createDistributionBuilder().origin(ORIGIN),
@@ -441,13 +447,50 @@ describe("accessLogs({ v2 })", () => {
     });
   });
 
+  describe("external", () => {
+    const outsideUsEast1 = { stackProps: { env: testEnv("eu-west-2") } };
+
+    it("builds no delivery, and turns off legacy logging, in any region", () => {
+      const { template, result } = buildAndSynth(
+        (b) => b.accessLogs({ v2: { external: true } }),
+        outsideUsEast1,
+      );
+
+      for (const type of DELIVERY_TYPES) {
+        template.resourceCountIs(`AWS::Logs::${type}`, 0);
+      }
+      template.resourceCountIs("AWS::S3::Bucket", 0);
+      template.hasResourceProperties("AWS::CloudFront::Distribution", {
+        DistributionConfig: Match.objectLike({ Logging: Match.absent() }),
+      });
+      expect(result.logDelivery).toBeUndefined();
+      expect(result.accessLogsBucket).toBeUndefined();
+    });
+
+    it("still enables cookie logging on the distribution", () => {
+      const { template } = buildAndSynth(
+        (b) => b.accessLogs({ v2: { external: true, includeCookies: true } }),
+        outsideUsEast1,
+      );
+      template.hasResourceProperties("AWS::CloudFront::Distribution", {
+        DistributionConfig: Match.objectLike({ Logging: { IncludeCookies: true } }),
+      });
+    });
+
+    it("rejects a configure callback", () => {
+      expect(() =>
+        buildAndSynth((b) => b.accessLogs({ v2: { external: true, configure: (d) => d } })),
+      ).toThrow(/'configure' cannot be combined with 'external'/);
+    });
+  });
+
   describe("region", () => {
     it("throws when the stack is in another region", () => {
       expect(() =>
         buildAndSynth((b) => b.accessLogs({ v2: {} }), {
           stackProps: { env: testEnv("eu-west-1") },
         }),
-      ).toThrow(/must be set up in us-east-1.*"eu-west-1"/s);
+      ).toThrow(/only in us-east-1.*"eu-west-1".*createCloudFrontLogDeliveryBuilder\(\)/s);
     });
 
     it("leaves legacy logging available outside us-east-1", () => {
@@ -553,6 +596,39 @@ describe("createCloudFrontLogDeliveryBuilder", () => {
       ":distribution/EDFDVBD6EXAMPLE",
     );
     expect(result.bucket).toBeDefined();
+  });
+
+  it("delivers, from a us-east-1 stack, a distribution in another region", () => {
+    const app = new App();
+    const stack = (id: string, region: string) =>
+      new Stack(app, id, { env: testEnv(region), crossRegionReferences: true });
+    const siteStack = stack("SiteStack", "eu-west-2");
+    const logsStack = stack("LogsStack", "us-east-1");
+
+    compose(
+      {
+        cdn: createDistributionBuilder()
+          .origin(ORIGIN)
+          .accessLogs({ v2: { external: true } }),
+        cdnLogs: createCloudFrontLogDeliveryBuilder().distribution(
+          ref("cdn", (r: DistributionBuilderResult) => r.distribution),
+        ),
+      },
+      { cdn: [], cdnLogs: ["cdn"] },
+    )
+      .withStacks({ cdn: siteStack, cdnLogs: logsStack })
+      .build(app, "App");
+
+    const site = Template.fromStack(siteStack);
+    const logs = Template.fromStack(logsStack);
+    site.resourceCountIs("AWS::CloudFront::Distribution", 1);
+    logs.resourceCountIs("AWS::CloudFront::Distribution", 0);
+    for (const type of DELIVERY_TYPES) {
+      logs.resourceCountIs(`AWS::Logs::${type}`, 1);
+    }
+    // The distribution's id crosses regions through CDK's cross-region references.
+    const [source] = Object.values(resources(logs, "AWS::Logs::DeliverySource"));
+    expect(JSON.stringify(source.Properties.ResourceArn)).toContain("ExportsReader");
   });
 
   it("copies its distribution with the builder", () => {

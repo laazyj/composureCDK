@@ -27,7 +27,7 @@ Every [BucketProps](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_
 | `encryption`        | `S3_MANAGED`                     | Enables server-side encryption with S3-managed keys (SSE-S3). Yields to SSE-KMS when `encryptionKey` is set. |
 | `enforceSSL`        | `true`                           | Requires SSL/TLS for all requests to the bucket.                                                             |
 | `versioned`         | `true`                           | Protects against accidental deletions and supports rollback.                                                 |
-| `removalPolicy`     | `RETAIN`                         | Retains the bucket on stack deletion to prevent data loss.                                                   |
+| `removalPolicy`     | `RETAIN`                         | Retains the bucket on stack deletion to prevent data loss. A retained bucket's policy is retained with it.   |
 | `lifecycleRules`    | `DEFAULT_BUCKET_LIFECYCLE_RULES` | Aborts incomplete multipart uploads after 7 days and expires noncurrent object versions after 1 year.        |
 
 These defaults are guided by the [AWS Well-Architected Security Pillar](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/protecting-data-at-rest.html).

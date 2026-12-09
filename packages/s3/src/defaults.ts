@@ -117,7 +117,8 @@ export const BUCKET_DEFAULTS: Partial<Omit<BucketBuilderProps, "encryptionKey">>
   lifecycleRules: DEFAULT_BUCKET_LIFECYCLE_RULES,
 
   /**
-   * Retain the bucket on stack deletion to prevent data loss.
+   * Retain the bucket on stack deletion to prevent data loss. A retained
+   * bucket's policy is retained with it.
    *
    * When overridden to `RemovalPolicy.DESTROY`, the builder automatically
    * enables `autoDeleteObjects` (unless explicitly set to `false`) so that

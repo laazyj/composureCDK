@@ -88,7 +88,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 ### Dependencies
 
-- **DEP-1** Depend only on the `@composurecdk/*` packages the code imports, all on one version.
+- **DEP-1** Depend only on the `@composurecdk/*` packages the code imports and their `@composurecdk/*` peer dependencies, all on one version.
 
 ### Writing a builder library
 

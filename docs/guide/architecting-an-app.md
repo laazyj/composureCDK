@@ -279,7 +279,7 @@ Keep the builders' recommended alarms; turn one off only for a reason specific t
 
 ## Defaults are decisions
 
-The builders' defaults are secure and operational, so most of the example sets nothing beyond what it needs. Before overriding one, know how it combines with what you pass: top-level props replace the default, so pass only the difference, spreading the exported defaults where you extend a list (DEFAULT-1, [Defaults](../architecture.md#defaults)). Opt out of a secure default explicitly, at the call site (DEFAULT-2). State in code the defaults your rollback or security depends on, and assert them in a test, because an upgrade can change a default (DEFAULT-3).
+The builders' defaults are secure and operational, so most of the example sets nothing beyond what it needs. Before overriding one, know how it combines with what you pass: top-level props replace the default, so pass only the difference, spreading the exported defaults where you extend a list (DEFAULT-1, [Defaults](../architecture.md#defaults)). Opt out of a secure default explicitly, at the call site, or in the one resolver of a setting that decides it (DEFAULT-2). State in code the defaults your rollback or security depends on, and assert them in a test, because an upgrade can change a default (DEFAULT-3).
 
 One setter to know: the Lambda builder's `.environment()` replaces the whole environment rather than merging ([#858](https://github.com/laazyj/composureCDK/issues/858)).
 

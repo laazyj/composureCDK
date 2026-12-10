@@ -79,7 +79,7 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **VOCAB-4** (should fix) An L1 construct where a ComposureCDK builder exists.
 - **DEFAULT-1** (should fix) A config object or list passed to a builder drops part of its default, for example a list replaced rather than extended by spreading the exported default.
 - **DEFAULT-1** (consider) A setter or comment restates a default that would hold anyway, other than one DEFAULT-3 asks you to state.
-- **DEFAULT-2** (blocking) A secure default is switched off anywhere but explicitly, at the call site. Recommended alarms are ALARM-1's.
+- **DEFAULT-2** (blocking) A secure default is switched off anywhere but explicitly: at the call site, or in the one resolver of the setting that decides it, with a test of each value. Recommended alarms are ALARM-1's.
 - **ALARM-1** (should fix) An alarm the builder would otherwise create is switched off (`recommendedAlarms(false)`, or a key set to `false`) with no reason specific to the system.
 
 ### Tests

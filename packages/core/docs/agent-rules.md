@@ -17,7 +17,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **LAYER-7** One stack: `singleStack(createStackBuilder()…)`. A stack per top-level subsystem: `.withStacks(map)`. Stacks per Region or per deployment unit: `groupedStacks(groups, placement)`. Place top-level subsystems, never their inner components, except that a subsystem spanning regions places its own region-bound components. In a flat system, `.withStacks(map)` may send several keys to the same stack built in the stack layer. Pin a deployed builder's stack with `.stackName()`, or `at()`, before renaming it.
 - **LAYER-8** Put a region-bound resource in a stack in that region. Don't switch it off; for cost, that is DEFAULT-2.
 - **LAYER-9** Choose between variants of the system with an expression in the app layer's `compose()` call, from settings passed in as parameters.
-- **LAYER-10** Within one account, connect stacks with `ref`, in the same region or another; choose the reference strength (a strong cross-region reference makes replacing the producer take two deploys). Across accounts: a deterministic name built by one helper both sides import, and tested against the synthesized resource.
+- **LAYER-10** Within one account, connect stacks with `ref`, in the same region or another; choose the reference strength (a strong cross-region reference makes replacing the producer take two deploys). Across accounts: a deterministic name built by one helper both sides import, and tested against the synthesized resource. If a name links stacks in one account, add the deploy order with `addStackDependency` in the stack layer.
 
 ### The declaration
 
@@ -59,7 +59,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 - **PATH-1** Construct paths follow the compose tree. Nesting a `compose()` or moving a component replaces its resources.
 - **PATH-2** Prove a refactor is pure by diffing the synthesized templates resource by resource. A snapshot test shows that diff on every change.
-- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`. When a resource changes which construct creates it, pin its logical ID with `overrideLogicalIds(component, select)`. Otherwise plan the replacement. Before any change, pin only a resource whose replacement would fail (an alias in use, a DNS record, a fixed physical name), that holds data, or that something outside the stack depends on; not functions, roles or alarms. A pin doesn't stop deletion: retain a costly one (a hosted zone) with `applyRemovalPolicy(RemovalPolicy.RETAIN)`.
+- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`, using its full build id, not its key. When a resource changes which construct creates it, pin its logical ID with `overrideLogicalIds(component, select)`. Otherwise plan the replacement. Before any change, pin only a resource whose replacement would fail (an alias in use, a DNS record, a fixed physical name), that holds data, or that something outside the stack depends on; not functions, roles or alarms. A pin doesn't stop deletion: retain a costly one (a hosted zone) with `applyRemovalPolicy(RemovalPolicy.RETAIN)`.
 - **PATH-4** Build the system under a constant id, never one taken from configuration.
 
 ### Tests
@@ -68,7 +68,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **TEST-2** Synthesize the real app once per context. Test each subsystem in a bare `Stack`.
 - **TEST-3** Find a resource by its identity, and assert there is exactly one. Never by position or a literal logical ID, except in a test that pins a deployed resource's logical ID.
 - **TEST-4** Pin exactly, with `toEqual`: alarms, IAM statements, trust conditions, policies, retention, ID pins. A snapshot shows change, not safety, and doesn't count.
-- **TEST-5** Check every stack for warnings and errors, with `it.each` so a failure names the stack.
+- **TEST-5** Check every stack for warnings and errors, with `it.each` so a failure names the stack. If the app can synthesize only once, read them all from one `app.synth()`.
 - **TEST-6** Test both variants of an optional feature, and the failure path.
 - **TEST-7** Assert what clients depend on, not the library's internal naming: a library-default alarm by your component key.
 - **TEST-8** Never pass vacuously: check a population is non-empty, and don't select it by the property under test.

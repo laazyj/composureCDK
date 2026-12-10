@@ -55,15 +55,15 @@ compose(
 
 `createDistributionBuilder` applies the following defaults. Each can be overridden via the builder's fluent API.
 
-| Property                                | Default               | Rationale                                                                                                                                                                                                   |
-| --------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accessLogs`                            | `{ prefix: "logs/" }` | Auto-creates an S3 logging bucket for the access log audit trail under the `logs/` prefix. Uses legacy logging, which needs ACLs; see [Standard logging (v2)](#standard-logging-v2) for an ACL-free bucket. |
-| `priceClass`                            | `PRICE_CLASS_100`     | North America and Europe edge locations — sufficient and cost-effective.                                                                                                                                    |
-| `httpVersion`                           | `HTTP2_AND_3`         | Enables HTTP/2 and HTTP/3 (QUIC) for improved performance.                                                                                                                                                  |
-| `defaultRootObject`                     | `"index.html"`        | Standard for static website hosting.                                                                                                                                                                        |
-| `minimumProtocolVersion`                | `TLS_V1_2_2021`       | Requires TLS 1.2+. Applied only with a custom `certificate`; see below.                                                                                                                                     |
-| `defaultBehavior.viewerProtocolPolicy`  | `REDIRECT_TO_HTTPS`   | Ensures all viewer traffic is encrypted in transit.                                                                                                                                                         |
-| `defaultBehavior.responseHeadersPolicy` | `SECURITY_HEADERS`    | Applies managed security headers (HSTS, X-Content-Type-Options, etc.).                                                                                                                                      |
+| Property                                | Default               | Rationale                                                                                                                                                                                             |
+| --------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accessLogs`                            | depends on the region | Auto-creates an S3 logging bucket for the access log audit trail: standard logging (v2), without ACLs, in `us-east-1`; legacy logging under `logs/` elsewhere. See [Access logging](#access-logging). |
+| `priceClass`                            | `PRICE_CLASS_100`     | North America and Europe edge locations — sufficient and cost-effective.                                                                                                                              |
+| `httpVersion`                           | `HTTP2_AND_3`         | Enables HTTP/2 and HTTP/3 (QUIC) for improved performance.                                                                                                                                            |
+| `defaultRootObject`                     | `"index.html"`        | Standard for static website hosting.                                                                                                                                                                  |
+| `minimumProtocolVersion`                | `TLS_V1_2_2021`       | Requires TLS 1.2+. Applied only with a custom `certificate`; see below.                                                                                                                               |
+| `defaultBehavior.viewerProtocolPolicy`  | `REDIRECT_TO_HTTPS`   | Ensures all viewer traffic is encrypted in transit.                                                                                                                                                   |
+| `defaultBehavior.responseHeadersPolicy` | `SECURITY_HEADERS`    | Applies managed security headers (HSTS, X-Content-Type-Options, etc.).                                                                                                                                |
 
 A TLS floor needs a custom domain and certificate: the default `*.cloudfront.net` certificate's security policy is fixed, so without `.certificate(...)` the `minimumProtocolVersion` default is not applied (CDK would ignore it and warn). A `minimumProtocolVersion` you set yourself is always passed through.
 
@@ -92,7 +92,14 @@ const cdn = createDistributionBuilder()
 
 ### Access logging
 
-CloudFront access logging is configured through a single `.accessLogs(config)` setting. By default, the builder uses CloudFront's **legacy** standard logging: it creates a dedicated logging bucket (`@composurecdk/s3`'s `createAccessLogsBucketBuilder()`, with `BUCKET_OWNER_PREFERRED` object ownership) and writes logs under `logs/`. The created bucket is returned in the build result:
+CloudFront access logging is configured through a single `.accessLogs(config)` setting. Its default depends on the region of the distribution's stack:
+
+- **`us-east-1`:** [standard logging (v2)](#standard-logging-v2), `{ v2: {} }`. The builder creates the delivery and a logging bucket with ACLs disabled.
+- **Any other region, or an env-agnostic stack:** CloudFront's **legacy** standard logging, `{ prefix: "logs/" }`. The builder creates a dedicated logging bucket (`@composurecdk/s3`'s `createAccessLogsBucketBuilder()`, with `BUCKET_OWNER_PREFERRED` object ownership) and writes logs under `logs/`. In a known region other than `us-east-1`, it adds an info message on how to get v2 there ([Distributions outside `us-east-1`](#distributions-outside-us-east-1)); setting `.accessLogs()` yourself silences it.
+
+v2 is the default only where its delivery can be built beside the distribution: CloudWatch Logs accepts it only in `us-east-1` ([Region](#region)). The default is chosen from the stack's own region, never from `CDK_DEFAULT_REGION`, so an app synthesises the same template whoever runs it.
+
+Either way, the created bucket is returned in the build result:
 
 ```ts
 const result = createDistributionBuilder().origin(myOrigin).build(stack, "CDN");
@@ -288,12 +295,12 @@ Set `crossRegionReferences: true` on both stacks, as for the [cross-region alarm
 
 Changing `.accessLogs()` from legacy logging to `{ v2 }` takes one deploy:
 
-- Legacy logging is turned off on the distribution, and the delivery and a new bucket are created. The two changes aren't ordered, so expect a gap or an overlap of a few minutes in the logs.
+- Legacy logging is turned off on the distribution, and the delivery and a new bucket are created. CloudFront's edge locations pick up the change a few minutes after the deploy. The two changes aren't ordered, but by then the delivery exists: in a sandbox test the logs moved to the new bucket at a single request, with none lost or logged twice.
 - The legacy bucket leaves the stack but is retained, with its logs, lifecycle rules and bucket policy. It still has CloudFront's ACL grant; delete it yourself once you no longer need its logs.
 - `accessLogsBucket` in the build result is now the new bucket. Point anything that reads the logs at it.
 - The logs land under a new path (`AWSLogs/<account-id>/CloudFront/` unless you set a prefix).
 
-v2 accepts the legacy field names. To keep legacy's columns for an existing reader, such as an Athena table, set the record fields to them. Check a delivered file against the reader before switching it over: CloudFront doesn't document whether v2 keeps the order you give.
+v2 accepts the legacy field names. To keep legacy's columns for an existing reader, such as an Athena table, set the record fields to them. v2 writes them in the order you give, which CloudFront doesn't document but a sandbox test confirmed. Check a delivered file against the reader before switching it over.
 
 ```ts
 // Legacy logging's 33 fields, in its order.

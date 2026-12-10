@@ -37,10 +37,11 @@ export const BEHAVIOR_DEFAULTS: Partial<AddBehaviorOptions> = {
 /** Defaults applied to every distribution, with or without a certificate. */
 const BASE_DEFAULTS: Partial<DistributionBuilderProps> = {
   /**
-   * Auto-create a dedicated logging bucket and write CloudFront standard
-   * access logs to it under the `logs/` prefix. Access logging provides an
-   * audit trail of all viewer requests for security monitoring and
-   * troubleshooting.
+   * Auto-create a dedicated logging bucket and write CloudFront's legacy
+   * standard access logs to it under the `logs/` prefix. Access logging
+   * provides an audit trail of all viewer requests for security monitoring
+   * and troubleshooting. Replaced in `us-east-1`; see
+   * {@link effectiveDistributionDefaults}.
    * @see https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_detect_investigate_events_app_service_logging.html
    */
   accessLogs: { prefix: "logs/" },
@@ -84,6 +85,21 @@ const CUSTOM_CERTIFICATE_DEFAULTS: Partial<DistributionBuilderProps> = {
 };
 
 /**
+ * Defaults that only apply when the distribution's stack can hold its
+ * standard logging (v2) delivery; see {@link effectiveDistributionDefaults}.
+ */
+const US_EAST_1_DEFAULTS: Partial<DistributionBuilderProps> = {
+  /**
+   * Deliver access logs through standard logging (v2) to an auto-created
+   * bucket with ACLs disabled, in W3C format
+   * ({@link STANDARD_LOGGING_S3_OUTPUT_FORMAT}).
+   * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html
+   * @see https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html
+   */
+  accessLogs: { v2: {} },
+};
+
+/**
  * Secure, AWS-recommended defaults applied to CloudFront distributions
  * built with {@link createDistributionBuilder}. Each property can be individually
  * overridden via the builder's fluent API.
@@ -92,7 +108,8 @@ const CUSTOM_CERTIFICATE_DEFAULTS: Partial<DistributionBuilderProps> = {
  * policy) are deep-merged with user-provided behavior options in `build()`,
  * then the resolved origin is injected. `minimumProtocolVersion` is applied
  * only when a custom `certificate` is set — a TLS floor needs a custom domain
- * and certificate.
+ * and certificate. `accessLogs` is replaced in `us-east-1`; see
+ * {@link effectiveDistributionDefaults}.
  */
 export const DISTRIBUTION_DEFAULTS: Partial<DistributionBuilderProps> = {
   ...BASE_DEFAULTS,
@@ -101,12 +118,24 @@ export const DISTRIBUTION_DEFAULTS: Partial<DistributionBuilderProps> = {
 
 /**
  * Returns the distribution defaults that apply given whether a custom
- * certificate is set; see {@link CUSTOM_CERTIFICATE_DEFAULTS}.
+ * certificate is set ({@link CUSTOM_CERTIFICATE_DEFAULTS}) and whether the
+ * stack can hold a standard logging (v2) delivery
+ * ({@link US_EAST_1_DEFAULTS}).
+ *
+ * @param inDeliveryRegion - The stack's region is a concrete `us-east-1`, the
+ *   one region CloudWatch Logs accepts a CloudFront delivery source in. An
+ *   env-agnostic stack's region is unknown at synth, and the default is never
+ *   taken from `CDK_DEFAULT_REGION`, so such a stack keeps legacy logging and
+ *   synthesises the same template whoever runs it.
  */
 export function effectiveDistributionDefaults(
   hasCertificate: boolean,
+  inDeliveryRegion: boolean,
 ): Partial<DistributionBuilderProps> {
-  return hasCertificate ? DISTRIBUTION_DEFAULTS : BASE_DEFAULTS;
+  return {
+    ...(hasCertificate ? DISTRIBUTION_DEFAULTS : BASE_DEFAULTS),
+    ...(inDeliveryRegion ? US_EAST_1_DEFAULTS : {}),
+  };
 }
 
 /**

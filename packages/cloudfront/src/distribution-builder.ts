@@ -10,6 +10,7 @@ import {
   type FunctionProps,
   type FunctionRuntime,
 } from "aws-cdk-lib/aws-cloudfront";
+import { Stack } from "aws-cdk-lib";
 import { type Bucket, type IBucket, ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import { type IConstruct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
@@ -35,6 +36,8 @@ import { buildCloudFrontAlarms } from "./cloudfront-alarm-builder.js";
 import {
   type CloudFrontLogDeliveryBuilderResult,
   createCloudFrontLogDeliveryBuilder,
+  DELIVERY_REGION,
+  noteLegacyDefault,
   type StandardLogDelivery,
   type StandardLoggingConfig,
 } from "./standard-logging.js";
@@ -232,7 +235,10 @@ export interface DistributionBuilderProps extends Omit<
   | "certificate"
   | "webAclId"
 > {
-  /** See {@link AccessLogsConfig}. Defaults to `{ prefix: "logs/" }`. */
+  /**
+   * See {@link AccessLogsConfig}. Defaults to `{ v2: {} }` in `us-east-1`,
+   * otherwise to `{ prefix: "logs/" }`.
+   */
   accessLogs?: AccessLogsConfig;
 
   /**
@@ -501,11 +507,13 @@ class DistributionBuilder implements Lifecycle<
       ...distProps
     } = this.props;
     const resolvedCertificate = certificate ? resolve(certificate, context ?? {}) : undefined;
+    const region = Stack.of(scope).region;
+    const inDeliveryRegion = region === DELIVERY_REGION;
     const {
       accessLogs: defaultAccessLogs,
       defaultBehavior: defaultBehaviorDefaults,
       ...cdkDefaults
-    } = effectiveDistributionDefaults(resolvedCertificate !== undefined);
+    } = effectiveDistributionDefaults(resolvedCertificate !== undefined, inDeliveryRegion);
     const { accessLogsBucket, accessLogProps, standardLogging } = resolveAccessLogs(
       scope,
       id,
@@ -557,6 +565,7 @@ class DistributionBuilder implements Lifecycle<
       );
     }
 
+    if (accessLogs === undefined && !inDeliveryRegion) noteLegacyDefault(distribution, region);
     acknowledgeListBucketRisk(distribution, mergedProps.defaultRootObject);
     guardOriginObjectExpiration(distribution, id);
 

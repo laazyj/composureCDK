@@ -14,15 +14,15 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **LAYER-4** Never hard-code an account. Take the expected account from committed config or from context the pipeline passes, and fail synthesis when it is missing or differs from `CDK_DEFAULT_ACCOUNT`.
 - **LAYER-5** Install app-wide policy once, on the `App`, with the library's policies (`templateTextPolicy`, `alarmActionsPolicy`, …) before writing your own. Don't configure per builder what a policy already enforces. Route alarms with `alarmActionsPolicy` on the `App`, or on each region's stack (ALARM-3).
 - **LAYER-6** A stack carries an environment (account, region, tags, retention, deploy order), never resources or wiring of its own. Split stacks by deployment unit (region, lifetime, blast radius, a reference cycle), not by business area.
-- **LAYER-7** One stack: `singleStack(createStackBuilder()…)`. A stack per top-level subsystem: `.withStacks(map)`. Stacks per Region or per deployment unit: `groupedStacks(groups, placement)`. Place top-level subsystems, never their inner components, except that a subsystem spanning regions places its own region-bound components. In a flat system, `.withStacks(map)` may send several keys to the same stack built in the stack layer. Pin a deployed builder's stack with `.stackName()`, or `at()`, before renaming it.
-- **LAYER-8** Put a region-bound resource in a stack in that region. Don't switch it off; for cost, that is DEFAULT-2.
+- **LAYER-7** One stack: `singleStack(createStackBuilder()…)`. A stack per top-level subsystem: `.withStacks(map)`. Stacks per Region or per deployment unit: `groupedStacks(groups, placement)`. Place top-level subsystems, never their inner components, except a subsystem's own components that must sit in different stacks (region, reference cycle). In a flat system, `.withStacks(map)` may send several keys to the same stack built in the stack layer. Pin a deployed builder's stack with `.stackName()`, or `at()`, before renaming it.
+- **LAYER-8** Put a region-bound resource in a stack in that region. Don't switch it off, or leave a default-off feature off, for that reason; for cost, that is DEFAULT-2.
 - **LAYER-9** Choose between variants of the system with an expression in the app layer's `compose()` call, from settings passed in as parameters.
 - **LAYER-10** Within one account, connect stacks with `ref`, in the same region or another; choose the reference strength (a strong cross-region reference makes replacing the producer take two deploys). Across accounts: a deterministic name built by one helper both sides import, and tested against the synthesized resource. If a name links stacks in one account, add the deploy order with `addStackDependency` in the stack layer.
 
 ### The declaration
 
 - **DECL-1** The `compose()` declaration is the architecture diagram. Keep each component's builder chain, key configuration, grants and refs in it.
-- **DECL-2** Start with one flat `compose()`. Split into subsystems along the high-level design, not by size, and before the first production deploy.
+- **DECL-2** Start with one flat `compose()`. Split into subsystems along the high-level design, not by size, and before the first production deploy. A separately deployed concern with no edges to the system, such as a CI deploy role, may be its own `compose()` in its own stack.
 - **DECL-3** Put every dependency in the dependency map, and pass every input as a `ref` in the declaration. Never resolve a `ref` the declaration didn't pass in.
 - **DECL-4** Give each subsystem typed `Ref<T>` parameters for what it needs, and wire them in the app layer. Subsystems never import each other or use each other's keys.
 - **DECL-5** Make each side effect that creates resources a named component in the map. Keep `.afterBuild()` for outputs, and pin logical IDs with `overrideLogicalIds`; apply policy app-wide or stack-wide instead, unless neither is narrow enough.
@@ -47,7 +47,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **VOCAB-2** Grant the narrowest action on the narrowest resources the code needs: no account or region wildcards in ARNs it reaches in one account, and read and lookup only for a role unreviewed code can assume.
 - **VOCAB-3** Use `ref`, `Ref<T>.map()` and `combine()`. Order deploys with `dependsOn(component, { target, sources })`, not an inline `Lifecycle` that resolves refs.
 - **VOCAB-4** Look for a library builder before writing L1 constructs or IAM by hand.
-- **VOCAB-5** Check what a library builder, or CDK itself (custom-resource Lambdas for strong cross-region references and OIDC providers), synthesizes against the app's policies, which reach only constructs in the tree.
+- **VOCAB-5** Check what a library builder, or CDK itself (custom-resource Lambdas for strong cross-region references and OIDC providers), synthesizes against the app's policies, which reach only constructs in the tree, and the library's defaults (a CDK-added Lambda's log group never expires: report the gap).
 
 ### Defaults
 
@@ -83,8 +83,8 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 - **ALARM-1** Keep every recommended alarm. Turn one off only for a reason specific to the system (the signal can't occur, it duplicates another, it costs more than it is worth), given beside the opt-out. A reason that holds for every use of a shared factory may sit in the factory (INLINE-2).
 - **ALARM-2** An alarm's description says what it measures and what breaching it means, not remediation steps, runbook links or owners.
-- **ALARM-3** Route alarms once, for the whole system, in each region that has alarms: `alarmActionsPolicy` on the `App`, or on every such region's stacks when the topic differs by region. When the topic is a component, use `.afterBuild()`. However alarms are routed, test that every alarm in every stack has actions.
-- **ALARM-4** Keep account-scoped components once per account and region, in a stack that lives as long as the account.
+- **ALARM-3** Route alarms once, for the whole system, in each region that has alarms: `alarmActionsPolicy` on the `App`, or on every such region's stacks when the topic differs by region. When the topic is a component, install the policy in the app layer, passing the topic from `build()`'s result. However alarms are routed, test that every alarm in every stack has actions.
+- **ALARM-4** Keep account-scoped components once per account and region, in a stack that lives as long as the account. When apps share an account, one owns them and the others import them.
 
 ### Dependencies
 

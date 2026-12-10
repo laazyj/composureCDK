@@ -68,20 +68,22 @@ All three action states are supported: `alarmActions`, `okActions`, and `insuffi
 
 #### Per-scope routing: different topics for different stacks
 
-Rules route by _alarm identity_ (id, path, predicate). To route by _scope_ instead, for example one SNS topic for everything in `us-east-1` and another for the primary region, call `alarmActionsPolicy` once per target scope. If the composed system builds the topics itself, this is the case that needs [`afterBuild`](https://github.com/laazyj/composureCDK/blob/main/packages/core/README.md): its closure receives the build `results`, so each call can reference its topic.
+Rules route by _alarm identity_ (id, path, predicate). To route by _scope_ instead, for example one SNS topic for everything in `us-east-1` and another for the primary region, call `alarmActionsPolicy` once per target scope. If the composed system builds the topics itself, make each call in the app layer, passing the topic from `build()`'s result. The policy is an Aspect, so it still reaches every alarm at synth.
 
 ```ts
-compose({ usEast1Alerts: createTopicBuilder(), siteAlerts: createTopicBuilder() }, {/* … */})
+const system = compose(
+  { usEast1Alerts: createTopicBuilder(), siteAlerts: createTopicBuilder() },
+  {/* … */},
+)
   .withStacks({ usEast1Alerts: usEast1AlertsStack, siteAlerts: siteStack })
-  .afterBuild((_scope, _id, results) => {
-    alarmActionsPolicy(usEast1AlertsStack, {
-      defaults: { alarmActions: [new SnsAction(results.usEast1Alerts.topic)] },
-    });
-    alarmActionsPolicy(siteStack, {
-      defaults: { alarmActions: [new SnsAction(results.siteAlerts.topic)] },
-    });
-  })
   .build(app, "MySystem");
+
+alarmActionsPolicy(usEast1AlertsStack, {
+  defaults: { alarmActions: [new SnsAction(system.usEast1Alerts.topic)] },
+});
+alarmActionsPolicy(siteStack, {
+  defaults: { alarmActions: [new SnsAction(system.siteAlerts.topic)] },
+});
 ```
 
 #### Limitation: L2 alarms only

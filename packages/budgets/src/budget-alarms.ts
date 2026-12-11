@@ -37,6 +37,7 @@ export function resolveBudgetAlarmDefinitions(
   return [
     {
       key: "estimatedCharges",
+      alarmName: cfg.alarmName,
       metric: new Metric({
         namespace: "AWS/Billing",
         metricName: "EstimatedCharges",

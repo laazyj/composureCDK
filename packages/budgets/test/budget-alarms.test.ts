@@ -5,7 +5,11 @@ import { type Alarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
 import { type CfnBudget } from "aws-cdk-lib/aws-budgets";
 import { assertAssignable, buildFixture, newStack, testEnv } from "@composurecdk/cdk-testing";
 import { compose, ref } from "@composurecdk/core";
-import type { AlarmDefinitionBuilder, WithCustomAlarms } from "@composurecdk/cloudwatch";
+import {
+  type AlarmDefinitionBuilder,
+  type WithCustomAlarms,
+  alarmName,
+} from "@composurecdk/cloudwatch";
 import { type BudgetBuilderResult, createBudgetBuilder } from "../src/budget-builder.js";
 
 const buildAndSynth = buildFixture(
@@ -94,6 +98,16 @@ describe("recommended alarms", () => {
           b.recommendedAlarms({ estimatedCharges: { threshold: 25, currency: "ZZZ" } });
         }),
       ).toThrow(/not a recognised AWS Budgets currency/);
+    });
+
+    it("honours a configured alarmName", () => {
+      const { template } = buildAndSynth((b) => {
+        b.recommendedAlarms({
+          estimatedCharges: { threshold: 50, alarmName: alarmName("acct-charges") },
+        });
+      });
+
+      template.hasResourceProperties("AWS::CloudWatch::Alarm", { AlarmName: "acct-charges" });
     });
 
     it("honours custom evaluation/datapoints overrides", () => {

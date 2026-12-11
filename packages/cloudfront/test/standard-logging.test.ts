@@ -136,12 +136,7 @@ describe("accessLogs({ v2 })", () => {
         Resource: {
           "Fn::Join": [
             "",
-            [
-              { "Fn::GetAtt": [expect.stringMatching(/LogDeliveryBucket/), "Arn"] },
-              "/AWSLogs/",
-              { Ref: "AWS::AccountId" },
-              "/CloudFront/*",
-            ],
+            [{ "Fn::GetAtt": [expect.stringMatching(/LogDeliveryBucket/), "Arn"] }, "/*"],
           ],
         },
         Condition: {
@@ -208,24 +203,18 @@ describe("accessLogs({ v2 })", () => {
           "Fn::Join": ["", [{ "Fn::GetAtt": [Match.anyValue(), "Arn"] }, "/cdn"]],
         },
       });
-      expect(bucketPolicyStatement(template).Resource).toEqual({
-        "Fn::Join": ["", [{ "Fn::GetAtt": [expect.any(String), "Arn"] }, "/cdn/*"]],
-      });
     });
 
-    it("grants the Hive-compatible default path when Hive paths are enabled", () => {
-      const { template } = withV2({ s3EnableHiveCompatiblePath: true });
-      expect(bucketPolicyStatement(template).Resource).toEqual({
-        "Fn::Join": [
-          "",
-          [
-            { "Fn::GetAtt": [expect.any(String), "Arn"] },
-            "/AWSLogs/aws-account-id=",
-            { Ref: "AWS::AccountId" },
-            "/CloudFront/*",
-          ],
-        ],
-      });
+    // A sandbox test of a prefix change lost 10 of 120 requests when the grant
+    // followed the path.
+    it.each([
+      ["a prefix", { destination: { s3: { prefix: "/cdn/" } } }],
+      ["Hive-compatible paths", { s3EnableHiveCompatiblePath: true }],
+      ["an output format", { outputFormat: "json" }],
+    ] as const)("keeps the bucket policy unchanged when %s is set", (_, props) => {
+      expect(bucketPolicyStatement(withV2(props).template)).toEqual(
+        bucketPolicyStatement(withV2().template),
+      );
     });
 
     it("applies a configure callback to the auto-created bucket", () => {

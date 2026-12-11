@@ -99,8 +99,7 @@ export interface CloudFrontLogDeliveryBuilderProps {
   outputFormat?: StandardLoggingOutputFormat | (string & {});
 
   /**
-   * S3 only: use Hive-compatible paths. The builder needs to know, because
-   * without a prefix it changes the path the bucket policy must grant.
+   * S3 only, and rejected for a log group: use Hive-compatible paths.
    *
    * The delivery's other settings — `RecordFields`, `FieldDelimiter`,
    * `S3SuffixPath` — don't affect what the builder creates, so they are not
@@ -255,13 +254,7 @@ class CloudFrontLogDeliveryBuilder implements Lifecycle<CloudFrontLogDeliveryBui
       const target =
         "logGroup" in destination
           ? logGroupTarget(container, resolve(destination.logGroup, context), sourceConditions)
-          : s3Target(
-              container,
-              destination.s3,
-              s3EnableHiveCompatiblePath,
-              sourceConditions,
-              context,
-            );
+          : s3Target(container, destination.s3, sourceConditions, context);
       bucket = target.bucket;
       dependencies.push(...target.dependencies);
 
@@ -343,7 +336,6 @@ function logGroupTarget(
 function s3Target(
   scope: IConstruct,
   { bucket: userBucket, prefix, configure }: StandardLoggingS3Destination["s3"],
-  hiveCompatiblePaths: boolean | undefined,
   conditions: SourceConditions,
   context: Record<string, object>,
 ): DeliveryTarget {
@@ -361,24 +353,20 @@ function s3Target(
   }
   errorIfBucketNameHasDots(target);
 
-  const keyPrefix = prefix?.replace(/^\/+|\/+$/g, "");
-  // With no prefix CloudFront writes under its own default path, which
-  // Hive-compatible paths render as `aws-account-id=<id>`.
-  const objectKeys = keyPrefix
-    ? `${keyPrefix}/*`
-    : `AWSLogs/${hiveCompatiblePaths ? "aws-account-id=" : ""}${Aws.ACCOUNT_ID}/CloudFront/*`;
-
   // The bucket policy, and any auto-delete custom resource, are its children.
   const dependencies: IDependable[] = [target];
   // Written into the template on purpose: without it, CloudWatch Logs
   // appends the statement to the bucket policy itself, out of band, and the
   // next deploy of the CDK-managed policy silently removes it again.
+  // The whole bucket, not the log path: the source conditions scope it, and a
+  // path-scoped grant drops in-flight logs when the path changes (see README,
+  // Permissions).
   target.addToResourcePolicy(
     new PolicyStatement({
       effect: Effect.ALLOW,
       principals: [new ServicePrincipal(LOG_DELIVERY_PRINCIPAL)],
       actions: ["s3:PutObject"],
-      resources: [target.arnForObjects(objectKeys)],
+      resources: [target.arnForObjects("*")],
       conditions: {
         ...conditions,
         StringEquals: {
@@ -409,6 +397,7 @@ function s3Target(
     if (statementAdded) dependencies.push(target.encryptionKey);
   }
 
+  const keyPrefix = prefix?.replace(/^\/+|\/+$/g, "");
   return {
     resourceArn: keyPrefix ? `${target.bucketArn}/${keyPrefix}` : target.bucketArn,
     dependencies,

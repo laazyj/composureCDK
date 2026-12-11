@@ -224,7 +224,7 @@ logDelivery?.delivery.addPropertyOverride("S3SuffixPath", "{DistributionId}/{yyy
 | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.destination()`                | `{ s3: {} }`   | `{ s3 }`, `{ logGroup }` or `{ deliveryDestinationArn }`.                                                                                                                 |
 | `.outputFormat()`               | `"w3c"` for S3 | `json`, `plain`, `w3c`, `raw` or `parquet` (S3 only; CloudWatch charges for the conversion), or any format AWS adds later. Changing it replaces the delivery destination. |
-| `.s3EnableHiveCompatiblePath()` | `false`        | S3 only. Hive-compatible object paths. An option because, without a prefix, it changes the path the bucket policy grants.                                                 |
+| `.s3EnableHiveCompatiblePath()` | `false`        | S3 only. Hive-compatible object paths.                                                                                                                                    |
 | `includeCookies`                | `false`        | On `{ v2 }`, not the builder. Rendered on the distribution: cookie logging is a distribution-wide setting.                                                                |
 
 #### The auto-created bucket
@@ -235,7 +235,7 @@ Without `s3.prefix`, CloudFront writes under `AWSLogs/<account-id>/CloudFront/`.
 
 #### Permissions
 
-- **S3.** The builder adds a statement to the bucket's policy allowing `delivery.logs.amazonaws.com` to `s3:PutObject` under the log path, conditioned on `s3:x-amz-acl: bucket-owner-full-control`, `aws:SourceAccount` and the delivery source's ARN. It is written into the template on purpose: left out, CloudWatch Logs appends it to the bucket policy itself, and the next deploy of the CDK-managed policy removes it again. If the bucket is encrypted with a customer-managed KMS key, the key policy gets a matching statement; SSE-KMS with an AWS-managed key is not supported by vended-log delivery. For an imported bucket or key, you own those policies.
+- **S3.** The builder adds a statement to the bucket's policy allowing `delivery.logs.amazonaws.com` to `s3:PutObject` anywhere in the bucket, conditioned on `s3:x-amz-acl: bucket-owner-full-control`, `aws:SourceAccount` and the delivery source's ARN. The conditions, not the path, scope it to this distribution, so changing the prefix or the delivery's settings never narrows it under logs the replaced delivery still holds. It is written into the template on purpose: left out, CloudWatch Logs appends it to the bucket policy itself, and the next deploy of the CDK-managed policy removes it again. If the bucket is encrypted with a customer-managed KMS key, the key policy gets a matching statement; SSE-KMS with an AWS-managed key is not supported by vended-log delivery. For an imported bucket or key, you own those policies.
 - **CloudWatch Logs.** A log group defined in your app gets a resource policy statement allowing `logs:CreateLogStream` and `logs:PutLogEvents`. Log group resource policies count against a limit of 10 per account and region.
 - **`deliveryDestinationArn`.** You own the destination's permissions and its output format, so `outputFormat` is rejected. A Firehose stream must be in `us-east-1` and tagged `LogDeliveryEnabled: true`.
 

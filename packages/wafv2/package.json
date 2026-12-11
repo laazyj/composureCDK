@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/wafv2",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "Composable AWS WAF web ACL builder with rate limits, alarms and redacted logging",
   "repository": {
     "type": "git",

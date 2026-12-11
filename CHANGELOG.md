@@ -1,3 +1,29 @@
+## 0.17.1 (2026-12-11)
+
+### 🚀 Features
+
+- point coding agents to the rules from package READMEs, core's type docs and errors ([#911](https://github.com/laazyj/composureCDK/pull/911))
+- **apigateway:** return the custom domain's mapping on the result ([#965](https://github.com/laazyj/composureCDK/pull/965))
+- **cloudformation:** add tagStack to tag a stack the app built ([#905](https://github.com/laazyj/composureCDK/pull/905), [#896](https://github.com/laazyj/composureCDK/issues/896))
+- **cloudformation:** pin logical IDs with overrideLogicalIds ([#966](https://github.com/laazyj/composureCDK/pull/966), [#952](https://github.com/laazyj/composureCDK/issues/952))
+- **cloudformation:** keep an at() pin inside overrideLogicalIds ([#968](https://github.com/laazyj/composureCDK/pull/968))
+- **cloudfront:** add standard logging v2 access-log delivery ([#797](https://github.com/laazyj/composureCDK/pull/797))
+- **cloudfront:** deliver standard logs (v2) for distributions outside us-east-1 ([#971](https://github.com/laazyj/composureCDK/pull/971), [#725](https://github.com/laazyj/composureCDK/issues/725))
+- **core:** add wrap() so a combinator outside core keeps an at() pin ([#967](https://github.com/laazyj/composureCDK/pull/967))
+- **s3:** export createAccessLogsBucketBuilder, an access-logs bucket preset ([#862](https://github.com/laazyj/composureCDK/pull/862))
+- **wafv2:** typed geo, byte, size, regex and IP set match statements ([#903](https://github.com/laazyj/composureCDK/pull/903))
+- **wafv2:** and, or and not statement combinators ([#904](https://github.com/laazyj/composureCDK/pull/904), [#865](https://github.com/laazyj/composureCDK/issues/865))
+
+### 🩹 Fixes
+
+- **ci:** stop /squash failing when GitHub closes the issue first ([#901](https://github.com/laazyj/composureCDK/pull/901))
+- **cloudfront:** stop losing standard logs (v2) when an S3 log path changes ([#975](https://github.com/laazyj/composureCDK/pull/975))
+- **s3:** retain a retained bucket's policy along with the bucket ([#970](https://github.com/laazyj/composureCDK/pull/970))
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.17.0 (2026-11-25)
 
 ### 🚀 Features

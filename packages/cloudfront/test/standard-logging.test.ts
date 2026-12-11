@@ -42,6 +42,7 @@ function v2(props: CloudFrontLogDeliveryBuilderProps = {}): { v2: StandardLoggin
         d
           .destination(props.destination)
           .outputFormat(props.outputFormat)
+          // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated option until it is removed
           .s3EnableHiveCompatiblePath(props.s3EnableHiveCompatiblePath),
     },
   };
@@ -333,6 +334,7 @@ describe("accessLogs({ v2 })", () => {
 
   describe("delivery options", () => {
     it("renders the delivery options as properties", () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated option until it is removed
       const { template } = withV2({ outputFormat: "parquet", s3EnableHiveCompatiblePath: true });
 
       template.hasResourceProperties("AWS::Logs::DeliveryDestination", {
@@ -386,6 +388,7 @@ describe("accessLogs({ v2 })", () => {
           b.accessLogs(
             v2({
               destination: { logGroup: new LogGroup(stack, "AccessLogs") },
+              // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated option until it is removed
               s3EnableHiveCompatiblePath: true,
             }),
           ),

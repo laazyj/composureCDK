@@ -73,6 +73,54 @@ function bucketPolicyStatement(template: Template): Statement {
   return statement;
 }
 
+describe("accessLogs default", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function legacyDefaultInfos(stack: Stack) {
+    return Annotations.fromStack(stack).findInfo(
+      "*",
+      Match.stringLikeRegexp("default to legacy standard logging"),
+    );
+  }
+
+  it("is standard logging (v2) in us-east-1", () => {
+    const { template, stack } = buildAndSynth();
+
+    expect(template.toJSON()).toEqual(
+      buildAndSynth((b) => b.accessLogs({ v2: {} })).template.toJSON(),
+    );
+    expect(legacyDefaultInfos(stack)).toHaveLength(0);
+  });
+
+  it.each([
+    ["in another region, with a note on how to get v2", { env: testEnv("eu-west-1") }, 1],
+    ["in an env-agnostic stack, whatever CDK_DEFAULT_REGION says", {}, 0],
+  ] as const)("is legacy logging %s", (_, stackProps, notes) => {
+    vi.stubEnv("CDK_DEFAULT_REGION", "us-east-1");
+    const { template, stack } = buildAndSynth(undefined, { stackProps });
+    const legacy = buildAndSynth((b) => b.accessLogs({ prefix: "logs/" }), { stackProps });
+
+    expect(template.toJSON()).toEqual(legacy.template.toJSON());
+    const infos = legacyDefaultInfos(stack);
+    expect(infos).toHaveLength(notes);
+    for (const info of infos) {
+      expect(info.entry.data).toMatch(/eu-west-1.*createCloudFrontLogDeliveryBuilder\(\)/s);
+    }
+  });
+
+  it.each([
+    ["legacy logging", { prefix: "logs/" }],
+    ["no access logs", false],
+  ] as const)("adds no note when %s is chosen explicitly", (_, accessLogs) => {
+    const { stack } = buildAndSynth((b) => b.accessLogs(accessLogs), {
+      stackProps: { env: testEnv("eu-west-1") },
+    });
+    expect(legacyDefaultInfos(stack)).toHaveLength(0);
+  });
+});
+
 describe("accessLogs({ v2 })", () => {
   describe("default S3 destination", () => {
     it("auto-creates an ACL-free bucket", () => {
@@ -187,8 +235,8 @@ describe("accessLogs({ v2 })", () => {
       expect(delivery.DependsOn).toContain(autoDeleteId);
     });
 
-    it("leaves legacy logging untouched when v2 is not chosen", () => {
-      const { template, result } = buildAndSynth((b) => b);
+    it("leaves legacy logging untouched when it is chosen", () => {
+      const { template, result } = buildAndSynth((b) => b.accessLogs({ prefix: "logs/" }));
       template.resourceCountIs("AWS::Logs::DeliverySource", 0);
       expect(result.logDelivery).toBeUndefined();
     });
@@ -480,12 +528,6 @@ describe("accessLogs({ v2 })", () => {
           stackProps: { env: testEnv("eu-west-1") },
         }),
       ).toThrow(/only in us-east-1.*"eu-west-1".*createCloudFrontLogDeliveryBuilder\(\)/s);
-    });
-
-    it("leaves legacy logging available outside us-east-1", () => {
-      expect(() =>
-        buildAndSynth((b) => b, { stackProps: { env: testEnv("eu-west-1") } }),
-      ).not.toThrow();
     });
 
     describe("env-agnostic stacks", () => {

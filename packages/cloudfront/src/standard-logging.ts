@@ -173,7 +173,8 @@ export type ICloudFrontLogDeliveryBuilder = ITaggedBuilder<
   CloudFrontLogDeliveryBuilder
 >;
 
-const DELIVERY_REGION = "us-east-1";
+/** The one region CloudWatch Logs accepts a CloudFront delivery source in. */
+export const DELIVERY_REGION = "us-east-1";
 /** The longest name CloudWatch Logs accepts for a delivery source or destination. */
 const NAME_MAX_LENGTH = 60;
 const LOG_DELIVERY_PRINCIPAL = "delivery.logs.amazonaws.com";
@@ -476,14 +477,34 @@ function errorIfStackNotUsEast1(scope: IConstruct): void {
   if (region !== DELIVERY_REGION) throw new Error(regionErrorMessage(region));
 }
 
+/** How to get standard logging (v2) for a distribution outside {@link DELIVERY_REGION}. */
+const EXTERNAL_DELIVERY_ADVICE =
+  `build it there with createCloudFrontLogDeliveryBuilder() and set ` +
+  `accessLogs({ v2: { external: true } }) on the distribution`;
+
 function regionErrorMessage(region: string): string {
   return (
     `CloudFront standard logging (v2) creates its delivery source in this stack, and ` +
     `CloudWatch Logs accepts it only in ${DELIVERY_REGION}, but this stack is deployed in ` +
     `"${region}". Build the delivery in a ${DELIVERY_REGION} stack. For a distribution ` +
-    `outside ${DELIVERY_REGION}, build it there with createCloudFrontLogDeliveryBuilder() and ` +
-    `set accessLogs({ v2: { external: true } }) on the distribution. Otherwise, use legacy ` +
+    `outside ${DELIVERY_REGION}, ${EXTERNAL_DELIVERY_ADVICE}. Otherwise, use legacy ` +
     `logging (accessLogs({ prefix: "logs/" })) or turn access logs off (accessLogs(false)).`
+  );
+}
+
+/**
+ * Called when a distribution outside {@link DELIVERY_REGION} gets the legacy
+ * access-log default, whose bucket needs ACLs. Says how to get the ACL-free
+ * kind, and how to make the choice explicit, which silences this. An
+ * env-agnostic stack's region is unknown, so it says nothing there.
+ */
+export function noteLegacyDefault(distribution: IConstruct, region: string): void {
+  if (Token.isUnresolved(region)) return;
+  Annotations.of(distribution).addInfo(
+    `CloudFront access logs default to legacy standard logging in ${region}, which writes ` +
+      `through bucket ACLs. Standard logging (v2) keeps the bucket ACL-free, but builds its ` +
+      `delivery source in ${DELIVERY_REGION}: ${EXTERNAL_DELIVERY_ADVICE}. To keep legacy ` +
+      `logging without this message, set accessLogs({ prefix: "logs/" }).`,
   );
 }
 

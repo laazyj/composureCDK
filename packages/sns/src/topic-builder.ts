@@ -1,4 +1,3 @@
-import { CfnResource } from "aws-cdk-lib";
 import {
   Effect,
   PolicyStatement,
@@ -7,7 +6,6 @@ import {
 } from "aws-cdk-lib/aws-iam";
 import {
   type CfnSubscription,
-  CfnTopicPolicy,
   type ITopic,
   type ITopicSubscription,
   type Subscription,
@@ -32,6 +30,7 @@ import {
 } from "@composurecdk/cloudwatch";
 import type { TopicAlarmConfig, TopicAlarmKey } from "./topic-alarm-config.js";
 import { createTopicAlarms } from "./topic-alarms.js";
+import { isCfnTopicPolicy } from "./cfn-topic-policy.js";
 import { TOPIC_DEFAULTS } from "./defaults.js";
 import { bindSubscription } from "./subscription-defaults.js";
 
@@ -318,12 +317,12 @@ function hasFilterPolicy(subscription: Subscription): boolean {
  */
 function findTopicPolicy(topic: Topic): TopicPolicy | undefined {
   const child = topic.node.tryFindChild("Policy");
-  const cfn = child?.node.defaultChild;
-  return cfn !== undefined &&
-    CfnResource.isCfnResource(cfn) &&
-    cfn.cfnResourceType === CfnTopicPolicy.CFN_RESOURCE_TYPE_NAME
-    ? (child as TopicPolicy)
-    : undefined;
+  return child !== undefined && isTopicPolicy(child) ? child : undefined;
+}
+
+/** A `TopicPolicy` L2, recognised by its L1's resource type rather than `instanceof` (ADR-0011). */
+function isTopicPolicy(node: IConstruct): node is TopicPolicy {
+  return isCfnTopicPolicy(node.node.defaultChild);
 }
 
 /**

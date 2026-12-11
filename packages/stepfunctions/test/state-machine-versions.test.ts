@@ -3,7 +3,7 @@ import { Duration } from "aws-cdk-lib";
 import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
 import { Pass, StateMachineType } from "aws-cdk-lib/aws-stepfunctions";
 import type { Alarm } from "aws-cdk-lib/aws-cloudwatch";
-import type { Construct } from "constructs";
+import { Construct } from "constructs";
 import { assertAssignable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
 import { DEFAULT_RETAINED_VERSIONS } from "../src/defaults.js";
@@ -129,6 +129,21 @@ describe("versions", () => {
     template.resourceCountIs("AWS::Lambda::Function", 2);
     template.resourceCountIs("Custom::StepFunctionsVersionPruner", 2);
     expect(second.versionPrunerLogGroup).toBe(first.versionPrunerLogGroup);
+  });
+
+  it("fails when another construct holds the pruner's id", () => {
+    const stack = newStack();
+    const impostor = new Construct(stack, "ComposureCDKStepFunctionsVersionPruner");
+    new Construct(impostor, "Provider");
+    new Construct(impostor, "Logs");
+
+    expect(() =>
+      createStateMachineBuilder()
+        .definition(passThrough)
+        .timeout(Duration.minutes(5))
+        .publishVersion()
+        .build(stack, "Workflow"),
+    ).toThrow(/is not a version pruner/);
   });
 
   it("supports Express workflows", () => {

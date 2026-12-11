@@ -137,6 +137,23 @@ function targetVisibilityTimeoutSeconds(timeout: Duration | undefined): number |
   return SQS_VISIBILITY_TIMEOUT_MULTIPLIER * timeout.toSeconds();
 }
 
+/** Narrows to an `AWS::SQS::Queue` L1 without `instanceof` — see ADR-0011. */
+function isCfnQueue(node: IConstruct | undefined): node is CfnQueue {
+  return (
+    node !== undefined &&
+    CfnResource.isCfnResource(node) &&
+    node.cfnResourceType === CfnQueue.CFN_RESOURCE_TYPE_NAME
+  );
+}
+
+/** Narrows to an `AWS::Lambda::EventSourceMapping` L1 without `instanceof` — see ADR-0011. */
+function isCfnEventSourceMapping(node: IConstruct): node is CfnEventSourceMapping {
+  return (
+    CfnResource.isCfnResource(node) &&
+    node.cfnResourceType === CfnEventSourceMapping.CFN_RESOURCE_TYPE_NAME
+  );
+}
+
 /**
  * The queue's resolved `visibilityTimeout` in seconds, read off its L1
  * `CfnQueue` (the L2 `Queue` does not re-expose it). `undefined` when the queue
@@ -145,15 +162,9 @@ function targetVisibilityTimeoutSeconds(timeout: Duration | undefined): number |
  */
 function readVisibilityTimeoutSeconds(queue: IQueue): number | undefined {
   const child = queue.node.defaultChild;
-  if (
-    child === undefined ||
-    !CfnResource.isCfnResource(child) ||
-    child.cfnResourceType !== CfnQueue.CFN_RESOURCE_TYPE_NAME
-  ) {
-    return undefined;
-  }
+  if (!isCfnQueue(child)) return undefined;
 
-  const value = (child as CfnQueue).visibilityTimeout;
+  const value = child.visibilityTimeout;
   if (value === undefined) return SQS_DEFAULT_VISIBILITY_TIMEOUT_SECONDS;
   return Token.isUnresolved(value) ? undefined : value;
 }
@@ -183,18 +194,11 @@ function guardStreamFailureDestination(fn: LambdaFunction, id: string): void {
   // per offending mapping without any bookkeeping here.
   Aspects.of(fn).add({
     visit(node: IConstruct): void {
-      if (
-        !CfnResource.isCfnResource(node) ||
-        node.cfnResourceType !== CfnEventSourceMapping.CFN_RESOURCE_TYPE_NAME
-      ) {
-        return;
-      }
+      if (!isCfnEventSourceMapping(node)) return;
 
-      const mapping = node as CfnEventSourceMapping;
       const bounded =
-        isFiniteBound(mapping.maximumRetryAttempts) ||
-        isFiniteBound(mapping.maximumRecordAgeInSeconds);
-      if (!bounded || mapping.destinationConfig !== undefined) return; // unbounded or has a DLQ — stay quiet
+        isFiniteBound(node.maximumRetryAttempts) || isFiniteBound(node.maximumRecordAgeInSeconds);
+      if (!bounded || node.destinationConfig !== undefined) return; // unbounded or has a DLQ — stay quiet
 
       Annotations.of(node).addWarningV2(
         STREAM_DLQ_WARNING_ID,

@@ -195,7 +195,7 @@ class KeyRemovalPolicyInjector implements IPropertyInjector {
 const DISABLE_LOGGING_CR_ID = "CleanDeskDisableLogging";
 
 /**
- * Recognise an S3 bucket L2 by its L1's `cfnResourceType`.
+ * Recognise an S3 bucket by its L1's `cfnResourceType`.
  *
  * Deliberately not `instanceof Bucket`, which is realm-bound and is banned by
  * the `composurecdk/no-realm-bound-instanceof` rule: an Aspect visits whatever
@@ -204,42 +204,40 @@ const DISABLE_LOGGING_CR_ID = "CleanDeskDisableLogging";
  * exactly the delete-order race this Aspect exists to prevent. Reading the L1's
  * resource type is the jsii-safe idiom (ADR-0011).
  */
-function asBucket(node: IConstruct): Bucket | undefined {
-  const l1 = node.node.defaultChild;
-  if (!CfnResource.isCfnResource(l1)) return undefined;
-  if (l1.cfnResourceType !== CfnBucket.CFN_RESOURCE_TYPE_NAME) return undefined;
-  return node as Bucket;
+function isCfnBucket(node: IConstruct | undefined): node is CfnBucket {
+  return (
+    CfnResource.isCfnResource(node) && node.cfnResourceType === CfnBucket.CFN_RESOURCE_TYPE_NAME
+  );
 }
 
 class DisableSourceLoggingOnDeleteAspect implements IAspect {
   visit(node: IConstruct): void {
-    const bucket = asBucket(node);
-    if (!bucket) return;
-
-    const cfn = bucket.node.defaultChild as CfnBucket;
+    // Act on an L2 bucket through its L1. The Aspect also visits the L1 itself,
+    // which has no default child, so it is skipped.
+    const cfn = node.node.defaultChild;
+    if (!isCfnBucket(cfn)) return;
     if (cfn.cfnOptions.deletionPolicy !== CfnDeletionPolicy.DELETE) return;
 
     const logging = cfn.loggingConfiguration as CfnBucket.LoggingConfigurationProperty | undefined;
     if (!logging?.destinationBucketName) return;
 
-    const logsBucket = resolveLogsBucketInStack(bucket, logging.destinationBucketName);
-    if (!logsBucket) return;
+    if (!logsBucketIsInStack(cfn, logging.destinationBucketName)) return;
 
-    if (bucket.node.tryFindChild(DISABLE_LOGGING_CR_ID)) return;
+    if (node.node.tryFindChild(DISABLE_LOGGING_CR_ID)) return;
 
-    const disableLoggingCr = new AwsCustomResource(bucket, DISABLE_LOGGING_CR_ID, {
+    const disableLoggingCr = new AwsCustomResource(node, DISABLE_LOGGING_CR_ID, {
       resourceType: "Custom::DisableBucketLogging",
       onDelete: {
         service: "S3",
         action: "putBucketLogging",
         parameters: {
-          Bucket: bucket.bucketName,
+          Bucket: cfn.ref,
           BucketLoggingStatus: {},
         },
-        physicalResourceId: PhysicalResourceId.of(`${bucket.node.addr}-disable-logging`),
+        physicalResourceId: PhysicalResourceId.of(`${node.node.addr}-disable-logging`),
         ignoreErrorCodesMatching: "NoSuchBucket",
       },
-      policy: AwsCustomResourcePolicy.fromSdkCalls({ resources: [bucket.bucketArn] }),
+      policy: AwsCustomResourcePolicy.fromSdkCalls({ resources: [cfn.attrArn] }),
       installLatestAwsSdk: false,
     });
 
@@ -249,7 +247,7 @@ class DisableSourceLoggingOnDeleteAspect implements IAspect {
     // CDK wires `autoDeleteObjects: true` as a child construct with id
     // "AutoDeleteObjectsCustomResource" — fragile if CDK renames it, but this
     // is sandbox-only and regressions surface at synth-time in the tests.
-    const sourceAutoDelete = bucket.node.tryFindChild("AutoDeleteObjectsCustomResource");
+    const sourceAutoDelete = node.node.tryFindChild("AutoDeleteObjectsCustomResource");
     if (sourceAutoDelete) {
       disableLoggingCr.node.addDependency(sourceAutoDelete);
     }
@@ -257,29 +255,26 @@ class DisableSourceLoggingOnDeleteAspect implements IAspect {
 }
 
 /**
- * Finds the in-stack {@link Bucket} that the given logging destination
- * `Ref` token resolves to. Returns `undefined` if the destination is
- * external or cannot be resolved (e.g. a supplied bucket name string).
+ * Whether the given logging destination `Ref` token resolves to another
+ * bucket in the source's stack. `false` if the destination is external or
+ * cannot be resolved (e.g. a supplied bucket name string).
  *
  * The `destinationBucketName` on `CfnBucket.LoggingConfigurationProperty`
  * is an intrinsic `Ref` when set via the L2 `serverAccessLogsBucket` prop,
  * so we compare against each candidate bucket's own resolved `Ref` token.
  */
-function resolveLogsBucketInStack(
-  source: Bucket,
-  destinationBucketName: unknown,
-): Bucket | undefined {
+function logsBucketIsInStack(source: CfnBucket, destinationBucketName: unknown): boolean {
   const stack = Stack.of(source);
   const destinationToken = JSON.stringify(stack.resolve(destinationBucketName));
 
-  for (const candidate of stack.node.findAll()) {
-    const bucket = asBucket(candidate);
-    if (!bucket || bucket === source) continue;
-    if (JSON.stringify(stack.resolve(bucket.bucketName)) === destinationToken) {
-      return bucket;
-    }
-  }
-  return undefined;
+  return stack.node
+    .findAll()
+    .some(
+      (candidate) =>
+        isCfnBucket(candidate) &&
+        candidate !== source &&
+        JSON.stringify(stack.resolve(candidate.ref)) === destinationToken,
+    );
 }
 
 const FUNCTION_LOG_GROUP_ID = "CleanDeskLogGroup";

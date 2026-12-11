@@ -25,7 +25,7 @@ class SyntheticBuilder implements Lifecycle<SyntheticResult> {
   props: Partial<SyntheticProps> = {};
 
   build(scope: IConstruct, id: string): SyntheticResult {
-    const stack = scope as Stack;
+    const stack = Stack.of(scope);
     return {
       primary: new Bucket(stack, `${id}Primary`),
       secondary: new Topic(stack, `${id}Secondary`),

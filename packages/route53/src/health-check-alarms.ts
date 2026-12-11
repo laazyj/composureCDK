@@ -33,8 +33,7 @@ export function resolveHealthCheckAlarmDefinitions(
     );
     definitions.push({
       key: "healthCheckStatus",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: new Metric({
         namespace: "AWS/Route53",
         metricName: "HealthCheckStatus",
@@ -42,11 +41,7 @@ export function resolveHealthCheckAlarmDefinitions(
         statistic: Stats.MINIMUM,
         period: METRIC_PERIOD,
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Route 53 health check is reporting unhealthy. Threshold: HealthCheckStatus < ${String(cfg.threshold)} (Minimum, 1 minute).`,
     });
   }

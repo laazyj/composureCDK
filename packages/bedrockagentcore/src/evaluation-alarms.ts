@@ -85,14 +85,9 @@ export function resolveOnlineEvaluationAlarms(
     });
     return {
       key: evaluator,
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: metrics.metric(evaluator),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Average ${evaluator} score is below ${String(cfg.threshold)}.`,
     };
   });

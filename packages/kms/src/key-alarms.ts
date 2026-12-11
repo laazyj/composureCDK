@@ -38,8 +38,7 @@ export function resolveKeyAlarmDefinitions(
     );
     definitions.push({
       key: "keyMaterialExpiration",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: new Metric({
         namespace: "AWS/KMS",
         metricName: "SecondsUntilKeyMaterialExpiration",
@@ -47,11 +46,7 @@ export function resolveKeyAlarmDefinitions(
         statistic: "Minimum",
         period: METRIC_PERIOD,
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_OR_EQUAL_TO_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `Imported KMS key material is approaching expiry. ` +
         `Threshold: <= ${String(cfg.threshold)} seconds remaining.`,

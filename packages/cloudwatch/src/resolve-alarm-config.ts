@@ -1,7 +1,5 @@
-import type { TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import type { AlarmConfig, AlarmConfigDefaults } from "./alarm-config.js";
-import type { AlarmLabels } from "./alarm-labels.js";
-import type { AlarmName } from "./alarm-name.js";
+import type { AlarmDefinition } from "./alarm-definition.js";
 
 /**
  * A fully-resolved alarm configuration. Every numeric/enum field is required;
@@ -9,17 +7,21 @@ import type { AlarmName } from "./alarm-name.js";
  * when the consumer is happy with the library default), and `labels` likewise
  * (or `{}`).
  *
+ * Every field is an {@link AlarmDefinition} field of the same type, so a
+ * builder spreads it into the definition: `{ key, ...cfg, metric, … }`.
+ *
  * Produced by {@link resolveAlarmConfig} after merging user overrides onto
  * defaults.
  */
-export interface ResolvedAlarmConfig {
-  alarmName?: AlarmName;
-  threshold: number;
-  evaluationPeriods: number;
-  datapointsToAlarm: number;
-  treatMissingData: TreatMissingData;
-  labels: AlarmLabels;
-}
+export type ResolvedAlarmConfig = Pick<
+  AlarmDefinition,
+  | "alarmName"
+  | "threshold"
+  | "evaluationPeriods"
+  | "datapointsToAlarm"
+  | "treatMissingData"
+  | "labels"
+>;
 
 /**
  * Resolves an absolute-threshold alarm config by layering user overrides

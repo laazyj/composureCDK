@@ -130,8 +130,7 @@ function resolveVolumeAttachmentAlarmDefinitions(
   return [
     {
       key: `${attachmentKey}.volumeStalledIo`,
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: volumeAttachmentMetric(
         volume,
         instance,
@@ -139,11 +138,7 @@ function resolveVolumeAttachmentAlarmDefinitions(
         Stats.MAXIMUM,
         STALLED_IO_PERIOD,
       ),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `EBS volume attachment "${attachmentKey}" is reporting a stalled I/O condition. ` +
         `Threshold: >= ${String(cfg.threshold)} (max) over ${String(cfg.evaluationPeriods)} x ${STALLED_IO_PERIOD_LABEL}. ` +

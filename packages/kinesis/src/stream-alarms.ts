@@ -179,14 +179,9 @@ export function resolveStreamAlarmDefinitions(
     return [
       {
         key,
-        alarmName: cfg.alarmName,
-        labels: cfg.labels,
+        ...cfg,
         metric: spec.metric(stream),
-        threshold: cfg.threshold,
         comparisonOperator: spec.comparisonOperator,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
         description:
           `${spec.summary} Threshold: ${symbol} ` +
           `${String(cfg.threshold)}${spec.unit ?? ""}${basis}, for ` +

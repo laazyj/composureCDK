@@ -1,14 +1,8 @@
 import { Duration } from "aws-cdk-lib";
-import {
-  type Alarm,
-  ComparisonOperator,
-  Metric,
-  Stats,
-  TreatMissingData,
-} from "aws-cdk-lib/aws-cloudwatch";
+import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import type { Function as LambdaFunction, FunctionProps } from "aws-cdk-lib/aws-lambda";
 import type { IConstruct } from "constructs";
-import type { AlarmDefinition, AlarmLabels, AlarmName } from "@composurecdk/cloudwatch";
+import type { AlarmDefinition, ResolvedAlarmConfig } from "@composurecdk/cloudwatch";
 import {
   AlarmDefinitionBuilder,
   createAlarms,
@@ -101,14 +95,9 @@ export function resolveFunctionAlarmDefinitions(
     const cfg = resolveAlarmConfig(config?.errors, FUNCTION_ALARM_DEFAULTS.errors);
     definitions.push({
       key: "errors",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: fn.metricErrors({ period: METRIC_PERIOD }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Lambda function is producing invocation errors. Threshold: > ${String(cfg.threshold)} errors in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -117,14 +106,9 @@ export function resolveFunctionAlarmDefinitions(
     const cfg = resolveAlarmConfig(config?.throttles, FUNCTION_ALARM_DEFAULTS.throttles);
     definitions.push({
       key: "throttles",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: fn.metricThrottles({ period: METRIC_PERIOD }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Lambda function invocations are being throttled. Threshold: > ${String(cfg.threshold)} throttles in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -145,19 +129,17 @@ export function resolveFunctionAlarmDefinitions(
       suppressHint: "recommendedAlarms({ duration: false })",
     });
     if (timeoutMs !== undefined) {
-      const cfg = resolvePercentageAlarmConfig(config?.duration, FUNCTION_ALARM_DEFAULTS.duration);
-      const threshold = Math.round(timeoutMs * cfg.thresholdPercent);
+      const { thresholdPercent, ...cfg } = resolvePercentageAlarmConfig(
+        config?.duration,
+        FUNCTION_ALARM_DEFAULTS.duration,
+        timeoutMs,
+      );
       definitions.push({
         key: "duration",
-        alarmName: cfg.alarmName,
-        labels: cfg.labels,
+        ...cfg,
         metric: fn.metricDuration({ period: METRIC_PERIOD, statistic: Stats.percentile(99) }),
-        threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
-        description: `Lambda function p99 duration is approaching the configured timeout. Threshold: > ${String(threshold)}ms (${String(cfg.thresholdPercent * 100)}% of ${String(timeoutMs)}ms timeout).`,
+        description: `Lambda function p99 duration is approaching the configured timeout. Threshold: > ${String(cfg.threshold)}ms (${String(thresholdPercent * 100)}% of ${String(timeoutMs)}ms timeout).`,
       });
     }
   }
@@ -175,25 +157,20 @@ export function resolveFunctionAlarmDefinitions(
       suppressHint: "recommendedAlarms({ concurrentExecutions: false })",
     });
     if (reservedConcurrency !== undefined) {
-      const cfg = resolvePercentageAlarmConfig(
+      const { thresholdPercent, ...cfg } = resolvePercentageAlarmConfig(
         config?.concurrentExecutions,
         FUNCTION_ALARM_DEFAULTS.concurrentExecutions,
+        reservedConcurrency,
       );
-      const threshold = Math.round(reservedConcurrency * cfg.thresholdPercent);
       definitions.push({
         key: "concurrentExecutions",
-        alarmName: cfg.alarmName,
-        labels: cfg.labels,
+        ...cfg,
         metric: fn.metric("ConcurrentExecutions", {
           period: METRIC_PERIOD,
           statistic: Stats.MAXIMUM,
         }),
-        threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
-        description: `Lambda function concurrent executions approaching reserved concurrency limit. Threshold: >= ${String(threshold)} (${String(cfg.thresholdPercent * 100)}% of ${String(reservedConcurrency)} reserved).`,
+        description: `Lambda function concurrent executions approaching reserved concurrency limit. Threshold: >= ${String(cfg.threshold)} (${String(thresholdPercent * 100)}% of ${String(reservedConcurrency)} reserved).`,
       });
     }
   }
@@ -211,14 +188,9 @@ export function resolveFunctionAlarmDefinitions(
       const cfg = resolveAlarmConfig(userConfig, FUNCTION_ALARM_DEFAULTS[spec.configKey]);
       definitions.push({
         key: `${eventSource.key}${spec.keySuffix}`,
-        alarmName: cfg.alarmName,
-        labels: cfg.labels,
+        ...cfg,
         metric: eventSourceMetric(eventSource.eventSourceMappingId, spec.metricName),
-        threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
         description: spec.describe(eventSource.key, cfg.threshold),
       });
     }
@@ -237,8 +209,7 @@ export function resolveFunctionAlarmDefinitions(
     );
     definitions.push({
       key: "iteratorAge",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: new Metric({
         namespace: "AWS/Lambda",
         metricName: "IteratorAge",
@@ -246,11 +217,7 @@ export function resolveFunctionAlarmDefinitions(
         statistic: Stats.MAXIMUM,
         period: METRIC_PERIOD,
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `Lambda function is falling behind its stream event source (IteratorAge). ` +
         `Threshold: > ${String(cfg.threshold)}ms for ${String(cfg.evaluationPeriods)} consecutive ${METRIC_PERIOD_LABEL} periods.`,
@@ -310,24 +277,20 @@ export function createFunctionAlarms(
   return createAlarms(scope, id, [...recommended, ...custom]);
 }
 
-interface ResolvedPercentageAlarmConfig {
-  alarmName?: AlarmName;
-  labels: AlarmLabels;
-  thresholdPercent: number;
-  evaluationPeriods: number;
-  datapointsToAlarm: number;
-  treatMissingData: TreatMissingData;
-}
-
 /**
- * Resolves a percentage-based alarm config by layering user overrides
- * onto the defaults.
+ * Resolves a percentage-based alarm config by layering user overrides onto the
+ * defaults, with the threshold taken as that percentage of `base` (a timeout in
+ * milliseconds, or a concurrency limit). `thresholdPercent` is returned beside
+ * the resolved config for the alarm's description.
  */
 function resolvePercentageAlarmConfig(
   userConfig: PercentageAlarmConfig | undefined,
   defaults: PercentageAlarmConfigDefaults,
-): ResolvedPercentageAlarmConfig {
-  const thresholdPercent = userConfig?.thresholdPercent ?? defaults.thresholdPercent;
+  base: number,
+): ResolvedAlarmConfig & { thresholdPercent: number } {
+  const { thresholdPercent: userPercent, ...user } = userConfig ?? {};
+  const { thresholdPercent: defaultPercent, ...rest } = defaults;
+  const thresholdPercent = userPercent ?? defaultPercent;
 
   if (thresholdPercent <= 0 || thresholdPercent > 1) {
     throw new Error(
@@ -335,12 +298,6 @@ function resolvePercentageAlarmConfig(
     );
   }
 
-  return {
-    alarmName: userConfig?.alarmName,
-    labels: userConfig?.labels ?? {},
-    thresholdPercent,
-    evaluationPeriods: userConfig?.evaluationPeriods ?? defaults.evaluationPeriods,
-    datapointsToAlarm: userConfig?.datapointsToAlarm ?? defaults.datapointsToAlarm,
-    treatMissingData: userConfig?.treatMissingData ?? defaults.treatMissingData,
-  };
+  const threshold = Math.round(base * thresholdPercent);
+  return { ...resolveAlarmConfig(user, { ...rest, threshold }), thresholdPercent };
 }

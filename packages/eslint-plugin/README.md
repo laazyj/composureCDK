@@ -75,6 +75,16 @@ export default [
 
 Mixing the two forms is safe: the preset registers the same plugin object this `plugins` entry does, so ESLint sees one plugin rather than a conflicting redefinition.
 
+### Alongside typescript-eslint's `strict` configs
+
+typescript-eslint's `strict` and `strictTypeChecked` configs include [`@typescript-eslint/no-unsafe-class-instance-assignment`](https://typescript-eslint.io/rules/no-unsafe-class-instance-assignment/) from 8.73.0. It reports every `new Bucket(scope, id)` in a builder, because `Lifecycle.build` passes the `IConstruct` interface as its scope while CDK's constructors take the `Construct` class. The call is safe: `Construct`'s constructor reads nothing but `scope.node`, and `IConstruct` cannot be faked without a real `Node`. The rule has no option to exempt one class, so this repo turns it off ([#957](https://github.com/laazyj/composureCDK/issues/957) has the analysis):
+
+```js
+rules: { "@typescript-eslint/no-unsafe-class-instance-assignment": "off" },
+```
+
+No preset does this for you, because the presets do not register typescript-eslint. If [typescript-eslint#13352](https://github.com/typescript-eslint/typescript-eslint/issues/13352) adds an `allow` option, allowing `Construct` instead keeps the rule for every other class.
+
 ## Rules
 
 Each rule has a documentation page with its rationale, examples, deliberate exclusions and known gaps. `meta.docs.url` points at it, so an editor can open it straight from a reported violation.

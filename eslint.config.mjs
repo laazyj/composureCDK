@@ -54,9 +54,9 @@ export default defineConfig(
       },
     },
     rules: {
-      // CDK types scopes and resources as interfaces (`IConstruct`, `IBucket`)
-      // but its constructors take the classes, so every `new Construct(scope, id)`
-      // with an `IConstruct` scope is reported. Under review in #957.
+      // Off (#957): it reports every `new Bucket(scope, id)` with an
+      // `IConstruct` scope. Why that is safe, and when to revisit, is in
+      // packages/eslint-plugin/README.md#alongside-typescript-eslints-strict-configs.
       "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
     },
   },

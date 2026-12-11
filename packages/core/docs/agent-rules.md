@@ -93,7 +93,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 ### Writing a builder library
 
-Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-plugin` first. A part the wrapped library requires is owned (INLINE-3), even when ref'd, and the shared test app (TEST-1) pins a private `outdir` and a blank CLI environment.
+Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-plugin` first. Under typescript-eslint's `strict` configs, turn `@typescript-eslint/no-unsafe-class-instance-assignment` off rather than cast `scope` or disable it line by line: [the plugin's README](https://github.com/laazyj/composureCDK/blob/main/packages/eslint-plugin/README.md#alongside-typescript-eslints-strict-configs) says why. A part the wrapped library requires is owned (INLINE-3), even when ref'd, and the shared test app (TEST-1) pins a private `outdir` and a blank CLI environment.
 
 - **LIB-1** Export every type your emitted declarations name, starting with each `*BuilderProps`.
 - **LIB-2** Make a durable name a required prop. Never derive it from the build id or the compose key.

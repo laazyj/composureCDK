@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/organizations",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "Composable AWS Organizations service control policy builders with synth-time guardrails",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/cloudformation",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "Composable CloudFormation stack builder, outputs and tags",
   "repository": {
     "type": "git",

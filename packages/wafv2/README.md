@@ -61,7 +61,7 @@ The result is `{ webAcl, associations, logGroup?, logging?, metrics, alarms }`:
 | `rateLimit(limit, window?)`                                     | A rate-based statement — see [Rate limits](#rate-limits).                          |
 | `blockUnlessHeader(name)`                                       | Matches requests without a header — see [Requiring a header](#requiring-a-header). |
 | `managedRuleGroup(name, options?)`                              | Evaluates a managed rule group — see [Managed rule groups](#managed-rule-groups).  |
-| `statement(statement)`                                          | Any other statement — see [Statements](#statements).                               |
+| `statement(statement)`                                          | Any other statement, from [`ruleStatements`](#statements).                         |
 | `block()` · `allow()` · `count()` · `captcha()` · `challenge()` | The action. `block()` is the default.                                              |
 | `respond(status, body?, headers?)`                              | Block with a custom response — see [Custom responses](#custom-responses).          |
 | `labels(...labels)`                                             | Labels to add to matching requests, for later rules to match on.                   |
@@ -69,8 +69,6 @@ The result is `{ webAcl, associations, logGroup?, logging?, metrics, alarms }`:
 | `metricName(name)`                                              | The rule's CloudWatch metric name. Defaults to the rule's name.                    |
 | `sampledRequests(enabled)`                                      | Overrides the web ACL's sampling setting for this rule.                            |
 | `captchaConfig(…)` · `challengeConfig(…)`                       | Passed through to the rule.                                                        |
-
-Any other statement comes from [`ruleStatements`](#statements), passed to `statement()`. `ipSet()` is deprecated in favour of `statement(ruleStatements.ipSet(…))`.
 
 Each rule has exactly one statement, from one of the first four methods; a second throws. Rule names are checked when the rule is added: 1–128 characters of `[A-Za-z0-9_-]`, and unique within the web ACL.
 

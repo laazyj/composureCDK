@@ -2,6 +2,7 @@ import { Alarm } from "aws-cdk-lib/aws-cloudwatch";
 import { sanitizeConstructId } from "@composurecdk/core";
 import type { IConstruct } from "constructs";
 import type { AlarmDefinition } from "./alarm-definition.js";
+import { labelAlarm } from "./alarm-labels.js";
 import { defaultAlarmName } from "./default-alarm-name.js";
 
 function capitalize(s: string): string {
@@ -15,6 +16,9 @@ function capitalize(s: string): string {
  * alarm's `AlarmName` is taken verbatim from `def.alarmName` when supplied;
  * otherwise it is derived from the scope, `id`, and `def.key` via
  * {@link defaultAlarmName}.
+ *
+ * Each alarm carries its definition's `labels`, for the alarm policies to
+ * match on.
  *
  * Each alarm's construct id is `${id}${Capitalize(key)}Alarm`, with `key`
  * sanitised by `sanitizeConstructId`, unless the
@@ -45,7 +49,7 @@ export function createAlarms(
       throw new Error(`Alarm "${def.key}": constructId, when set, must be non-empty.`);
     }
     const constructId = def.constructId ?? `${id}${capitalize(sanitizeConstructId(def.key))}Alarm`;
-    alarms[def.key] = def.metric.createAlarm(scope, constructId, {
+    const alarm = def.metric.createAlarm(scope, constructId, {
       alarmName: def.alarmName ?? defaultAlarmName(scope, id, def.key),
       threshold: def.threshold,
       evaluationPeriods: def.evaluationPeriods,
@@ -54,6 +58,8 @@ export function createAlarms(
       comparisonOperator: def.comparisonOperator,
       alarmDescription: def.description,
     });
+    labelAlarm(alarm, def.labels);
+    alarms[def.key] = alarm;
   }
 
   return alarms;

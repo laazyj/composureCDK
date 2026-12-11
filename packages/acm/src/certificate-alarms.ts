@@ -26,6 +26,7 @@ export function resolveCertificateAlarmDefinitions(
     definitions.push({
       key: "daysToExpiry",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: certificate.metricDaysToExpiry({ period: METRIC_PERIOD }),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_OR_EQUAL_TO_THRESHOLD,

@@ -4,6 +4,7 @@ import type {
   Metric,
   TreatMissingData,
 } from "aws-cdk-lib/aws-cloudwatch";
+import type { AlarmLabels } from "./alarm-labels.js";
 import type { AlarmName } from "./alarm-name.js";
 
 /**
@@ -26,6 +27,9 @@ export type AlarmMetric = Metric | MathExpression;
  *   `defaultAlarmName(scope, id, key)`.
  * - `constructId`: when omitted, {@link createAlarms} derives the construct id
  *   as `` `${id}${Capitalize(key)}Alarm` ``, with `key` sanitised.
+ *
+ * `labels` is required, as `{}` when there are none, so that a builder that
+ * assembles definitions by hand cannot drop the labels a user configured.
  */
 export interface AlarmDefinition {
   key: string;
@@ -38,4 +42,6 @@ export interface AlarmDefinition {
   datapointsToAlarm: number;
   treatMissingData: TreatMissingData;
   description: string;
+  /** Labels the created alarm carries for policies to match on. See {@link AlarmLabels}. */
+  labels: AlarmLabels;
 }

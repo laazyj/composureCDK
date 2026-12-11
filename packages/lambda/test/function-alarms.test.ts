@@ -5,7 +5,13 @@ import { type Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { Code, type Function as LambdaFunction, Runtime } from "aws-cdk-lib/aws-lambda";
 import { assertAssignable, buildFixture } from "@composurecdk/cdk-testing";
 import { ref } from "@composurecdk/core";
-import { type AlarmConfigurer, alarmName, type WithCustomAlarms } from "@composurecdk/cloudwatch";
+import {
+  alarmActionsPolicy,
+  type AlarmConfigurer,
+  type AlarmLabels,
+  alarmName,
+  type WithCustomAlarms,
+} from "@composurecdk/cloudwatch";
 import type { FunctionAlarmConfig } from "../src/alarm-config.js";
 import { createFunctionBuilder, type FunctionBuilderResult } from "../src/function-builder.js";
 
@@ -282,6 +288,43 @@ describe("recommended alarms", () => {
       template.hasResourceProperties("AWS::CloudWatch::Alarm", {
         MetricName: "Duration",
         Threshold: 22500, // 75% of 30s = 22.5s = 22500ms
+      });
+    });
+  });
+
+  describe("labels", () => {
+    it("carries labels from recommended and custom alarms to the alarm policies", () => {
+      const seen: Record<string, AlarmLabels> = {};
+      buildAndSynth((b, stack) => {
+        minimalFunction(b);
+        b.timeout(Duration.seconds(30))
+          .recommendedAlarms({
+            errors: { labels: { class: "system" } },
+            duration: { labels: { class: "latency" } },
+          })
+          .addAlarm("rejected", (a) =>
+            a
+              .metric((fn) => fn.metricInvocations())
+              .threshold(1)
+              .label("class", "caller"),
+          );
+        alarmActionsPolicy(stack, {
+          rules: [
+            {
+              match: (ctx) => {
+                seen[ctx.id] = ctx.labels;
+                return false;
+              },
+            },
+          ],
+        });
+      });
+
+      expect(seen).toEqual({
+        TestFunctionErrorsAlarm: { class: "system" },
+        TestFunctionThrottlesAlarm: {},
+        TestFunctionDurationAlarm: { class: "latency" },
+        TestFunctionRejectedAlarm: { class: "caller" },
       });
     });
   });

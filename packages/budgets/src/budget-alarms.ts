@@ -50,6 +50,7 @@ export function resolveBudgetAlarmDefinitions(
       evaluationPeriods: cfg.evaluationPeriods ?? 1,
       datapointsToAlarm: cfg.datapointsToAlarm ?? 1,
       treatMissingData: cfg.treatMissingData ?? TreatMissingData.NOT_BREACHING,
+      labels: cfg.labels ?? {},
       description: `Account-level estimated charges exceeded ${String(cfg.threshold)} ${currency}. Billing metrics are only emitted in us-east-1.`,
     },
   ];

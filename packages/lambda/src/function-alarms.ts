@@ -8,7 +8,7 @@ import {
 } from "aws-cdk-lib/aws-cloudwatch";
 import type { Function as LambdaFunction, FunctionProps } from "aws-cdk-lib/aws-lambda";
 import type { IConstruct } from "constructs";
-import type { AlarmDefinition, AlarmName } from "@composurecdk/cloudwatch";
+import type { AlarmDefinition, AlarmLabels, AlarmName } from "@composurecdk/cloudwatch";
 import {
   AlarmDefinitionBuilder,
   createAlarms,
@@ -102,6 +102,7 @@ export function resolveFunctionAlarmDefinitions(
     definitions.push({
       key: "errors",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: fn.metricErrors({ period: METRIC_PERIOD }),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -117,6 +118,7 @@ export function resolveFunctionAlarmDefinitions(
     definitions.push({
       key: "throttles",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: fn.metricThrottles({ period: METRIC_PERIOD }),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -148,6 +150,7 @@ export function resolveFunctionAlarmDefinitions(
       definitions.push({
         key: "duration",
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: fn.metricDuration({ period: METRIC_PERIOD, statistic: Stats.percentile(99) }),
         threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -180,6 +183,7 @@ export function resolveFunctionAlarmDefinitions(
       definitions.push({
         key: "concurrentExecutions",
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: fn.metric("ConcurrentExecutions", {
           period: METRIC_PERIOD,
           statistic: Stats.MAXIMUM,
@@ -208,6 +212,7 @@ export function resolveFunctionAlarmDefinitions(
       definitions.push({
         key: `${eventSource.key}${spec.keySuffix}`,
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: eventSourceMetric(eventSource.eventSourceMappingId, spec.metricName),
         threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -233,6 +238,7 @@ export function resolveFunctionAlarmDefinitions(
     definitions.push({
       key: "iteratorAge",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: new Metric({
         namespace: "AWS/Lambda",
         metricName: "IteratorAge",
@@ -306,6 +312,7 @@ export function createFunctionAlarms(
 
 interface ResolvedPercentageAlarmConfig {
   alarmName?: AlarmName;
+  labels: AlarmLabels;
   thresholdPercent: number;
   evaluationPeriods: number;
   datapointsToAlarm: number;
@@ -330,6 +337,7 @@ function resolvePercentageAlarmConfig(
 
   return {
     alarmName: userConfig?.alarmName,
+    labels: userConfig?.labels ?? {},
     thresholdPercent,
     evaluationPeriods: userConfig?.evaluationPeriods ?? defaults.evaluationPeriods,
     datapointsToAlarm: userConfig?.datapointsToAlarm ?? defaults.datapointsToAlarm,

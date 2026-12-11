@@ -1,6 +1,7 @@
 import { Aspects, Stack } from "aws-cdk-lib";
 import type { CfnAlarm, CfnCompositeAlarm, IAlarm, IAlarmAction } from "aws-cdk-lib/aws-cloudwatch";
 import { type IConstruct } from "constructs";
+import { alarmLabelsOf } from "../alarm-labels.js";
 import {
   type AlarmMatchContext,
   type AlarmRuleScope,
@@ -124,6 +125,7 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  *   defaults: { alarmActions: [new SnsAction(standardTopic)] },
  *   rules: [
  *     { match: "HighSev", alarmActions: [new SnsAction(pagerTopic)] },
+ *     { match: (ctx) => ctx.labels.class === "caller", alarmActions: [new SnsAction(lowTopic)] },
  *   ],
  * });
  * ```
@@ -143,6 +145,7 @@ export function alarmActionsPolicy(scope: IConstruct, config: AlarmActionsPolicy
       id: alarm.node.id,
       path: alarm.node.path,
       isComposite,
+      labels: alarmLabelsOf(alarm),
     };
 
     const matched = rules.filter((r) => ruleMatches(r, ctx));

@@ -56,6 +56,7 @@ export function resolveBucketAlarmDefinitions(
       definitions.push({
         key: `serverErrors:${filterId}`,
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: s3RequestMetric(bucket, filterId, "5xxErrors", Stats.SUM),
         threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -71,6 +72,7 @@ export function resolveBucketAlarmDefinitions(
       definitions.push({
         key: `clientErrors:${filterId}`,
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: s3RequestMetric(bucket, filterId, "4xxErrors", Stats.SUM),
         threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

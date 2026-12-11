@@ -16,6 +16,7 @@ describe("resolveAlarmConfig", () => {
     expect(resolveAlarmConfig(undefined, DEFAULTS)).toEqual({
       alarmName: undefined,
       ...DEFAULTS,
+      labels: {},
     });
   });
 
@@ -35,6 +36,13 @@ describe("resolveAlarmConfig", () => {
       evaluationPeriods: DEFAULTS.evaluationPeriods,
       datapointsToAlarm: DEFAULTS.datapointsToAlarm,
       treatMissingData: TreatMissingData.BREACHING,
+      labels: {},
+    });
+  });
+
+  it("carries labels from user config", () => {
+    expect(resolveAlarmConfig({ labels: { class: "caller" } }, DEFAULTS).labels).toEqual({
+      class: "caller",
     });
   });
 });

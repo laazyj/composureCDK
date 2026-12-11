@@ -1,6 +1,7 @@
 import { Aspects, Stack } from "aws-cdk-lib";
 import type { CfnAlarm, CfnCompositeAlarm } from "aws-cdk-lib/aws-cloudwatch";
 import { type IConstruct } from "constructs";
+import { alarmLabelsOf } from "../alarm-labels.js";
 import { type AlarmName, alarmName as brandAlarmName } from "../alarm-name.js";
 import {
   type AlarmMatchContext,
@@ -127,6 +128,7 @@ export function alarmNamePolicy(scope: IConstruct, config: AlarmNamePolicyConfig
         id: parent?.node.id ?? cfn.node.id,
         path: parent?.node.path ?? cfn.node.path,
         isComposite,
+        labels: alarmLabelsOf(parent),
       };
 
       const matched = rules.filter((r) => ruleMatches(r, ctx));

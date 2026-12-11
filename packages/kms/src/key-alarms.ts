@@ -39,6 +39,7 @@ export function resolveKeyAlarmDefinitions(
     definitions.push({
       key: "keyMaterialExpiration",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: new Metric({
         namespace: "AWS/KMS",
         metricName: "SecondsUntilKeyMaterialExpiration",

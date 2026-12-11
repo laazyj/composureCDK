@@ -39,6 +39,7 @@ function resolveEndpointAlarmDefinitions(
     definitions.push({
       key: "packetsDropped",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: endpointMetric(endpoint, "PacketsDropped", Stats.SUM, PACKETS_DROPPED_PERIOD),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

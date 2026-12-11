@@ -48,6 +48,7 @@ export function resolveStreamConsumerAlarmDefinitions(
     {
       key: "subscribeToShardEventMillisBehindLatest",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: millisBehindLatest(consumer),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

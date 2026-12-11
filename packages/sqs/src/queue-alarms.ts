@@ -56,6 +56,7 @@ export function resolveQueueAlarmDefinitions(
       {
         key,
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: QUEUE_ALARM_METRICS[key](queue),
         threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

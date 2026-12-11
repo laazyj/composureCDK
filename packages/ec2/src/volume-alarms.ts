@@ -67,6 +67,7 @@ export function resolveVolumeAlarmDefinitions(
     definitions.push({
       key: "burstBalance",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: volumeMetric(volume, "BurstBalance", Stats.AVERAGE, BURST_METRIC_PERIOD),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,

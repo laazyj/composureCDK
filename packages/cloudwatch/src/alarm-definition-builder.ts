@@ -22,6 +22,7 @@ export class AlarmDefinitionBuilder<TConstruct> {
   #datapointsToAlarm = 1;
   #treatMissingData = TreatMissingData.NOT_BREACHING;
   #description: string | ((definition: AlarmDefinition) => string) = "";
+  #labels: Record<string, string> = {};
 
   constructor(key: string) {
     this.#key = key;
@@ -101,6 +102,16 @@ export class AlarmDefinitionBuilder<TConstruct> {
   }
 
   /**
+   * Adds a label for {@link alarmActionsPolicy} and {@link alarmNamePolicy}
+   * rules to match on through `ctx.labels`. Setting a name again replaces its
+   * value.
+   */
+  label(name: string, value: string): this {
+    this.#labels[name] = value;
+    return this;
+  }
+
+  /**
    * Resolves the deferred metric factory against a construct and
    * returns a complete {@link AlarmDefinition}.
    *
@@ -124,6 +135,7 @@ export class AlarmDefinitionBuilder<TConstruct> {
       datapointsToAlarm: this.#datapointsToAlarm,
       treatMissingData: this.#treatMissingData,
       description: "",
+      labels: { ...this.#labels },
     };
 
     definition.description =

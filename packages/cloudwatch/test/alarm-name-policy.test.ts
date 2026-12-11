@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { App, Duration, Stack } from "aws-cdk-lib";
 import { Alarm, ComparisonOperator, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { Template } from "aws-cdk-lib/assertions";
+import { labelAlarm } from "../src/alarm-labels.js";
 import { alarmName } from "../src/alarm-name.js";
 import { alarmNamePolicy } from "../src/policies/alarm-name-policy.js";
 import { withoutIsCfnStatics } from "./_simulate-old-cdk.js";
@@ -33,6 +34,20 @@ function alarmNamesByLogicalId(template: Template): Record<string, string> {
 }
 
 describe("alarmNamePolicy", () => {
+  it("matches on the alarm's labels", () => {
+    const app = new App();
+    const stack = new Stack(app, "TestStack");
+    labelAlarm(makeAlarm(stack, "Rejected", "svc/rejected"), { class: "caller" });
+    makeAlarm(stack, "Errors", "svc/errors");
+
+    alarmNamePolicy(app, {
+      rules: [{ match: (ctx) => ctx.labels.class === "caller", suffix: "low" }],
+    });
+
+    const names = Object.values(alarmNamesByLogicalId(Template.fromStack(stack)));
+    expect(names.sort()).toEqual(["svc/errors", "svc/rejected-low"]);
+  });
+
   it("applies defaults.prefix to every alarm name", () => {
     const app = new App();
     const stack = new Stack(app, "TestStack");

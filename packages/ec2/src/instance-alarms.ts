@@ -66,6 +66,7 @@ export function resolveInstanceAlarmDefinitions(
     definitions.push({
       key: "cpuUtilization",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: instanceMetric(instance, "CPUUtilization", Stats.AVERAGE),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -84,6 +85,7 @@ export function resolveInstanceAlarmDefinitions(
     definitions.push({
       key: "statusCheckFailed",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: instanceMetric(instance, "StatusCheckFailed", Stats.SUM),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -102,6 +104,7 @@ export function resolveInstanceAlarmDefinitions(
     definitions.push({
       key: "attachedEbsStatusCheckFailed",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: instanceMetric(instance, "StatusCheckFailed_AttachedEBS", Stats.MAXIMUM),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
@@ -120,6 +123,7 @@ export function resolveInstanceAlarmDefinitions(
     definitions.push({
       key: "cpuCreditBalance",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: instanceMetric(instance, "CPUCreditBalance", Stats.MINIMUM, CREDIT_METRIC_PERIOD),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,

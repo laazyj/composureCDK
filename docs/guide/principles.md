@@ -62,7 +62,7 @@ Throw on an unknown value, so a typo can't deploy the other variant. Check combi
 
 ### LAYER-4: Don't hard-code the account; check the credentials against the account you expect
 
-Take the expected account from committed configuration or explicit context, such as a value the deploy pipeline passes from a stored variable so a public repository needn't commit it. Fail synthesis when it is missing or differs from the account the credentials resolve to (`CDK_DEFAULT_ACCOUNT`). Comparing `CDK_DEFAULT_ACCOUNT` with itself proves nothing.
+Take the expected account from committed configuration or explicit context, such as a value the deploy pipeline passes from a stored variable so a public repository needn't commit it. Fail synthesis when it differs from the account the credentials resolve to (`CDK_DEFAULT_ACCOUNT`). Require it to be named when the credentials are for an account with a deployed environment; a developer's own account may default to its credentials. Comparing `CDK_DEFAULT_ACCOUNT` with itself proves nothing.
 
 `practice` · `established`
 

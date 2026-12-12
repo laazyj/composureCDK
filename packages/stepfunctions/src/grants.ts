@@ -28,6 +28,13 @@ export const stateMachineGrants = {
   startSyncExecution: capability((sm, grantee) => {
     sm.grantStartSyncExecution(grantee);
   }),
+  /**
+   * List the state machine's executions — statuses and times, not input, output
+   * or history (`states:ListExecutions`). Use `read` to look inside one.
+   */
+  listExecutions: capability((sm, grantee) => {
+    sm.grant(grantee, "states:ListExecutions");
+  }),
   /** Read the state machine, its executions and their history (`states:Describe*`, `List*`, `GetExecutionHistory`). */
   read: capability((sm, grantee) => {
     sm.grantRead(grantee);

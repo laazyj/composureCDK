@@ -235,6 +235,7 @@ createFunctionBuilder().grant(
 | -------------------- | -------------------------------------------------------------------------------- |
 | `startExecution`     | `states:StartExecution`                                                          |
 | `startSyncExecution` | `states:StartSyncExecution` (Express only)                                       |
+| `listExecutions`     | `states:ListExecutions` — statuses and times, not input, output or history       |
 | `read`               | `states:DescribeExecution`, `GetExecutionHistory`, `ListExecutions`, and related |
 | `taskResponse`       | `states:SendTaskSuccess`, `SendTaskFailure`, `SendTaskHeartbeat`                 |
 | `redriveExecution`   | `states:RedriveExecution` (Standard only)                                        |

@@ -47,14 +47,9 @@ export function resolveStreamConsumerAlarmDefinitions(
   return [
     {
       key: "subscribeToShardEventMillisBehindLatest",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: millisBehindLatest(consumer),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Kinesis enhanced fan-out consumer is falling behind the stream. Threshold: > ${String(cfg.threshold)} ms behind latest (average per minute).`,
     },
   ];

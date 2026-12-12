@@ -38,14 +38,9 @@ function resolveEndpointAlarmDefinitions(
     );
     definitions.push({
       key: "packetsDropped",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: endpointMetric(endpoint, "PacketsDropped", Stats.SUM, PACKETS_DROPPED_PERIOD),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `VPC interface endpoint is dropping packets - possible endpoint service unhealthy, ` +
         `security group blocking traffic, or packets exceeding the 8,500-byte PrivateLink MTU. ` +

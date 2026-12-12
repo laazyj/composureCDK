@@ -34,14 +34,9 @@ export function resolveClusterAlarmDefinitions(
     const cfg = resolveAlarmConfig(config?.cpuUtilization, CLUSTER_ALARM_DEFAULTS.cpuUtilization);
     definitions.push({
       key: "cpuUtilization",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: cluster.metric("CPUUtilization", { period: METRIC_PERIOD, statistic: "Average" }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Neptune cluster CPU utilization is high. Threshold: >= ${String(cfg.threshold)}% over ${METRIC_PERIOD_LABEL} periods.`,
     });
   }
@@ -53,17 +48,12 @@ export function resolveClusterAlarmDefinitions(
     );
     definitions.push({
       key: "mainRequestQueuePendingRequests",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: cluster.metric("MainRequestQueuePendingRequests", {
         period: METRIC_PERIOD,
         statistic: "Average",
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Neptune cluster request queue is backing up. Threshold: > ${String(cfg.threshold)} pending requests over ${METRIC_PERIOD_LABEL} periods.`,
     });
   }
@@ -75,17 +65,12 @@ export function resolveClusterAlarmDefinitions(
     );
     definitions.push({
       key: "bufferCacheHitRatio",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: cluster.metric("BufferCacheHitRatio", {
         period: METRIC_PERIOD,
         statistic: "Average",
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Neptune cluster buffer cache hit ratio is low; working set may exceed memory. Threshold: < ${String(cfg.threshold)}% over ${METRIC_PERIOD_LABEL} periods.`,
     });
   }
@@ -97,14 +82,9 @@ export function resolveClusterAlarmDefinitions(
     );
     definitions.push({
       key: "clusterReplicaLag",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: cluster.metric("ClusterReplicaLag", { period: METRIC_PERIOD, statistic: "Average" }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Neptune read replica is lagging the writer. Threshold: > ${String(cfg.threshold)} ms over ${METRIC_PERIOD_LABEL} periods.`,
     });
   }
@@ -122,17 +102,13 @@ export function resolveClusterAlarmDefinitions(
       serverlessScaling.maxCapacity * SERVERLESS_CAPACITY_ALARM_FRACTION;
     definitions.push({
       key: "serverlessDatabaseCapacity",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: cluster.metric("ServerlessDatabaseCapacity", {
         period: METRIC_PERIOD,
         statistic: "Average",
       }),
       threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `Neptune serverless capacity is sustained near its ${String(serverlessScaling.maxCapacity)} NCU ceiling. Threshold: >= ${String(threshold)} NCU over ${METRIC_PERIOD_LABEL} periods.`,
     });
   }

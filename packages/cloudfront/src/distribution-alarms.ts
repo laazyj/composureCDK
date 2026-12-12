@@ -46,14 +46,9 @@ export function resolveDistributionAlarmDefinitions(
     const cfg = resolveAlarmConfig(config?.errorRate, DISTRIBUTION_ALARM_DEFAULTS.errorRate);
     definitions.push({
       key: "errorRate",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: distributionMetric(distribution, "5xxErrorRate", Stats.AVERAGE),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `CloudFront distribution 5xx error rate is elevated. Threshold: > ${String(cfg.threshold)}% in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -65,14 +60,9 @@ export function resolveDistributionAlarmDefinitions(
     );
     definitions.push({
       key: "originLatency",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: distributionMetric(distribution, "OriginLatency", Stats.percentile(90)),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `CloudFront origin latency is elevated. Threshold: > ${String(cfg.threshold)}ms p90 in ${METRIC_PERIOD_LABEL}.`,
     });
   }

@@ -55,14 +55,9 @@ export function resolveTopicAlarmDefinitions(
     );
     definitions.push({
       key: "numberOfNotificationsFailed",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: topic.metricNumberOfNotificationsFailed({ period: METRIC_PERIOD }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `SNS topic is failing to deliver notifications. Threshold: > ${String(cfg.threshold)} failures in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -74,16 +69,11 @@ export function resolveTopicAlarmDefinitions(
     );
     definitions.push({
       key: "numberOfNotificationsFilteredOutInvalidAttributes",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: topic.metricNumberOfNotificationsFilteredOutInvalidAttributes({
         period: METRIC_PERIOD,
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `SNS topic messages are being filtered out due to invalid subscription filter policy attributes. Threshold: > ${String(cfg.threshold)} filtered messages in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -95,17 +85,12 @@ export function resolveTopicAlarmDefinitions(
     );
     definitions.push({
       key: "numberOfNotificationsRedrivenToDlq",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: topic.metric("NumberOfNotificationsRedrivenToDlq", {
         period: METRIC_PERIOD,
         statistic: "Sum",
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `SNS topic is redriving messages to a subscription dead-letter queue, indicating delivery failures. Threshold: > ${String(cfg.threshold)} redrives in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -117,17 +102,12 @@ export function resolveTopicAlarmDefinitions(
     );
     definitions.push({
       key: "numberOfNotificationsFailedToRedriveToDlq",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: topic.metric("NumberOfNotificationsFailedToRedriveToDlq", {
         period: METRIC_PERIOD,
         statistic: "Sum",
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `SNS topic failed to redrive a message to a subscription dead-letter queue; messages may be lost. Threshold: > ${String(cfg.threshold)} failed redrives in ${METRIC_PERIOD_LABEL}.`,
     });
   }

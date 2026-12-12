@@ -67,8 +67,7 @@ export function resolveTableAlarmDefinitions(
     const cfg = resolveAlarmConfig(config?.systemErrors, TABLE_ALARM_DEFAULTS.systemErrors);
     definitions.push({
       key: "systemErrors",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       // metricSystemErrorsForOperations sums SystemErrors across the given
       // operations into a single MathExpression — the per-operation dimension
       // means there is no single plain Metric for "errors on this table".
@@ -76,11 +75,7 @@ export function resolveTableAlarmDefinitions(
         period: METRIC_PERIOD,
         operations: SYSTEM_ERROR_OPERATIONS,
       }) as MathExpression,
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `DynamoDB table is returning server-side (HTTP 500) errors, summed across the core data-plane operations. ` +
         `Threshold: > ${String(cfg.threshold)} in ${METRIC_PERIOD_LABEL}.`,
@@ -94,14 +89,9 @@ export function resolveTableAlarmDefinitions(
     );
     definitions.push({
       key: "readThrottleEvents",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: tableMetric(table, "ReadThrottleEvents"),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `DynamoDB table read requests are being throttled, indicating a hot partition or ` +
         `insufficient read capacity. Threshold: > ${String(cfg.threshold)} in ${METRIC_PERIOD_LABEL}.`,
@@ -115,14 +105,9 @@ export function resolveTableAlarmDefinitions(
     );
     definitions.push({
       key: "writeThrottleEvents",
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: tableMetric(table, "WriteThrottleEvents"),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description:
         `DynamoDB table write requests are being throttled, indicating a hot partition or ` +
         `insufficient write capacity. Threshold: > ${String(cfg.threshold)} in ${METRIC_PERIOD_LABEL}.`,

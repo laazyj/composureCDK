@@ -55,14 +55,9 @@ export function resolveQueueAlarmDefinitions(
     return [
       {
         key,
-        alarmName: cfg.alarmName,
-        labels: cfg.labels,
+        ...cfg,
         metric: QUEUE_ALARM_METRICS[key](queue),
-        threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
         description: profile.descriptions[key](cfg.threshold),
       },
     ];

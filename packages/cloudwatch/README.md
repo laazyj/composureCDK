@@ -380,7 +380,7 @@ export const WIDGET_ALARM_DEFAULTS = {
 
 ### resolveAlarmConfig
 
-Merges a user's `AlarmConfig` onto your defaults and returns a `ResolvedAlarmConfig`: every field set, plus the user's `alarmName` if they gave one, and their `labels` (`{}` if they gave none). Pass both through to the definition. Check the user's opt-outs first, so no work is done for alarms they turned off.
+Merges a user's `AlarmConfig` onto your defaults and returns a `ResolvedAlarmConfig`: every field set, plus the user's `alarmName` if they gave one, and their `labels` (`{}` if they gave none). Spread it into the definition, so every field it resolves reaches the alarm, including any added later, and set a field after the spread to override it. Check the user's opt-outs first, so no work is done for alarms they turned off.
 
 ```ts
 import { resolveAlarmConfig } from "@composurecdk/cloudwatch";
@@ -391,14 +391,9 @@ if (config?.errors !== false) {
   const cfg = resolveAlarmConfig(config?.errors, WIDGET_ALARM_DEFAULTS.errors);
   definitions.push({
     key: "errors",
-    alarmName: cfg.alarmName,
-    labels: cfg.labels,
+    ...cfg,
     metric: widget.metricErrors(),
-    threshold: cfg.threshold,
     comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-    evaluationPeriods: cfg.evaluationPeriods,
-    datapointsToAlarm: cfg.datapointsToAlarm,
-    treatMissingData: cfg.treatMissingData,
     description: `Widget errors > ${String(cfg.threshold)}`,
   });
 }

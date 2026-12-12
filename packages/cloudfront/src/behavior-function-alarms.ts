@@ -121,14 +121,9 @@ export function resolveBehaviorFunctionAlarmDefinitions(
     );
     definitions.push({
       key: `${keyPrefix}ExecutionErrors`,
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: functionMetric(fn, "FunctionExecutionErrors"),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `CloudFront Function on ${scopeLabel} is raising execution errors. Threshold: > ${String(cfg.threshold)} errors in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -140,14 +135,9 @@ export function resolveBehaviorFunctionAlarmDefinitions(
     );
     definitions.push({
       key: `${keyPrefix}ValidationErrors`,
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: functionMetric(fn, "FunctionValidationErrors"),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `CloudFront Function on ${scopeLabel} is producing validation errors. Threshold: > ${String(cfg.threshold)} errors in ${METRIC_PERIOD_LABEL}.`,
     });
   }
@@ -156,14 +146,9 @@ export function resolveBehaviorFunctionAlarmDefinitions(
     const cfg = resolveAlarmConfig(config?.throttles, FUNCTION_ALARM_DEFAULTS.throttles);
     definitions.push({
       key: `${keyPrefix}Throttles`,
-      alarmName: cfg.alarmName,
-      labels: cfg.labels,
+      ...cfg,
       metric: functionMetric(fn, "FunctionThrottles"),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods,
-      datapointsToAlarm: cfg.datapointsToAlarm,
-      treatMissingData: cfg.treatMissingData,
       description: `CloudFront Function on ${scopeLabel} is being throttled - likely exceeding its 1ms compute budget. Threshold: > ${String(cfg.threshold)} throttles in ${METRIC_PERIOD_LABEL}.`,
     });
   }

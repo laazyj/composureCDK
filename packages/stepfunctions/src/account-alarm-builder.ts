@@ -175,14 +175,9 @@ function recommendedAlarms(config: AccountAlarmConfig | false | undefined): Alar
     return [
       {
         key,
-        alarmName: cfg.alarmName,
-        labels: cfg.labels,
+        ...cfg,
         metric: spec.metric,
-        threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
         description: spec.describe(cfg.threshold),
       },
     ];

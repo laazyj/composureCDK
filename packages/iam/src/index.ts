@@ -32,3 +32,8 @@ export {
   type OpenIdConnectPrincipalOptions,
 } from "./open-id-connect-principal.js";
 export * as githubActions from "./github-actions.js";
+export {
+  cdkBootstrapGrants,
+  type CdkBootstrapAssumeOptions,
+  type CdkBootstrapRole,
+} from "./cdk-bootstrap-grants.js";

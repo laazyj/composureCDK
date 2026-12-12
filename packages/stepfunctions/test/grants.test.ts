@@ -20,6 +20,7 @@ function setup() {
 const CAPABILITIES = [
   ["startExecution", "states:StartExecution"],
   ["startSyncExecution", "states:StartSyncExecution"],
+  ["listExecutions", "states:ListExecutions"],
   ["read", "states:DescribeExecution"],
   ["taskResponse", "states:SendTaskSuccess"],
   ["redriveExecution", "states:RedriveExecution"],
@@ -38,6 +39,24 @@ describe("stateMachineGrants", () => {
     const template = Template.fromStack(stack);
     expect(JSON.stringify(template.toJSON())).toContain(action);
     template.resourceCountIs("AWS::IAM::Policy", 1);
+  });
+
+  it("listExecutions grants only states:ListExecutions, on the state machine", () => {
+    const { stack, stateMachine, role } = setup();
+
+    stateMachineGrants.listExecutions(stateMachine).applyTo(role, {});
+
+    Template.fromStack(stack).hasResourceProperties("AWS::IAM::Policy", {
+      PolicyDocument: {
+        Statement: [
+          {
+            Action: "states:ListExecutions",
+            Effect: "Allow",
+            Resource: stack.resolve(stateMachine.stateMachineArn) as unknown,
+          },
+        ],
+      },
+    });
   });
 
   it("resolves a Resolvable state machine from the build context before granting", () => {

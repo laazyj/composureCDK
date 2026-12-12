@@ -1,7 +1,8 @@
-import { Annotations, Aws, CfnResource, Stack, Token } from "aws-cdk-lib";
+import { Annotations, Aws, CfnResource, Reference, Stack, Token, Tokenization } from "aws-cdk-lib";
 import { Effect, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { CfnResourcePolicy, type LogGroup, ResourcePolicy } from "aws-cdk-lib/aws-logs";
 import type { IConstruct } from "constructs";
+import { resolve, type Resolvable } from "@composurecdk/core";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
 import {
   QUERY_LOGGING_LOG_GROUP_NAME_PREFIX,
@@ -49,12 +50,16 @@ export type QueryLoggingConfig =
       configure?: (b: ILogGroupBuilder) => ILogGroupBuilder;
 
       /**
-       * Use a pre-existing log group instead of letting the builder create
-       * one. The ARN must point at a log group in `us-east-1`, and the
-       * caller is responsible for the `route53.amazonaws.com` resource
-       * policy. Cannot be combined with {@link configure}.
+       * Use a log group the builder does not create. The ARN must point at a
+       * log group in `us-east-1`, and the caller is responsible for the
+       * `route53.amazonaws.com` resource policy. Cannot be combined with
+       * {@link configure}.
+       *
+       * May be a `ref` to a log-group component, so a hosted zone deployed
+       * outside `us-east-1` can log to a component in a `us-east-1` stack.
+       * Declare that component as a dependency of the hosted zone.
        */
-      logGroupArn?: string;
+      logGroupArn?: Resolvable<string>;
     };
 
 const QUERY_LOG_REGION = "us-east-1";
@@ -98,8 +103,9 @@ export function resolveQueryLogging(
           `the log group is user-managed and not built by this builder.`,
       );
     }
-    warnIfArnNotUsEast1(scope, cfg.logGroupArn);
-    return { queryLogsLogGroupArn: cfg.logGroupArn };
+    const logGroupArn = resolve(cfg.logGroupArn, context);
+    warnIfArnNotUsEast1(scope, logGroupArn);
+    return { queryLogsLogGroupArn: logGroupArn };
   }
 
   errorIfStackNotUsEast1(scope);
@@ -212,15 +218,14 @@ function buildRegionErrorMessage(region: string): string {
     `CloudWatch Logs log group is invalid" after CloudFormation has already started rolling forward. ` +
     `Either:\n` +
     `  1. Deploy the stack containing this hosted zone in ${QUERY_LOG_REGION}, or\n` +
-    `  2. Pass queryLogging({ logGroupArn: 'arn:aws:logs:${QUERY_LOG_REGION}:...' }) referencing a log group ` +
-    `you own in ${QUERY_LOG_REGION}, or\n` +
+    `  2. Pass queryLogging({ logGroupArn }) referencing a log group you own in ${QUERY_LOG_REGION}, ` +
+    `either an ARN or a ref to a log-group component in a ${QUERY_LOG_REGION} stack, or\n` +
     `  3. Set queryLogging(false) to opt out.`
   );
 }
 
 function warnIfArnNotUsEast1(scope: IConstruct, arn: string): void {
-  if (Token.isUnresolved(arn)) return;
-  const region = parseLogGroupArnRegion(arn);
+  const region = Token.isUnresolved(arn) ? referencedStackRegion(arn) : parseLogGroupArnRegion(arn);
   if (region === undefined || region === QUERY_LOG_REGION) return;
   Annotations.of(scope).addWarningV2(
     QUERY_LOGGING_REGION_ANNOTATION,
@@ -243,6 +248,19 @@ function warnIfLogGroupNameOutsidePrefix(
       `covers. Add a resource policy on this log group granting route53.amazonaws.com permission ` +
       `to logs:CreateLogStream and logs:PutLogEvents, or change the name back to the default prefix.`,
   );
+}
+
+/**
+ * The region of the stack holding the resource an ARN token points at, when
+ * the token is a single reference to one, such as a `ref` to a log-group
+ * component's `logGroupArn`. `undefined` for any other token, or when that
+ * stack's region is itself unresolved.
+ */
+function referencedStackRegion(arn: string): string | undefined {
+  const token = Tokenization.reverse(arn);
+  if (!Reference.isReference(token)) return undefined;
+  const region = Stack.of(token.target).region;
+  return Token.isUnresolved(region) ? undefined : region;
 }
 
 function parseLogGroupArnRegion(arn: string): string | undefined {

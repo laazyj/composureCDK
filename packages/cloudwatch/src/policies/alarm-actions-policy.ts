@@ -12,11 +12,23 @@ import {
 
 export type { AlarmMatchContext, AlarmMatcher } from "./policy-matcher.js";
 
-/** A set of actions, one array per alarm state. All arrays are optional. */
+/**
+ * The actions for one alarm state: a fixed array, or a function that chooses
+ * them for each alarm from its {@link AlarmMatchContext}.
+ *
+ * The policy calls a function once for each alarm it applies to, during
+ * synthesis. Returning `undefined` or `[]` adds nothing. Duplicates are
+ * dropped by identity, so return the same `IAlarmAction` instance for the
+ * same target, rather than a new one on each call.
+ */
+export type AlarmActions =
+  readonly IAlarmAction[] | ((ctx: AlarmMatchContext) => readonly IAlarmAction[] | undefined);
+
+/** A set of actions, one {@link AlarmActions} per alarm state. All are optional. */
 export interface AlarmActionSet {
-  alarmActions?: IAlarmAction[];
-  okActions?: IAlarmAction[];
-  insufficientDataActions?: IAlarmAction[];
+  alarmActions?: AlarmActions;
+  okActions?: AlarmActions;
+  insufficientDataActions?: AlarmActions;
 }
 
 /** A rule: a matcher (or matchers) plus an action set, with optional scoping flags. */
@@ -60,6 +72,13 @@ function isAlreadyConfigured(cfn: CfnAlarm | CfnCompositeAlarm): boolean {
   if (resolved === undefined || resolved === null) return false;
   if (Array.isArray(resolved)) return resolved.length > 0;
   return true;
+}
+
+function actionsFor(
+  actions: AlarmActions | undefined,
+  ctx: AlarmMatchContext,
+): readonly IAlarmAction[] {
+  return (typeof actions === "function" ? actions(ctx) : actions) ?? [];
 }
 
 function dedupe<T>(items: readonly T[]): T[] {
@@ -119,6 +138,11 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  * `replaceDefaults: true` on a rule to suppress defaults for its matched
  * alarms.
  *
+ * Any action field, in `defaults` or a rule, can instead be a function of the
+ * alarm's match context, to choose actions by its labels or its stack. It runs
+ * at synthesis, so the actions it returns need only exist by then: see
+ * {@link AlarmActions}.
+ *
  * @example
  * ```ts
  * alarmActionsPolicy(app, {
@@ -151,29 +175,13 @@ export function alarmActionsPolicy(scope: IConstruct, config: AlarmActionsPolicy
     const matched = rules.filter((r) => ruleMatches(r, ctx));
     const replaceDefaults = matched.some((r) => r.replaceDefaults === true);
 
-    const alarmActions: IAlarmAction[] = [];
-    const okActions: IAlarmAction[] = [];
-    const insufficientDataActions: IAlarmAction[] = [];
+    const sets = [...(defaults !== undefined && !replaceDefaults ? [defaults] : []), ...matched];
+    const collect = (pick: (set: AlarmActionSet) => AlarmActions | undefined) =>
+      dedupe(sets.flatMap((set) => actionsFor(pick(set), ctx)));
 
-    if (defaults !== undefined && !replaceDefaults) {
-      if (defaults.alarmActions !== undefined) alarmActions.push(...defaults.alarmActions);
-      if (defaults.okActions !== undefined) okActions.push(...defaults.okActions);
-      if (defaults.insufficientDataActions !== undefined) {
-        insufficientDataActions.push(...defaults.insufficientDataActions);
-      }
-    }
-
-    for (const rule of matched) {
-      if (rule.alarmActions !== undefined) alarmActions.push(...rule.alarmActions);
-      if (rule.okActions !== undefined) okActions.push(...rule.okActions);
-      if (rule.insufficientDataActions !== undefined) {
-        insufficientDataActions.push(...rule.insufficientDataActions);
-      }
-    }
-
-    const uniqueAlarm = dedupe(alarmActions);
-    const uniqueOk = dedupe(okActions);
-    const uniqueInsufficient = dedupe(insufficientDataActions);
+    const uniqueAlarm = collect((set) => set.alarmActions);
+    const uniqueOk = collect((set) => set.okActions);
+    const uniqueInsufficient = collect((set) => set.insufficientDataActions);
 
     if (uniqueAlarm.length > 0) alarm.addAlarmAction(...uniqueAlarm);
     if (uniqueOk.length > 0) alarm.addOkAction(...uniqueOk);

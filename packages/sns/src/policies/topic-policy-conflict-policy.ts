@@ -1,6 +1,6 @@
-import { Annotations, Aspects, CfnResource, Stack, Token } from "aws-cdk-lib";
-import { CfnTopicInlinePolicy, CfnTopicPolicy } from "aws-cdk-lib/aws-sns";
+import { Annotations, Aspects, Stack, Token } from "aws-cdk-lib";
 import { type IConstruct } from "constructs";
+import { isCfnTopicInlinePolicy, isCfnTopicPolicy } from "../cfn-topic-policy.js";
 
 /**
  * The warning id `warn` mode annotates with. Pass it to
@@ -21,17 +21,14 @@ export interface TopicPolicyConflictPolicyConfig {
 
 /**
  * The topics a topic-policy resource writes to, keyed so two references to
- * one topic compare equal, or `undefined` for any other node. Detected by
- * resource-type string rather than `instanceof`, which fails across realms.
+ * one topic compare equal, or `undefined` for any other node.
  */
 function targetsOf(node: IConstruct): string[] | undefined {
-  if (!CfnResource.isCfnResource(node)) return undefined;
-
   let topics: unknown;
-  if (node.cfnResourceType === CfnTopicPolicy.CFN_RESOURCE_TYPE_NAME) {
-    topics = (node as CfnTopicPolicy).topics;
-  } else if (node.cfnResourceType === CfnTopicInlinePolicy.CFN_RESOURCE_TYPE_NAME) {
-    topics = [(node as CfnTopicInlinePolicy).topicArn];
+  if (isCfnTopicPolicy(node)) {
+    topics = node.topics;
+  } else if (isCfnTopicInlinePolicy(node)) {
+    topics = [node.topicArn];
   } else {
     return undefined;
   }

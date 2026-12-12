@@ -11,6 +11,8 @@ import {
   type OpenIdConnectPrincipalOptions,
 } from "../src/open-id-connect-principal.js";
 
+type Provider = OpenIdConnectPrincipalOptions["provider"];
+
 // OidcProviderNative postdates this package's aws-cdk-lib floor, so probe for it
 // rather than import it, and describe it structurally: the floor's suite both
 // typechecks and runs against a CDK that has no such export.
@@ -18,23 +20,21 @@ type ProviderConstructor = new (
   scope: Construct,
   id: string,
   props: { url: string; clientIds?: string[] },
-) => OpenIdConnectPrincipalOptions["provider"];
+) => Provider;
 const OidcProviderNative = (iam as Record<string, unknown>).OidcProviderNative as
   ProviderConstructor | undefined;
 
 const PROVIDER_ARN = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com";
 const ISSUER_HOST = "token.actions.githubusercontent.com";
 
-function trustPolicyOf(
-  configure: (stack: Stack, provider: OpenIdConnectProvider) => void,
-): Template {
+function trustPolicyOf(configure: (stack: Stack, provider: Provider) => void): Template {
   const app = new App();
   const stack = new Stack(app, "TestStack");
   const provider = OpenIdConnectProvider.fromOpenIdConnectProviderArn(
     stack,
     "Provider",
     PROVIDER_ARN,
-  ) as OpenIdConnectProvider;
+  );
   configure(stack, provider);
   return Template.fromStack(stack);
 }

@@ -160,13 +160,14 @@ describe("target helpers", () => {
       "arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab";
 
     function keyedRule({
+      stack = newStack(),
       configure = (r) => r,
       queueProps = (stack) => ({ encryptionMasterKey: new Key(stack, "Key") }),
     }: {
+      stack?: Stack;
       configure?: (rule: IRuleBuilder, stack: Stack) => IRuleBuilder;
       queueProps?: (stack: Stack) => QueueProps;
     } = {}): Stack {
-      const stack = newStack();
       const queue = new Queue(stack, "Q", queueProps(stack));
       configure(
         createRuleBuilder()
@@ -233,10 +234,9 @@ describe("target helpers", () => {
     });
 
     it("puts the bus name in the ARN of a rule on a custom event bus", () => {
-      const stack = keyedRule({
-        configure: (r, s) => r.ruleName("my-rule").eventBus(new EventBus(s, "Bus")),
-      });
-      const bus = stack.node.findChild("Bus") as EventBus;
+      const stack = newStack();
+      const bus = new EventBus(stack, "Bus");
+      keyedRule({ stack, configure: (r) => r.ruleName("my-rule").eventBus(bus) });
 
       expect(eventsStatements(stack, "AWS::KMS::Key", "KeyPolicy")).toEqual([
         expect.objectContaining({

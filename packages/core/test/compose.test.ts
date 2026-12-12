@@ -379,7 +379,7 @@ describe("compose", () => {
 
       compose({ a }, { a: [] }).withStacks({ a: stackSource() }).build(createScope(), "test");
 
-      expect((aBuild.mock.calls[0][0] as Construct).node.id).toBe("test-a");
+      expect(aBuild.mock.calls[0][0].node.id).toBe("test-a");
     });
 
     it("requires every component key, and only those keys, when compiling", () => {

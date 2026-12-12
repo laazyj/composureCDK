@@ -5,7 +5,6 @@ import {
   type Gateway,
   GatewayAuthorizer,
   GatewayCredentialProvider,
-  type GatewayTarget,
   SchemaDefinitionType,
   ToolSchema,
 } from "aws-cdk-lib/aws-bedrockagentcore";
@@ -154,7 +153,9 @@ describe("createGatewayBuilder", () => {
     });
 
     it("rejects a duplicate key", () => {
-      const factory = () => ({}) as GatewayTarget;
+      const factory = () => {
+        throw new Error("never built");
+      };
       expect(() => createGatewayBuilder().addTarget("a", factory).addTarget("a", factory)).toThrow(
         'duplicate key "a"',
       );

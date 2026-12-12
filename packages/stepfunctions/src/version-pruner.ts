@@ -1,7 +1,7 @@
-import { ArnFormat, Aws, CustomResource, Duration, Stack } from "aws-cdk-lib";
+import { ArnFormat, Aws, CfnResource, CustomResource, Duration, Stack } from "aws-cdk-lib";
 import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { Code, Function as LambdaFunction, Runtime, RuntimeFamily } from "aws-cdk-lib/aws-lambda";
-import { type LogGroup } from "aws-cdk-lib/aws-logs";
+import { CfnLogGroup, type LogGroup } from "aws-cdk-lib/aws-logs";
 import { type CfnStateMachine, type StateMachine } from "aws-cdk-lib/aws-stepfunctions";
 import { Provider } from "aws-cdk-lib/custom-resources";
 import { Construct, type IConstruct } from "constructs";
@@ -56,27 +56,33 @@ export const VERSION_PRUNER_TAG_KEY = "composurecdk:version-pruner";
 const VERSION_PRUNER_ID = "ComposureCDKStepFunctionsVersionPruner";
 
 /**
- * The stack's version-pruner provider, created by the first versioned state
- * machine and shared by every later one, which is why only the first
- * one's `context` reaches the log group. It may act only on state machines
+ * The service token and log group of the stack's version pruner, created by
+ * the first versioned state machine and shared by every later one, which is
+ * why only the first one's `context` reaches the log group. It may act only on state machines
  * tagged {@link VERSION_PRUNER_TAG_KEY} with this stack's ID: Step Functions
  * authorises version and alias calls against the state machine, whose tags the
- * condition reads. The children are found by id rather than `instanceof`, so a
- * second copy of this package in the same process (ADR-0007) reuses them.
+ * condition reads. The children are found by id and checked by shape rather
+ * than `instanceof`, so a second copy of this package in the same process
+ * (ADR-0007) reuses them.
  *
  * @see https://docs.aws.amazon.com/step-functions/latest/dg/auth-version-alias.html
  */
 function stackVersionPruner(
   scope: IConstruct,
   context?: Record<string, object>,
-): { provider: Provider; logGroup: LogGroup } {
+): { serviceToken: string; logGroup: LogGroup } {
   const stack = Stack.of(scope);
   const existing = stack.node.tryFindChild(VERSION_PRUNER_ID);
   if (existing) {
-    return {
-      provider: existing.node.findChild("Provider") as Provider,
-      logGroup: existing.node.findChild("Logs") as LogGroup,
-    };
+    const provider = existing.node.findChild("Provider");
+    const logGroup = existing.node.findChild("Logs");
+    if (!hasServiceToken(provider) || !isLogGroup(logGroup)) {
+      throw new Error(
+        `"${existing.node.path}" is not a version pruner this package can reuse. Another ` +
+          `version of @composurecdk/stepfunctions, or another construct, may have built it.`,
+      );
+    }
+    return { serviceToken: provider.serviceToken, logGroup };
   }
 
   const container = new Construct(stack, VERSION_PRUNER_ID);
@@ -114,7 +120,18 @@ function stackVersionPruner(
     }),
   );
   const provider = new Provider(container, "Provider", { onEventHandler: onEvent, logGroup });
-  return { provider, logGroup };
+  return { serviceToken: provider.serviceToken, logGroup };
+}
+
+/** A custom-resource provider, recognised by its service token rather than `instanceof`. */
+function hasServiceToken(node: IConstruct): node is IConstruct & { readonly serviceToken: string } {
+  return "serviceToken" in node && typeof node.serviceToken === "string";
+}
+
+/** A `LogGroup` L2, recognised by its L1's resource type rather than `instanceof` (ADR-0011). */
+function isLogGroup(node: IConstruct): node is LogGroup {
+  const l1 = node.node.defaultChild;
+  return CfnResource.isCfnResource(l1) && l1.cfnResourceType === CfnLogGroup.CFN_RESOURCE_TYPE_NAME;
 }
 
 /**
@@ -130,13 +147,13 @@ export function pruneStateMachineVersions(
   retain: number,
   context?: Record<string, object>,
 ): { versionPruner: CustomResource; versionPrunerLogGroup: LogGroup } {
-  const { provider, logGroup } = stackVersionPruner(scope, context);
+  const { serviceToken, logGroup } = stackVersionPruner(scope, context);
   (stateMachine.node.defaultChild as CfnStateMachine).tags.setTag(
     VERSION_PRUNER_TAG_KEY,
     Aws.STACK_ID,
   );
   const versionPruner = new CustomResource(scope, id, {
-    serviceToken: provider.serviceToken,
+    serviceToken,
     resourceType: "Custom::StepFunctionsVersionPruner",
     // VersionArn changes with each published version, so each one re-runs pruning.
     properties: {

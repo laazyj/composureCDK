@@ -198,8 +198,57 @@ compose(
 
 The provider is a component, so the role's dependency on it is in the map. In an app that already has a deployed provider or role, wrap each in `at()` with its current id, so composing them doesn't replace them.
 
-A role that can deploy should trust only the branches that deploy. Code from a pull request runs before review, and the workflow file that gates it is the pull request's own, so give pull requests a separate role that can do no more than the review needs, such as assuming CDK's lookup role for `cdk diff`.
+A role that can deploy should trust only the branches that deploy. Code from a pull request runs before review, and the workflow file that gates it is the pull request's own, so give pull requests a separate role that can do no more than the review needs, such as assuming CDK's lookup role for `cdk diff` ([CDK bootstrap roles](#cdk-bootstrap-roles)).
 
 `githubActions.principal()` pins the `aud` claim with `StringEquals` and scopes `sub` with `StringLike`, and requires at least one subject — a principal with no `sub` condition would trust every repository on GitHub. Further conditions go in `conditions`, as for `openIdConnectPrincipal()`. Build subjects with `Subject.branch(name)`, `.tag(pattern)`, `.pullRequest()`, `.environment(name)`, or `.custom(suffix)`.
 
 Only one GitHub provider is allowed per account; if it already exists, reference it instead of creating a second with `githubActions.importProvider(stack, "GithubOidcProvider")`.
+
+## CDK bootstrap roles
+
+A CI job runs `cdk deploy` or `cdk diff` by assuming the roles `cdk bootstrap` created. `cdkBootstrapGrants.assume()` lets a role assume exactly those it names, so you don't write the `cdk-<qualifier>-<role>-role-<account>-<region>` ARNs by hand:
+
+```ts
+import { cdkBootstrapGrants, createRoleBuilder, githubActions } from "@composurecdk/iam";
+
+// Every region the app deploys to.
+const regions = ["eu-west-2", "us-east-1"];
+
+// Deploys from main.
+createRoleBuilder()
+  .assumedBy(
+    githubActions.principal({
+      owner,
+      repo,
+      provider,
+      subjects: [githubActions.Subject.branch("main")],
+    }),
+  )
+  .grant(cdkBootstrapGrants.assume(["deploy", "file-publishing", "lookup"], { regions }));
+
+// Runs a pull request's template-only `cdk diff`, and can change nothing.
+createRoleBuilder()
+  .assumedBy(
+    githubActions.principal({
+      owner,
+      repo,
+      provider,
+      subjects: [githubActions.Subject.pullRequest()],
+    }),
+  )
+  .grant(cdkBootstrapGrants.assume(["lookup"], { regions }));
+```
+
+The roles are `deploy`, `file-publishing`, `image-publishing` and `lookup`. Name only those the job uses: `image-publishing` only for an app with container image assets. `lookup` is read-only and can't decrypt with KMS, so it is the one to give a role that unreviewed code can assume. A change-set `cdk diff` needs `deploy`, so that role runs a template-only diff instead. `cfn-exec` isn't offered, because CloudFormation assumes it, not CI.
+
+The grant gives one exact ARN for each role, account and region:
+
+| Option      | Default                                                                      |
+| ----------- | ---------------------------------------------------------------------------- |
+| `accounts`  | The account of the grantee's stack.                                          |
+| `regions`   | The region of the grantee's stack.                                           |
+| `qualifier` | The app's `@aws-cdk/core:bootstrapQualifier` context; otherwise `hnb659fds`. |
+
+A qualifier set on one stack's synthesizer isn't read, because the CI role's stack usually isn't the one it deploys; pass `qualifier` instead. Reaching another account or region means listing it. A wildcard throws, because `arn:aws:iam::*:…` reaches every account whose bootstrap trusts this one (`cdk bootstrap --trust`).
+
+The statement goes into the role's default policy (`AWS::IAM::Policy`), as any grant does, so replacing a hand-written `addInlinePolicyStatements` entry moves the policy and keeps the role.

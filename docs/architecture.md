@@ -462,7 +462,7 @@ Matching constructs are detected with version-portable jsii guards (`CfnResource
 // Install once on any scope — an App, a Stack, or the scope passed to build().
 alarmActionsPolicy(app, {
   defaults: { alarmActions: [new SnsAction(standardTopic)] },
-  rules: [{ match: "HighSev", alarmActions: [new SnsAction(pagerTopic)] }],
+  rules: [{ match: "Errors", alarmActions: [new SnsAction(pagerTopic)] }],
 });
 ```
 

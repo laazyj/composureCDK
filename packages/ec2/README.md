@@ -232,6 +232,46 @@ The defaults are exported as `VPC_DEFAULTS` for visibility and testing:
 import { VPC_DEFAULTS } from "@composurecdk/ec2";
 ```
 
+### Subnets
+
+The result's `subnetGroups` holds every subnet the VPC creates, keyed by each group's `SubnetConfiguration.name`. Each group has its `subnetType`, its `reserved` flag and its `subnets` in `vpc.availabilityZones` order.
+
+Without a `subnetConfiguration`, the groups are CDK's defaults: `Public` and `Private`, or `Public` and `Isolated` when `natGateways` is `0`. A reserved group is included, with no subnets.
+
+Each subnet is a `BuiltSubnet`:
+
+| Property           | Value                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `subnet`           | The `PublicSubnet` or `PrivateSubnet`, with its `subnetId`, `routeTable` and CIDR blocks.                                      |
+| `cfnSubnet`        | The `AWS::EC2::Subnet` resource, for template assertions, tags and `overrideLogicalIds`.                                       |
+| `groupName`        | The name of the group the subnet is in.                                                                                        |
+| `subnetType`       | `PUBLIC`, `PRIVATE_WITH_EGRESS` or `PRIVATE_ISOLATED`. The deprecated `PRIVATE_WITH_NAT` reads as `PRIVATE_WITH_EGRESS`.       |
+| `availabilityZone` | The subnet's AZ.                                                                                                               |
+| `logicalId()`      | The subnet's CloudFormation logical id as a plain string, for use outside the template, such as a test runner's subnet lookup. |
+
+To select subnets, read a group by name, or filter the groups:
+
+```ts
+// One group, by name
+ref("network", (r: WithSubnetGroups<VpcBuilderResult, "app">) => r.subnetGroups.app.subnets);
+
+// Every subnet of one type, across groups
+ref("network", (r: VpcBuilderResult) =>
+  Object.values(r.subnetGroups).flatMap((g) =>
+    g?.subnetType === SubnetType.PRIVATE_WITH_EGRESS ? g.subnets : [],
+  ),
+);
+
+// Into a SubnetSelection, such as an instance's vpcSubnets
+ref("network", (r: WithSubnetGroups<VpcBuilderResult, "app">) => ({
+  subnets: r.subnetGroups.app.subnets.map((s) => s.subnet),
+}));
+```
+
+`subnetGroups` is typed `BuiltSubnetGroup | undefined` for any name, because the builder's type does not record your group names. To read a group as present, name it with `WithSubnetGroups`. The names are not checked against your `subnetConfiguration`, so the result of the builder's own `build()` accepts any name, as `WithCustomAlarms` does for alarm keys.
+
+`logicalId()` works out the id each time it is called, so it returns the pinned id when [`overrideLogicalIds`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudformation/README.md#overridelogicalids) pins the subnet. Call it from a component that depends on the VPC, after the pin is applied. Don't use `Stack.getLogicalId()` for this: it ignores an `overrideLogicalId`.
+
 ### Flow logs
 
 By default, the builder auto-creates a CloudWatch-Logs-backed flow log with a managed `LogGroup` from `@composurecdk/logs` (two-year retention, `RemovalPolicy.RETAIN`).

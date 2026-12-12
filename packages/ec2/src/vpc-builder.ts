@@ -13,6 +13,11 @@ import { type Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
 import { VPC_DEFAULTS } from "./vpc-defaults.js";
+import {
+  type BuiltSubnetGroup,
+  collectSubnetGroups,
+  type WithSubnetGroups,
+} from "./vpc-subnets.js";
 
 /**
  * Configures how VPC flow logs are handled. Pass `false` to disable flow
@@ -71,6 +76,16 @@ export interface VpcBuilderResult {
    * @see https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html
    */
   flowLogsLogGroup?: LogGroup;
+
+  /**
+   * Every subnet group in the VPC's subnet configuration, keyed by its
+   * `SubnetConfiguration.name`. Without a `subnetConfiguration`, these are
+   * CDK's default groups: `Public` and `Private`, or `Public` and `Isolated`
+   * when `natGateways` is 0. A reserved group is included, with no subnets.
+   *
+   * Name the groups you read with {@link WithSubnetGroups}.
+   */
+  subnetGroups: Partial<Record<string, BuiltSubnetGroup>>;
 }
 
 /**
@@ -101,10 +116,14 @@ export type IVpcBuilder = ITaggedBuilder<VpcBuilderProps, VpcBuilder>;
 
 const DEFAULT_FLOW_LOG_KEY = "DefaultFlowLog";
 
-class VpcBuilder implements Lifecycle<VpcBuilderResult> {
+class VpcBuilder implements Lifecycle<WithSubnetGroups<VpcBuilderResult, string>> {
   props: Partial<VpcBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): VpcBuilderResult {
+  build(
+    scope: IConstruct,
+    id: string,
+    context?: Record<string, object>,
+  ): WithSubnetGroups<VpcBuilderResult, string> {
     const { flowLogs: flowLogsConfig, ...vpcProps } = this.props;
 
     const { flowLogsLogGroup, flowLogOptions } = resolveFlowLogs(
@@ -138,7 +157,7 @@ class VpcBuilder implements Lifecycle<VpcBuilderResult> {
       conditionCdkRoleTrust(flowLog);
     }
 
-    return { vpc, flowLogsLogGroup };
+    return { vpc, flowLogsLogGroup, subnetGroups: collectSubnetGroups(vpc, mergedProps) };
   }
 }
 

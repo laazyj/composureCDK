@@ -5,6 +5,7 @@ import { Alarm, AlarmRule, AlarmState, CompositeAlarm, Metric } from "aws-cdk-li
 import type { IConstruct } from "constructs";
 import { buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { combine, compose, ref, type Lifecycle } from "@composurecdk/core";
+import { alarmLabelsOf } from "../src/alarm-labels.js";
 import { alarmName } from "../src/alarm-name.js";
 import { createCompositeAlarmBuilder } from "../src/composite-alarm-builder.js";
 import { alarmNamePolicy } from "../src/policies/alarm-name-policy.js";
@@ -46,6 +47,14 @@ describe("CompositeAlarmBuilder", () => {
 
     template.resourceCountIs("AWS::CloudWatch::CompositeAlarm", 1);
     expect(result.alarm.node.id).toBe("Rollback");
+    expect(alarmLabelsOf(result.alarm)).toEqual({});
+  });
+
+  it("labels the composite, without rendering the labels", () => {
+    const { result, template } = buildAndSynth((b) => b.labels({ class: "system" }));
+
+    expect(alarmLabelsOf(result.alarm)).toEqual({ class: "system" });
+    expect(JSON.stringify(template.toJSON())).not.toContain("system");
   });
 
   it("names the alarm after its stack and id by default", () => {

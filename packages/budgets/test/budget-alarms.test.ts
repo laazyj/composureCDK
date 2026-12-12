@@ -7,8 +7,10 @@ import { assertAssignable, buildFixture, newStack, testEnv } from "@composurecdk
 import { compose, ref } from "@composurecdk/core";
 import {
   type AlarmDefinitionBuilder,
-  type WithCustomAlarms,
+  type AlarmLabels,
   alarmName,
+  alarmNamePolicy,
+  type WithCustomAlarms,
 } from "@composurecdk/cloudwatch";
 import { type BudgetBuilderResult, createBudgetBuilder } from "../src/budget-builder.js";
 
@@ -50,6 +52,25 @@ describe("recommended alarms", () => {
 
       expect(result.alarms.estimatedCharges).toBeDefined();
       template.resourceCountIs("AWS::CloudWatch::Alarm", 1);
+    });
+
+    it("carries the EstimatedCharges alarm's labels to the alarm policies", () => {
+      const seen: AlarmLabels[] = [];
+      buildAndSynth((b, stack) => {
+        b.recommendedAlarms({ estimatedCharges: { threshold: 50, labels: { class: "cost" } } });
+        alarmNamePolicy(stack, {
+          rules: [
+            {
+              match: (ctx) => {
+                seen.push(ctx.labels);
+                return false;
+              },
+            },
+          ],
+        });
+      });
+
+      expect(seen).toEqual([{ class: "cost" }]);
     });
 
     it("creates EstimatedCharges with AWS-recommended metric shape", () => {

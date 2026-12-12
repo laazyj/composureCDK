@@ -122,6 +122,7 @@ export function resolveBehaviorFunctionAlarmDefinitions(
     definitions.push({
       key: `${keyPrefix}ExecutionErrors`,
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: functionMetric(fn, "FunctionExecutionErrors"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -140,6 +141,7 @@ export function resolveBehaviorFunctionAlarmDefinitions(
     definitions.push({
       key: `${keyPrefix}ValidationErrors`,
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: functionMetric(fn, "FunctionValidationErrors"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -155,6 +157,7 @@ export function resolveBehaviorFunctionAlarmDefinitions(
     definitions.push({
       key: `${keyPrefix}Throttles`,
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: functionMetric(fn, "FunctionThrottles"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

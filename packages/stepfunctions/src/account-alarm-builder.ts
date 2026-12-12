@@ -176,6 +176,7 @@ function recommendedAlarms(config: AccountAlarmConfig | false | undefined): Alar
       {
         key,
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: spec.metric,
         threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

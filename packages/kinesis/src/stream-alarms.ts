@@ -180,6 +180,7 @@ export function resolveStreamAlarmDefinitions(
       {
         key,
         alarmName: cfg.alarmName,
+        labels: cfg.labels,
         metric: spec.metric(stream),
         threshold: cfg.threshold,
         comparisonOperator: spec.comparisonOperator,

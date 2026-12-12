@@ -22,9 +22,12 @@ export type PercentageAlarmConfig = Omit<AlarmConfig, "threshold"> & {
 
 /**
  * Type for percentage-based defaults. Mirrors {@link AlarmConfigDefaults}:
- * every tunable field is required, but `alarmName` is intentionally not.
+ * every tunable field is required, but `alarmName` and `labels` are
+ * intentionally not.
  */
-export type PercentageAlarmConfigDefaults = Required<Omit<PercentageAlarmConfig, "alarmName">>;
+export type PercentageAlarmConfigDefaults = Required<
+  Omit<PercentageAlarmConfig, "alarmName" | "labels">
+>;
 
 /**
  * Controls which recommended alarms are created for a Lambda function.

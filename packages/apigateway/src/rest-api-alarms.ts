@@ -44,6 +44,7 @@ export function resolveRestApiAlarmDefinitions(
     definitions.push({
       key: "clientError",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: apiMetric(api, "4XXError", Stats.AVERAGE),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -59,6 +60,7 @@ export function resolveRestApiAlarmDefinitions(
     definitions.push({
       key: "serverError",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: apiMetric(api, "5XXError", Stats.AVERAGE),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -74,6 +76,7 @@ export function resolveRestApiAlarmDefinitions(
     definitions.push({
       key: "latency",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: apiMetric(api, "Latency", Stats.percentile(90)),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,

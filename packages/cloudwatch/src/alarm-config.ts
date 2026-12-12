@@ -1,4 +1,5 @@
 import type { TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import type { AlarmLabels } from "./alarm-labels.js";
 import type { AlarmName } from "./alarm-name.js";
 
 /**
@@ -27,10 +28,14 @@ export interface AlarmConfig {
 
   /** How to treat missing data points. @default TreatMissingData.NOT_BREACHING */
   treatMissingData?: TreatMissingData;
+
+  /** Labels the alarm carries for policies to match on. See {@link AlarmLabels}. @default {} */
+  labels?: AlarmLabels;
 }
 
 /**
  * Type for per-package `*_ALARM_DEFAULTS` constants. Defaults set every
- * tunable field but never `alarmName` — names are derived per-instance.
+ * tunable field but never `alarmName` — names are derived per-instance — or
+ * `labels`, whose names and values are the app's own.
  */
-export type AlarmConfigDefaults = Required<Omit<AlarmConfig, "alarmName">>;
+export type AlarmConfigDefaults = Required<Omit<AlarmConfig, "alarmName" | "labels">>;

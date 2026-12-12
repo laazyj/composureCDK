@@ -35,6 +35,7 @@ export function resolveClusterAlarmDefinitions(
     definitions.push({
       key: "cpuUtilization",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: cluster.metric("CPUUtilization", { period: METRIC_PERIOD, statistic: "Average" }),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
@@ -53,6 +54,7 @@ export function resolveClusterAlarmDefinitions(
     definitions.push({
       key: "mainRequestQueuePendingRequests",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: cluster.metric("MainRequestQueuePendingRequests", {
         period: METRIC_PERIOD,
         statistic: "Average",
@@ -74,6 +76,7 @@ export function resolveClusterAlarmDefinitions(
     definitions.push({
       key: "bufferCacheHitRatio",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: cluster.metric("BufferCacheHitRatio", {
         period: METRIC_PERIOD,
         statistic: "Average",
@@ -95,6 +98,7 @@ export function resolveClusterAlarmDefinitions(
     definitions.push({
       key: "clusterReplicaLag",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: cluster.metric("ClusterReplicaLag", { period: METRIC_PERIOD, statistic: "Average" }),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -119,6 +123,7 @@ export function resolveClusterAlarmDefinitions(
     definitions.push({
       key: "serverlessDatabaseCapacity",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: cluster.metric("ServerlessDatabaseCapacity", {
         period: METRIC_PERIOD,
         statistic: "Average",

@@ -17,6 +17,7 @@ Everything this package exports is [public API](https://github.com/laazyj/compos
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | [`alarmActionsPolicy`](#alarmactionspolicy)                                  | Route alarm actions (e.g. SNS) to every alarm in a scope       |
 | [`alarmNamePolicy`](#alarmnamepolicy)                                        | Decorate or rewrite alarm names across a scope                 |
+| [`labelAlarm`, `AlarmLabels`](#alarm-labels)                                 | Label an alarm for the policies' rules to match on             |
 | [`alarmName`, `AlarmName`](#alarm-names)                                     | Validate an explicit alarm name                                |
 | [`createCompositeAlarmBuilder`](#composite-alarms)                           | Build a composite alarm over other components' alarms          |
 | [`AlarmDefinitionBuilder`](#custom-alarms)                                   | Define a custom alarm in an `addAlarm()` callback              |
@@ -52,7 +53,7 @@ alarmActionsPolicy(app, {
 
 The policy is a CDK [Aspect](https://docs.aws.amazon.com/cdk/v2/guide/aspects.html), so it works in any CDK app and runs during synthesis. You can call it before or after the alarms it targets are created, and it does not need to be wrapped in `afterBuild`. The one constraint: any `IAlarmAction` in the config (e.g. `new SnsAction(topic)`) must reference constructs that already exist when you call it.
 
-Express per-alarm routing as rules. A matcher can be a substring (tested against both the alarm's `id` and `path`), a `RegExp` (tested against `path`), or a predicate that receives the full match context. A rule's actions are added to the `defaults`; set `replaceDefaults: true` on a rule to drop the defaults for the alarms it matches.
+Express per-alarm routing as rules. A matcher can be a substring (tested against both the alarm's `id` and `path`), a `RegExp` (tested against `path`), or a predicate that receives the full match context, including the alarm's [labels](#alarm-labels). A rule's actions are added to the `defaults`; set `replaceDefaults: true` on a rule to drop the defaults for the alarms it matches.
 
 ```ts
 alarmActionsPolicy(app, {
@@ -132,6 +133,50 @@ The separator between the `prefix`, the current name and the `suffix` defaults t
 
 If an alarm's name is an unresolved CDK token that does not resolve to a string at synthesis, the policy skips that alarm and leaves its name unchanged. Every alarm that ComposureCDK builders (and aws-cdk-lib's L2 `Alarm`) create has a resolvable string name, so this is rare.
 
+### Alarm labels
+
+A policy often needs to treat a class of alarms differently: alarms on what callers do (4xx answers, WAF blocks) might page less urgently than alarms on the system's own failures. Labels let the alarm's definition say which class it is in, so the class lives with the alarm rather than in a list of construct ids kept somewhere else.
+
+Set labels on a recommended alarm's config, on a custom alarm with `label`, or on a composite alarm with `labels`:
+
+```ts
+createFunctionBuilder()
+  // …
+  .recommendedAlarms({ errors: { labels: { class: "system" } } })
+  .addAlarm("rejected", (a) =>
+    a /* … */
+      .label("class", "caller"),
+  );
+
+createCompositeAlarmBuilder()
+  // …
+  .labels({ class: "system" });
+```
+
+Both policies' predicates read them as `ctx.labels`:
+
+```ts
+// Severity is decided here, for this deployment, not on the alarms.
+alarmActionsPolicy(prodStack, {
+  defaults: { alarmActions: [new SnsAction(sev2Topic)] },
+  rules: [
+    {
+      match: (ctx) => ctx.labels.class === "caller",
+      alarmActions: [new SnsAction(sev3Topic)],
+      replaceDefaults: true,
+    },
+  ],
+});
+```
+
+Keep severity out of the labels: the same alarm can page someone in production and only open a ticket in a dev account, so let each stage's policy ([per-scope routing](#per-scope-routing-different-topics-for-different-stacks)) map classes to severities. That holds for numbered severities too: a `{ severity: "2" }` label would also have to be parsed in every rule that compares it.
+
+For an alarm created any other way, such as a hand-built `new Alarm(…)`, call `labelAlarm(alarm, labels)`. It adds to the labels the alarm already has, replacing any of the same name. An alarm with no labels has `ctx.labels` of `{}`.
+
+Labels are read at synthesis only. They are never rendered into the template, and they are not CloudFormation tags, which a policy cannot reliably read while the Aspects run.
+
+The library sets no labels on its recommended alarms: the names and values are yours. They are plain strings, so a misspelt name or value (`clas`, `"Caller"`) matches nothing, and the alarm falls through to your defaults. Keep them in constants, and have a test check each alarm you expect to carry one.
+
 ### Alarm names
 
 Every alarm a ComposureCDK builder creates gets an explicit, hierarchical name of the form `${stackName}/${path}/${kebab(id)}/${kebab(key)}` (e.g. `payments-prod/checkout-fn/errors`), instead of CloudFormation's default name with a random suffix. The console shows the slashes as a hierarchy, and kebab-cased segments read cleanly in dashboards, on-call pages and email subjects. [`defaultAlarmName`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudwatch/src/default-alarm-name.ts) builds it, including the nested-stack case.
@@ -192,7 +237,7 @@ compose(
 );
 ```
 
-The default name follows the [library convention](#alarm-names) without a key, `${stackName}/${path}/${kebab(id)}` (here `my-stack/rollback`). It is a plain string, not a token, so a pipeline can derive the alarm's ARN from it. To name it yourself, pass `compositeAlarmName(alarmName("…"))`. Both policies apply to composite alarms, and their `singleOnly` / `compositeOnly` rules let you notify on the composite and leave its members quiet, which is how AWS recommends using composites to reduce alarm noise.
+The default name follows the [library convention](#alarm-names) without a key, `${stackName}/${path}/${kebab(id)}` (here `my-stack/rollback`). It is a plain string, not a token, so a pipeline can derive the alarm's ARN from it. To name it yourself, pass `compositeAlarmName(alarmName("…"))`. To give it [labels](#alarm-labels) for the policies to match on, pass `labels({ … })`. Both policies apply to composite alarms, and their `singleOnly` / `compositeOnly` rules let you notify on the composite and leave its members quiet, which is how AWS recommends using composites to reduce alarm noise.
 
 A composite can only watch alarms in its own account and region; CDK fails at synthesis on a member from another environment. CloudFront and Route 53 alarms live in `us-east-1` whatever the resource's region ([ADR-0004](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0004-split-alarm-builder-for-fixed-region-metrics.md)), so build a composite over them into the `us-east-1` alarm stack.
 
@@ -222,7 +267,7 @@ createFunctionBuilder()
 alarm.description((def) => `Alert when invocations >= ${def.threshold} per minute`);
 ```
 
-The other methods are `alarmName`, `constructId` (see [Construct IDs](#construct-ids)), `greaterThan`, `lessThan`, `lessThanOrEqual` and `treatMissingData`.
+The other methods are `alarmName`, `constructId` (see [Construct IDs](#construct-ids)), `label` (see [Alarm labels](#alarm-labels)), `greaterThan`, `lessThan`, `lessThanOrEqual` and `treatMissingData`.
 
 #### Alarm sets
 
@@ -312,7 +357,7 @@ A builder that ships recommended alarms follows the same four steps:
 
 ### AlarmConfig and AlarmConfigDefaults
 
-`AlarmConfig` is the type a user passes to override one recommended alarm. Every field is optional, so a user can change the threshold without restating the rest. `AlarmConfigDefaults` is the type of your package's defaults: every tunable field set, and no `alarmName`, because names are derived for each alarm.
+`AlarmConfig` is the type a user passes to override one recommended alarm. Every field is optional, so a user can change the threshold without restating the rest. `AlarmConfigDefaults` is the type of your package's defaults: every tunable field set, and no `alarmName`, because names are derived for each alarm, or `labels`, because their names and values are the app's.
 
 ```ts
 import type { AlarmConfig, AlarmConfigDefaults } from "@composurecdk/cloudwatch";
@@ -335,7 +380,7 @@ export const WIDGET_ALARM_DEFAULTS = {
 
 ### resolveAlarmConfig
 
-Merges a user's `AlarmConfig` onto your defaults and returns a `ResolvedAlarmConfig`: every field set, plus the user's `alarmName` if they gave one. Check the user's opt-outs first, so no work is done for alarms they turned off.
+Merges a user's `AlarmConfig` onto your defaults and returns a `ResolvedAlarmConfig`: every field set, plus the user's `alarmName` if they gave one, and their `labels` (`{}` if they gave none). Pass both through to the definition. Check the user's opt-outs first, so no work is done for alarms they turned off.
 
 ```ts
 import { resolveAlarmConfig } from "@composurecdk/cloudwatch";
@@ -347,6 +392,7 @@ if (config?.errors !== false) {
   definitions.push({
     key: "errors",
     alarmName: cfg.alarmName,
+    labels: cfg.labels,
     metric: widget.metricErrors(),
     threshold: cfg.threshold,
     comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -386,7 +432,7 @@ if (config?.latency !== false) {
 
 ### AlarmDefinition
 
-The fully-resolved alarm descriptor that `createAlarms` consumes. Every field is required except `alarmName` and `constructId`, which `createAlarms` fills in when they are omitted.
+The fully-resolved alarm descriptor that `createAlarms` consumes. Every field is required except `alarmName` and `constructId`, which `createAlarms` fills in when they are omitted. `labels` is required even when it is `{}`, so a definition assembled by hand cannot silently drop the labels a user configured.
 
 `AlarmDefinitionBuilder` produces one from a deferred metric factory: construct it with the alarm's key, and call `resolve(construct)` at build time.
 
@@ -409,7 +455,7 @@ const alarms = createAlarms(scope, "MyFunction", definitions);
 // alarms.errors, alarms.throttles, etc.
 ```
 
-Each alarm is named with `def.alarmName` if set, and with [defaultAlarmName](#defaultalarmname) otherwise.
+Each alarm is named with `def.alarmName` if set, and with [defaultAlarmName](#defaultalarmname) otherwise. It carries `def.labels` for the policies to match on.
 
 #### Construct IDs
 

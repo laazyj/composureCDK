@@ -88,14 +88,10 @@ export function createSpecAlarms<T extends IConstruct, K extends string>(
       if (userConfig === false) continue;
       const cfg = resolveAlarmConfig(userConfig, defaults[key]);
       recommended.push({
+        ...cfg,
         key,
-        alarmName: cfg.alarmName,
         metric: spec.metric(target, { period: METRIC_PERIOD }),
-        threshold: cfg.threshold,
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-        evaluationPeriods: cfg.evaluationPeriods,
-        datapointsToAlarm: cfg.datapointsToAlarm,
-        treatMissingData: cfg.treatMissingData,
         description: `${spec.describe} ${describeThreshold(cfg.threshold)}`,
       });
     }

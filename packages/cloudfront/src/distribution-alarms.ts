@@ -47,6 +47,7 @@ export function resolveDistributionAlarmDefinitions(
     definitions.push({
       key: "errorRate",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: distributionMetric(distribution, "5xxErrorRate", Stats.AVERAGE),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -65,6 +66,7 @@ export function resolveDistributionAlarmDefinitions(
     definitions.push({
       key: "originLatency",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: distributionMetric(distribution, "OriginLatency", Stats.percentile(90)),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

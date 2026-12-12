@@ -62,6 +62,7 @@ export function resolveRuleAlarmDefinitions(
     definitions.push({
       key: "failedInvocations",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: ruleMetric(rule, "FailedInvocations"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -77,6 +78,7 @@ export function resolveRuleAlarmDefinitions(
     definitions.push({
       key: "throttledRules",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: ruleMetric(rule, "ThrottledRules"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -92,6 +94,7 @@ export function resolveRuleAlarmDefinitions(
     definitions.push({
       key: "invocationsSentToDlq",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: ruleMetric(rule, "InvocationsSentToDlq"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -110,6 +113,7 @@ export function resolveRuleAlarmDefinitions(
     definitions.push({
       key: "invocationsFailedToBeSentToDlq",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: ruleMetric(rule, "InvocationsFailedToBeSentToDlq"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

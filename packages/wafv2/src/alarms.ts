@@ -84,19 +84,8 @@ function definition(
   defaults: AlarmConfigDefaults,
   describe: (threshold: number) => string,
 ): AlarmDefinition {
-  const { alarmName, threshold, evaluationPeriods, datapointsToAlarm, treatMissingData } =
-    resolveAlarmConfig(userConfig, defaults);
-  return {
-    key,
-    alarmName,
-    metric,
-    threshold,
-    comparisonOperator,
-    evaluationPeriods,
-    datapointsToAlarm,
-    treatMissingData,
-    description: describe(threshold),
-  };
+  const cfg = resolveAlarmConfig(userConfig, defaults);
+  return { key, metric, comparisonOperator, ...cfg, description: describe(cfg.threshold) };
 }
 
 function resolveRuleAlarms(metrics: WebAclMetrics, rule: BuiltRule): AlarmDefinition[] {

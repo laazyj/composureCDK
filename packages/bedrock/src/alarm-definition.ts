@@ -26,14 +26,10 @@ export function toDefinition(
   description: string,
 ): AlarmDefinition {
   return {
+    ...cfg,
     key,
-    alarmName: cfg.alarmName,
     metric,
-    threshold: cfg.threshold,
     comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-    evaluationPeriods: cfg.evaluationPeriods,
-    datapointsToAlarm: cfg.datapointsToAlarm,
-    treatMissingData: cfg.treatMissingData,
     description,
   };
 }

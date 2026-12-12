@@ -14,6 +14,7 @@ import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Topic } from "aws-cdk-lib/aws-sns";
 import { Template } from "aws-cdk-lib/assertions";
+import { labelAlarm } from "../src/alarm-labels.js";
 import { alarmActionsPolicy } from "../src/policies/alarm-actions-policy.js";
 import { withoutIsCfnStatics } from "./_simulate-old-cdk.js";
 
@@ -158,6 +159,32 @@ describe("alarmActionsPolicy", () => {
   });
 
   describe("matching & precedence", () => {
+    it("predicate matcher reads the alarm's labels, empty when it has none", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      const low = new Topic(stack, "Low");
+      labelAlarm(makeAlarm(stack, "Rejected"), { class: "caller" });
+      makeAlarm(stack, "Unlabelled");
+      const seen: Record<string, unknown> = {};
+
+      alarmActionsPolicy(app, {
+        rules: [
+          {
+            match: (ctx) => {
+              seen[ctx.id] = ctx.labels;
+              return ctx.labels.class === "caller";
+            },
+            alarmActions: [new SnsAction(low)],
+          },
+        ],
+      });
+
+      const template = Template.fromStack(stack);
+      expect(getAlarmActions(template, "Rejected")).toHaveLength(1);
+      expect(getAlarmActions(template, "Unlabelled")).toHaveLength(0);
+      expect(seen).toEqual({ Rejected: { class: "caller" }, Unlabelled: {} });
+    });
+
     it("rules append actions on top of defaults by default", () => {
       const app = new App();
       const stack = new Stack(app, "TestStack");

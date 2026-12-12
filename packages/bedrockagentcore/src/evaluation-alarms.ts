@@ -86,6 +86,7 @@ export function resolveOnlineEvaluationAlarms(
     return {
       key: evaluator,
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: metrics.metric(evaluator),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,

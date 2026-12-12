@@ -7,6 +7,7 @@ import {
   TreatMissingData,
 } from "aws-cdk-lib/aws-cloudwatch";
 import { Match, Template } from "aws-cdk-lib/assertions";
+import { alarmLabelsOf } from "../src/alarm-labels.js";
 import { alarmName } from "../src/alarm-name.js";
 import { createAlarms } from "../src/create-alarms.js";
 import type { AlarmDefinition } from "../src/alarm-definition.js";
@@ -20,6 +21,7 @@ function makeDefinition(overrides: Partial<AlarmDefinition> & { key: string }): 
     datapointsToAlarm: 1,
     treatMissingData: TreatMissingData.NOT_BREACHING,
     description: "Test alarm",
+    labels: {},
     ...overrides,
   };
 }
@@ -34,6 +36,18 @@ describe("createAlarms", () => {
 
     template.resourceCountIs("AWS::CloudWatch::Alarm", 2);
     expect(Object.keys(result)).toEqual(["errors", "throttles"]);
+  });
+
+  it("labels each alarm from its definition, without rendering the labels", () => {
+    const stack = new Stack(new App(), "TestStack");
+    const result = createAlarms(stack, "MyFunc", [
+      makeDefinition({ key: "rejected", labels: { class: "caller" } }),
+      makeDefinition({ key: "errors" }),
+    ]);
+
+    expect(alarmLabelsOf(result.rejected)).toEqual({ class: "caller" });
+    expect(alarmLabelsOf(result.errors)).toEqual({});
+    expect(JSON.stringify(Template.fromStack(stack).toJSON())).not.toContain("caller");
   });
 
   it("gives alarms in a nested stack a literal default name", () => {

@@ -2,6 +2,7 @@ import { CompositeAlarm, type CompositeAlarmProps } from "aws-cdk-lib/aws-cloudw
 import { type IConstruct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
+import { type AlarmLabels, labelAlarm } from "./alarm-labels.js";
 import type { AlarmName } from "./alarm-name.js";
 import { defaultAlarmName } from "./default-alarm-name.js";
 
@@ -10,7 +11,8 @@ import { defaultAlarmName } from "./default-alarm-name.js";
  *
  * CDK's {@link CompositeAlarmProps}, with the rule and the actions suppressor
  * widened to {@link Resolvable} so they can come from other components, and
- * the name branded as an {@link AlarmName}.
+ * the name branded as an {@link AlarmName}, plus the {@link AlarmLabels} the
+ * alarm policies match on.
  */
 export interface CompositeAlarmBuilderProps extends Omit<
   CompositeAlarmProps,
@@ -34,6 +36,9 @@ export interface CompositeAlarmBuilderProps extends Omit<
    * @default `${stack}/${path}/${kebab(id)}`, from {@link defaultAlarmName}.
    */
   compositeAlarmName?: AlarmName;
+
+  /** Labels the composite carries for policies to match on. See {@link AlarmLabels}. @default {} */
+  labels?: AlarmLabels;
 }
 
 /** The build output of an {@link ICompositeAlarmBuilder}. */
@@ -61,22 +66,22 @@ class CompositeAlarmBuilder implements Lifecycle<CompositeAlarmBuilderResult> {
     id: string,
     context: Record<string, object> = {},
   ): CompositeAlarmBuilderResult {
-    const { alarmRule, actionsSuppressor, compositeAlarmName, ...rest } = this.props;
+    const { alarmRule, actionsSuppressor, compositeAlarmName, labels, ...rest } = this.props;
     if (alarmRule === undefined) {
       throw new Error(
         `CompositeAlarmBuilder "${id}": alarmRule is required. Call .alarmRule(...) with an IAlarmRule or a Ref before building.`,
       );
     }
 
-    return {
-      alarm: new CompositeAlarm(scope, id, {
-        ...rest,
-        compositeAlarmName: compositeAlarmName ?? defaultAlarmName(scope, id),
-        alarmRule: resolve(alarmRule, context),
-        actionsSuppressor:
-          actionsSuppressor === undefined ? undefined : resolve(actionsSuppressor, context),
-      }),
-    };
+    const alarm = new CompositeAlarm(scope, id, {
+      ...rest,
+      compositeAlarmName: compositeAlarmName ?? defaultAlarmName(scope, id),
+      alarmRule: resolve(alarmRule, context),
+      actionsSuppressor:
+        actionsSuppressor === undefined ? undefined : resolve(actionsSuppressor, context),
+    });
+    if (labels !== undefined) labelAlarm(alarm, labels);
+    return { alarm };
   }
 }
 

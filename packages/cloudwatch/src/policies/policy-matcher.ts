@@ -1,6 +1,7 @@
 import { CfnResource } from "aws-cdk-lib";
 import { CfnAlarm, CfnCompositeAlarm, type IAlarm } from "aws-cdk-lib/aws-cloudwatch";
 import type { IConstruct } from "constructs";
+import type { AlarmLabels } from "../alarm-labels.js";
 
 /**
  * Version-portable replacement for `CfnAlarm.isCfnAlarm`, which only exists in
@@ -44,6 +45,11 @@ export interface AlarmMatchContext {
   readonly id: string;
   readonly path: string;
   readonly isComposite: boolean;
+  /**
+   * The alarm's labels: from its definition, its composite builder props or
+   * {@link labelAlarm}. Empty for an alarm that has none.
+   */
+  readonly labels: AlarmLabels;
 }
 
 /** Common scoping flags shared by every alarm-policy rule shape. */

@@ -34,6 +34,7 @@ export function resolveHealthCheckAlarmDefinitions(
     definitions.push({
       key: "healthCheckStatus",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: new Metric({
         namespace: "AWS/Route53",
         metricName: "HealthCheckStatus",

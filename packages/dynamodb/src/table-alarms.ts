@@ -68,6 +68,7 @@ export function resolveTableAlarmDefinitions(
     definitions.push({
       key: "systemErrors",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       // metricSystemErrorsForOperations sums SystemErrors across the given
       // operations into a single MathExpression — the per-operation dimension
       // means there is no single plain Metric for "errors on this table".
@@ -94,6 +95,7 @@ export function resolveTableAlarmDefinitions(
     definitions.push({
       key: "readThrottleEvents",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: tableMetric(table, "ReadThrottleEvents"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -114,6 +116,7 @@ export function resolveTableAlarmDefinitions(
     definitions.push({
       key: "writeThrottleEvents",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: tableMetric(table, "WriteThrottleEvents"),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,

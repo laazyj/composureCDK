@@ -131,6 +131,7 @@ function resolveVolumeAttachmentAlarmDefinitions(
     {
       key: `${attachmentKey}.volumeStalledIo`,
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: volumeAttachmentMetric(
         volume,
         instance,

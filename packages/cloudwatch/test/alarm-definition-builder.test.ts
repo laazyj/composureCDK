@@ -36,6 +36,7 @@ describe("AlarmDefinitionBuilder", () => {
       datapointsToAlarm: 2,
       treatMissingData: TreatMissingData.BREACHING,
       description: "Test alarm description",
+      labels: {},
     });
   });
 
@@ -145,6 +146,27 @@ describe("AlarmDefinitionBuilder", () => {
       .resolve("unused");
 
     expect(definition.alarmName).toBeUndefined();
+  });
+
+  it("collects labels, a repeated name replacing its value", () => {
+    const metric = new Metric({ namespace: "Test", metricName: "Count" });
+    const definition = new AlarmDefinitionBuilder<string>("custom")
+      .metric(() => metric)
+      .label("class", "system")
+      .label("team", "ingest")
+      .label("class", "caller")
+      .resolve("unused");
+
+    expect(definition.labels).toEqual({ class: "caller", team: "ingest" });
+  });
+
+  it("resolves to empty labels by default", () => {
+    const metric = new Metric({ namespace: "Test", metricName: "Count" });
+    const definition = new AlarmDefinitionBuilder<string>("noLabels")
+      .metric(() => metric)
+      .resolve("unused");
+
+    expect(definition.labels).toEqual({});
   });
 
   it("propagates constructId when set", () => {

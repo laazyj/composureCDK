@@ -56,6 +56,7 @@ export function resolveTopicAlarmDefinitions(
     definitions.push({
       key: "numberOfNotificationsFailed",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: topic.metricNumberOfNotificationsFailed({ period: METRIC_PERIOD }),
       threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -74,6 +75,7 @@ export function resolveTopicAlarmDefinitions(
     definitions.push({
       key: "numberOfNotificationsFilteredOutInvalidAttributes",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: topic.metricNumberOfNotificationsFilteredOutInvalidAttributes({
         period: METRIC_PERIOD,
       }),
@@ -94,6 +96,7 @@ export function resolveTopicAlarmDefinitions(
     definitions.push({
       key: "numberOfNotificationsRedrivenToDlq",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: topic.metric("NumberOfNotificationsRedrivenToDlq", {
         period: METRIC_PERIOD,
         statistic: "Sum",
@@ -115,6 +118,7 @@ export function resolveTopicAlarmDefinitions(
     definitions.push({
       key: "numberOfNotificationsFailedToRedriveToDlq",
       alarmName: cfg.alarmName,
+      labels: cfg.labels,
       metric: topic.metric("NumberOfNotificationsFailedToRedriveToDlq", {
         period: METRIC_PERIOD,
         statistic: "Sum",

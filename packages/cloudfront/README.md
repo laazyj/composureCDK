@@ -227,6 +227,8 @@ logDelivery?.delivery.addPropertyOverride("S3SuffixPath", "{DistributionId}/{yyy
 // logDelivery.delivery.recordFields = ["date", "time", "c-ip"];
 ```
 
+Hive-compatible paths rewrite the suffix path's variables as `key=value` pairs, such as `DistributionId=…/year=…/month=…/day=…`, so without an `S3SuffixPath` they change nothing. And removing `S3EnableHiveCompatiblePath` doesn't turn them off: CloudFormation leaves the delivery at its last value, and the stack drifts. Set it to `false` instead.
+
 | Option                          | Default        | Notes                                                                                                                                                                     |
 | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.destination()`                | `{ s3: {} }`   | `{ s3 }`, `{ logGroup }` or `{ deliveryDestinationArn }`.                                                                                                                 |

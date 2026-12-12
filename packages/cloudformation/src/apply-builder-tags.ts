@@ -1,5 +1,6 @@
 import { type TagProps, Tags } from "aws-cdk-lib";
 import { Construct, type IConstruct } from "constructs";
+import { isPlainObject } from "./is-plain-object.js";
 
 function isConstruct(value: unknown): value is IConstruct {
   return value !== null && typeof value === "object" && Construct.isConstruct(value);
@@ -114,13 +115,4 @@ export function applyTagsToConstruct(
     t.add(key, value, plain);
     t.add(key, value, stackOnly);
   }
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  // Accept both `{...}` literals and `Object.create(null)` dictionaries — the
-  // latter is a common idiom for prototype-pollution-safe key/value maps and
-  // would otherwise be silently skipped here.
-  const proto = Object.getPrototypeOf(value) as object | null;
-  return proto === null || proto === Object.prototype;
 }

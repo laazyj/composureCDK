@@ -10,7 +10,8 @@ import {
   Stack,
 } from "aws-cdk-lib";
 import { Alarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
-import { CfnFunction } from "aws-cdk-lib/aws-cloudfront";
+import { CfnDistribution, CfnFunction } from "aws-cdk-lib/aws-cloudfront";
+import { CfnHostedZone } from "aws-cdk-lib/aws-route53";
 import type { IConstruct } from "constructs";
 import { Template } from "aws-cdk-lib/assertions";
 import {
@@ -33,8 +34,7 @@ function alarm(scope: Stack, id: string, description: string): Alarm {
 
 /**
  * A CloudFront Function carrying `text` in one of its two free-text positions:
- * a comment in the inline source, which the registry reaches, or the nested
- * `FunctionConfig.Comment`, which it does not.
+ * a comment in the inline source, or the nested `FunctionConfig.Comment`.
  */
 function cloudFrontFunction(scope: Stack, id: string, where: "code" | "comment", text: string) {
   return new CfnFunction(scope, id, {
@@ -42,6 +42,26 @@ function cloudFrontFunction(scope: Stack, id: string, where: "code" | "comment",
     functionCode: `function handler(event) { /* ${where === "code" ? text : id} */ return event.request; }`,
     functionConfig: { comment: where === "comment" ? text : id, runtime: "cloudfront-js-1.0" },
   });
+}
+
+/** A minimal distribution config carrying `comment`. */
+function distributionConfig(comment: string): CfnDistribution.DistributionConfigProperty {
+  return {
+    enabled: true,
+    comment,
+    origins: [
+      {
+        id: "Origin",
+        domainName: "example.com",
+        customOriginConfig: { originProtocolPolicy: "https-only" },
+      },
+    ],
+    defaultCacheBehavior: {
+      targetOriginId: "Origin",
+      viewerProtocolPolicy: "redirect-to-https",
+      forwardedValues: { queryString: false },
+    },
+  };
 }
 
 /**
@@ -127,6 +147,16 @@ describe("templateTextPolicy — sanitize mode", () => {
     const { app, stack } = dirtyTree({ onViolation: "sanitize", replace: () => "~" });
     app.synth();
     expect(stack.templateOptions.description).toBe("low ~ baseline");
+  });
+  it("rewrites a nested field without mutating the object the caller passed", () => {
+    const { app, stack } = tree();
+    const config = distributionConfig(DIRTY);
+    new CfnDistribution(stack, "Cdn", { distributionConfig: config });
+    templateTextPolicy(app, { onViolation: "sanitize" });
+    Template.fromStack(stack).hasResourceProperties("AWS::CloudFront::Distribution", {
+      DistributionConfig: { Comment: CLEAN, Enabled: true },
+    });
+    expect(config.comment).toBe(DIRTY);
   });
 });
 
@@ -272,15 +302,61 @@ describe("templateTextPolicy — coverage", () => {
     expect(() => app.synth()).toThrow("AWS::CloudFront::KeyValueStore comment contains");
   });
 
-  it("cannot reach a nested Comment, even on a registered type, even if asked to", () => {
+  it("checks a CloudFront Function's nested comment", () => {
     const { app, stack } = tree();
     cloudFrontFunction(stack, "Redirects", "comment", DIRTY);
-    templateTextPolicy(app, {
-      fields: { "AWS::CloudFront::Function": ["functionConfig.comment"] },
+    templateTextPolicy(app);
+    expect(() => app.synth()).toThrow(
+      "TestStack/Redirects: AWS::CloudFront::Function functionConfig.comment contains",
+    );
+  });
+
+  it("checks a CloudFront Distribution's nested comment", () => {
+    const { app, stack } = tree();
+    new CfnDistribution(stack, "Cdn", { distributionConfig: distributionConfig(DIRTY) });
+    templateTextPolicy(app);
+    expect(() => app.synth()).toThrow(
+      "AWS::CloudFront::Distribution distributionConfig.comment contains",
+    );
+  });
+
+  it("checks a Route 53 hosted zone's nested comment", () => {
+    const { app, stack } = tree();
+    new CfnHostedZone(stack, "Zone", {
+      name: "example.com",
+      hostedZoneConfig: { comment: DIRTY },
     });
-    // `functionConfig` is object-valued, so its `Comment` sits behind a nested
-    // path no property name reaches — registering the dotted path no-ops
-    // rather than erroring. CloudFront is covered at `functionCode` only.
+    templateTextPolicy(app);
+    expect(() => app.synth()).toThrow("AWS::Route53::HostedZone hostedZoneConfig.comment contains");
+  });
+
+  it("checks a consumer-supplied nested path", () => {
+    const { app, stack } = tree();
+    const widget = new CfnResource(stack, "Widget", { type: "AWS::Custom::Widget" });
+    (widget as unknown as Record<string, unknown>).widgetConfig = { inner: { notes: DIRTY } };
+    templateTextPolicy(app, { fields: { "AWS::Custom::Widget": ["widgetConfig.inner.notes"] } });
+    expect(() => app.synth()).toThrow("AWS::Custom::Widget widgetConfig.inner.notes contains");
+  });
+
+  it("skips a nested field whose container is a token", () => {
+    const { app, stack } = tree();
+    new CfnFunction(stack, "Redirects", {
+      name: "Redirects",
+      functionCode: "function handler(event) { return event.request; }",
+      // A token container cannot be stepped into or copied, so the field
+      // behind it is outside coverage, like an intrinsic-valued leaf.
+      functionConfig: Lazy.any({
+        produce: () => ({ comment: DIRTY, runtime: "cloudfront-js-1.0" }),
+      }),
+    });
+    templateTextPolicy(app);
+    expect(() => app.synth()).not.toThrow();
+  });
+
+  it("skips an absent nested container", () => {
+    const { app, stack } = tree();
+    new CfnHostedZone(stack, "Zone", { name: "example.com" });
+    templateTextPolicy(app);
     expect(() => app.synth()).not.toThrow();
   });
 

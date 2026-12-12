@@ -38,12 +38,7 @@ const buildAndSynth = buildFixture(
 function v2(props: CloudFrontLogDeliveryBuilderProps = {}): { v2: StandardLoggingConfig } {
   return {
     v2: {
-      configure: (d) =>
-        d
-          .destination(props.destination)
-          .outputFormat(props.outputFormat)
-          // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated option until it is removed
-          .s3EnableHiveCompatiblePath(props.s3EnableHiveCompatiblePath),
+      configure: (d) => d.destination(props.destination).outputFormat(props.outputFormat),
     },
   };
 }
@@ -258,7 +253,6 @@ describe("accessLogs({ v2 })", () => {
     // followed the path.
     it.each([
       ["a prefix", { destination: { s3: { prefix: "/cdn/" } } }],
-      ["Hive-compatible paths", { s3EnableHiveCompatiblePath: true }],
       ["an output format", { outputFormat: "json" }],
     ] as const)("keeps the bucket policy unchanged when %s is set", (_, props) => {
       expect(bucketPolicyStatement(withV2(props).template)).toEqual(
@@ -381,15 +375,10 @@ describe("accessLogs({ v2 })", () => {
   });
 
   describe("delivery options", () => {
-    it("renders the delivery options as properties", () => {
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated option until it is removed
-      const { template } = withV2({ outputFormat: "parquet", s3EnableHiveCompatiblePath: true });
-
+    it("renders the output format on the delivery destination", () => {
+      const { template } = withV2({ outputFormat: "parquet" });
       template.hasResourceProperties("AWS::Logs::DeliveryDestination", {
         OutputFormat: "parquet",
-      });
-      template.hasResourceProperties("AWS::Logs::Delivery", {
-        S3EnableHiveCompatiblePath: true,
       });
     });
 
@@ -428,20 +417,6 @@ describe("accessLogs({ v2 })", () => {
       const [delivery] = Object.values(resources(template, "AWS::Logs::Delivery"));
       expect(delivery.DependsOn).toContain(policyId);
       expect(result.accessLogsBucket).toBeUndefined();
-    });
-
-    it("rejects the S3-only Hive option", () => {
-      expect(() =>
-        buildAndSynth((b, stack) =>
-          b.accessLogs(
-            v2({
-              destination: { logGroup: new LogGroup(stack, "AccessLogs") },
-              // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated option until it is removed
-              s3EnableHiveCompatiblePath: true,
-            }),
-          ),
-        ),
-      ).toThrow(/applies only to an S3 destination/);
     });
 
     it("warns when the log group is outside us-east-1", () => {

@@ -67,6 +67,28 @@ alarmActionsPolicy(app, {
 
 All three action states are supported: `alarmActions`, `okActions`, and `insufficientDataActions`.
 
+#### Actions chosen per alarm
+
+When the action depends on the alarm, give a function instead of an array. The function receives the same match context as a predicate, and its result is added for that alarm. One function replaces a rule for every combination of stage, class or team that you route on. Here it is one policy on the `App`, choosing a severity from the alarm's stack and its [class label](#alarm-labels):
+
+```ts
+const ticket = { sev2: new SnsAction(sev2Topic), sev3: new SnsAction(sev3Topic) };
+
+alarmActionsPolicy(app, {
+  defaults: {
+    alarmActions: (ctx) => {
+      const prod = Stack.of(ctx.cfn).account === PROD_ACCOUNT;
+      const caller = ctx.labels.class === "caller";
+      return [prod && !caller ? ticket.sev2 : ticket.sev3];
+    },
+  },
+});
+```
+
+Any action field, in `defaults` or in a rule, takes a function. The policy calls it once for each alarm it applies to, during synthesis. A return value of `undefined` or `[]` adds nothing, so a rule with `replaceDefaults: true` can leave an alarm with no actions. Return the same `IAlarmAction` instance for the same target, as above. A new `new SnsAction(topic)` on every call gets past the de-duplication, and the topic is then notified twice.
+
+`Stack.of(ctx.cfn).account` and `.region` are unresolved tokens in a stack with no `env`. Give the stacks you route on an explicit `env`. Where the call site already has each stack, [per-scope routing](#per-scope-routing-different-topics-for-different-stacks) is simpler.
+
 #### Per-scope routing: different topics for different stacks
 
 Rules route by _alarm identity_ (id, path, predicate). To route by _scope_ instead, for example one SNS topic for everything in `us-east-1` and another for the primary region, call `alarmActionsPolicy` once per target scope. If the composed system builds the topics itself, make each call in the app layer, passing the topic from `build()`'s result. The policy is an Aspect, so it still reaches every alarm at synth.
@@ -169,7 +191,7 @@ alarmActionsPolicy(prodStack, {
 });
 ```
 
-Keep severity out of the labels: the same alarm can page someone in production and only open a ticket in a dev account, so let each stage's policy ([per-scope routing](#per-scope-routing-different-topics-for-different-stacks)) map classes to severities. That holds for numbered severities too: a `{ severity: "2" }` label would also have to be parsed in every rule that compares it.
+Keep severity out of the labels: the same alarm can page someone in production and only open a ticket in a dev account, so let each stage's policy ([per-scope routing](#per-scope-routing-different-topics-for-different-stacks)), or one policy that [chooses actions per alarm](#actions-chosen-per-alarm), map classes to severities. That holds for numbered severities too: a `{ severity: "2" }` label would also have to be parsed in every rule that compares it.
 
 For an alarm created any other way, such as a hand-built `new Alarm(…)`, call `labelAlarm(alarm, labels)`. It adds to the labels the alarm already has, replacing any of the same name. An alarm with no labels has `ctx.labels` of `{}`.
 

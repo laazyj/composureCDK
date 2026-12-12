@@ -15,7 +15,10 @@ import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Topic } from "aws-cdk-lib/aws-sns";
 import { Template } from "aws-cdk-lib/assertions";
 import { labelAlarm } from "../src/alarm-labels.js";
-import { alarmActionsPolicy } from "../src/policies/alarm-actions-policy.js";
+import {
+  type AlarmMatchContext,
+  alarmActionsPolicy,
+} from "../src/policies/alarm-actions-policy.js";
 import { withoutIsCfnStatics } from "./_simulate-old-cdk.js";
 
 function makeMetric(): Metric {
@@ -47,6 +50,11 @@ function getActions(
 
 function getAlarmActions(template: Template, alarmLogicalIdPrefix: string): unknown[] {
   return getActions(template, "AWS::CloudWatch::Alarm", alarmLogicalIdPrefix);
+}
+
+/** Matches a `Ref` to the resource whose logical id starts with `logicalIdPrefix`. */
+function ref(logicalIdPrefix: string): { Ref: string } {
+  return { Ref: expect.stringMatching(new RegExp(`^${logicalIdPrefix}`)) as string };
 }
 
 describe("alarmActionsPolicy", () => {
@@ -322,6 +330,134 @@ describe("alarmActionsPolicy", () => {
         Properties: { AlarmActions?: unknown[] };
       };
       expect(composite.Properties.AlarmActions).toHaveLength(1);
+    });
+  });
+
+  describe("actions chosen per alarm", () => {
+    it("calls a rule's function with the matched alarm's context, once per matched alarm", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      const caller = new SnsAction(new Topic(stack, "Caller"));
+      const system = new SnsAction(new Topic(stack, "System"));
+      labelAlarm(makeAlarm(stack, "Rejected"), { class: "caller" });
+      labelAlarm(makeAlarm(stack, "Errors"), { class: "system" });
+      makeAlarm(stack, "Unmatched");
+      const calls: string[] = [];
+
+      alarmActionsPolicy(app, {
+        rules: [
+          {
+            match: (ctx) => "class" in ctx.labels,
+            alarmActions: (ctx) => {
+              calls.push(ctx.path);
+              return [ctx.labels.class === "caller" ? caller : system];
+            },
+          },
+        ],
+      });
+
+      const template = Template.fromStack(stack);
+      expect(getAlarmActions(template, "Rejected")).toEqual([ref("Caller")]);
+      expect(getAlarmActions(template, "Errors")).toEqual([ref("System")]);
+      expect(getAlarmActions(template, "Unmatched")).toHaveLength(0);
+      expect(calls.sort()).toEqual(["TestStack/Errors", "TestStack/Rejected"]);
+    });
+
+    it("routes by the alarm's stack from one policy on the App", () => {
+      const app = new App();
+      const prod = new Stack(app, "Prod", {
+        env: { account: "111111111111", region: "eu-west-1" },
+      });
+      const dev = new Stack(app, "Dev", { env: { account: "222222222222", region: "eu-west-1" } });
+      const byAccount = new Map([
+        ["111111111111", new SnsAction(new Topic(prod, "Pager"))],
+        ["222222222222", new SnsAction(new Topic(dev, "Tickets"))],
+      ]);
+      makeAlarm(prod, "Errors");
+      makeAlarm(dev, "Errors");
+
+      alarmActionsPolicy(app, {
+        defaults: {
+          alarmActions: (ctx) => {
+            const action = byAccount.get(Stack.of(ctx.cfn).account);
+            return action && [action];
+          },
+        },
+      });
+
+      expect(getAlarmActions(Template.fromStack(prod), "Errors")).toEqual([ref("Pager")]);
+      expect(getAlarmActions(Template.fromStack(dev), "Errors")).toEqual([ref("Tickets")]);
+    });
+
+    it("adds nothing when a function returns undefined or [], even for a replaceDefaults rule", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      const standard = new SnsAction(new Topic(stack, "Standard"));
+      makeAlarm(stack, "Silenced");
+      makeAlarm(stack, "Untargeted");
+      makeAlarm(stack, "Other");
+
+      alarmActionsPolicy(app, {
+        defaults: { alarmActions: [standard] },
+        rules: [
+          { match: "Silenced", replaceDefaults: true, alarmActions: () => [] },
+          { match: "Untargeted", alarmActions: () => undefined },
+        ],
+      });
+
+      const template = Template.fromStack(stack);
+      expect(getAlarmActions(template, "Silenced")).toHaveLength(0);
+      expect(getAlarmActions(template, "Untargeted")).toHaveLength(1);
+      expect(getAlarmActions(template, "Other")).toHaveLength(1);
+    });
+
+    it("drops an action a function returns when an array has already added the same instance", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      const shared = new SnsAction(new Topic(stack, "Shared"));
+      const other = new SnsAction(new Topic(stack, "Other"));
+      makeAlarm(stack, "Errors");
+
+      alarmActionsPolicy(app, {
+        defaults: { alarmActions: [shared] },
+        rules: [
+          { match: "Errors", alarmActions: () => [shared, other] },
+          { match: "Errors", alarmActions: [other] },
+        ],
+      });
+
+      expect(getAlarmActions(Template.fromStack(stack), "Errors")).toHaveLength(2);
+    });
+
+    it("chooses actions for every state, and for a composite alarm", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      const topic = new SnsAction(new Topic(stack, "Topic"));
+      const a = makeAlarm(stack, "A");
+      const b = makeAlarm(stack, "B");
+      new CompositeAlarm(stack, "Composite", {
+        alarmRule: AlarmRule.allOf(
+          AlarmRule.fromAlarm(a, AlarmState.ALARM),
+          AlarmRule.fromAlarm(b, AlarmState.ALARM),
+        ),
+      });
+      const onlyComposite = (ctx: AlarmMatchContext) => (ctx.isComposite ? [topic] : []);
+
+      alarmActionsPolicy(app, {
+        defaults: {
+          alarmActions: onlyComposite,
+          okActions: onlyComposite,
+          insufficientDataActions: onlyComposite,
+        },
+      });
+
+      const template = Template.fromStack(stack);
+      for (const key of ["AlarmActions", "OKActions", "InsufficientDataActions"] as const) {
+        expect(getActions(template, "AWS::CloudWatch::CompositeAlarm", "Composite", key)).toEqual([
+          ref("Topic"),
+        ]);
+      }
+      expect(getAlarmActions(template, "A")).toHaveLength(0);
     });
   });
 

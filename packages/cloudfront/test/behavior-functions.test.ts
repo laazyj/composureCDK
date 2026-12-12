@@ -13,10 +13,14 @@ import {
   ResponseHeadersPolicy,
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
-import { buildFixture, tagsPerResource } from "@composurecdk/cdk-testing";
-import { ref } from "@composurecdk/core";
+import { buildFixture, newStack, tagsPerResource } from "@composurecdk/cdk-testing";
+import { compose, ref } from "@composurecdk/core";
 import { type BucketBuilderResult } from "@composurecdk/s3";
 import { createDistributionBuilder } from "../src/distribution-builder.js";
+import {
+  createKeyValueStoreBuilder,
+  type KeyValueStoreBuilderResult,
+} from "../src/key-value-store-builder.js";
 
 const buildAndSynth = buildFixture(createDistributionBuilder, "TestDistribution");
 
@@ -191,6 +195,39 @@ describe("default behavior inline functions", () => {
         KeyValueStoreAssociations: Match.arrayWith([
           Match.objectLike({ KeyValueStoreARN: Match.anyValue() }),
         ]),
+      }),
+    });
+  });
+
+  it("resolves a Ref to a composed KeyValueStore", () => {
+    const stack = newStack();
+
+    compose(
+      {
+        redirects: createKeyValueStoreBuilder(),
+        cdn: createDistributionBuilder()
+          .origin(new HttpOrigin("example.com"))
+          .accessLogs(false)
+          .recommendedAlarms(false)
+          .behavior("/old/*", {
+            origin: new HttpOrigin("example.com"),
+            functions: [
+              {
+                eventType: FunctionEventType.VIEWER_REQUEST,
+                code: FunctionCode.fromInline(INLINE_CODE),
+                keyValueStore: ref("redirects", (r: KeyValueStoreBuilderResult) => r.keyValueStore),
+              },
+            ],
+          }),
+      },
+      { redirects: [], cdn: ["redirects"] },
+    ).build(stack, "Site");
+
+    const template = Template.fromStack(stack);
+    const [storeId] = Object.keys(template.findResources("AWS::CloudFront::KeyValueStore"));
+    template.hasResourceProperties("AWS::CloudFront::Function", {
+      FunctionConfig: Match.objectLike({
+        KeyValueStoreAssociations: [{ KeyValueStoreARN: { "Fn::GetAtt": [storeId, "Arn"] } }],
       }),
     });
   });

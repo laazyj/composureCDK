@@ -195,17 +195,19 @@ An Aspect also reaches further than a builder can. A per-builder validator only 
 
 The stack's own `Description`, every `CfnOutput` / `CfnParameter` description, and these resource properties:
 
-| Resource type                                                                             | Property           |
-| ----------------------------------------------------------------------------------------- | ------------------ |
-| `AWS::CloudFront::Function`                                                               | `functionCode`     |
-| `AWS::CloudFront::KeyValueStore`                                                          | `comment`          |
-| `AWS::CloudWatch::Alarm`, `AWS::CloudWatch::CompositeAlarm`                               | `alarmDescription` |
-| `AWS::Lambda::Function`, `AWS::Events::Rule`, `AWS::IAM::Role`, `AWS::IAM::ManagedPolicy` | `description`      |
-| `AWS::ApiGateway::RestApi`, `Stage`, `Deployment`, `UsagePlan`, `ApiKey`                  | `description`      |
-| `AWS::Neptune::DBClusterParameterGroup`, `AWS::Neptune::DBParameterGroup`                 | `description`      |
-| `AWS::EC2::SecurityGroup`                                                                 | `groupDescription` |
-| `AWS::SNS::Topic`                                                                         | `displayName`      |
-| `AWS::WAFv2::WebACL`                                                                      | `description`      |
+| Resource type                                                                             | Property                                 |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `AWS::CloudFront::Distribution`                                                           | `distributionConfig.comment`             |
+| `AWS::CloudFront::Function`                                                               | `functionCode`, `functionConfig.comment` |
+| `AWS::CloudFront::KeyValueStore`                                                          | `comment`                                |
+| `AWS::CloudWatch::Alarm`, `AWS::CloudWatch::CompositeAlarm`                               | `alarmDescription`                       |
+| `AWS::Lambda::Function`, `AWS::Events::Rule`, `AWS::IAM::Role`, `AWS::IAM::ManagedPolicy` | `description`                            |
+| `AWS::ApiGateway::RestApi`, `Stage`, `Deployment`, `UsagePlan`, `ApiKey`                  | `description`                            |
+| `AWS::Neptune::DBClusterParameterGroup`, `AWS::Neptune::DBParameterGroup`                 | `description`                            |
+| `AWS::EC2::SecurityGroup`                                                                 | `groupDescription`                       |
+| `AWS::SNS::Topic`                                                                         | `displayName`                            |
+| `AWS::Route53::HostedZone`                                                                | `hostedZoneConfig.comment`               |
+| `AWS::WAFv2::WebACL`                                                                      | `description`                            |
 
 `functionCode` is the odd one out: a whole JavaScript body rather than a line of prose. It is in the list because it is usually the largest block of free text in a template, and often the only one built from external data — a redirect map read at synth carries whatever was pasted into it. The cost is a wider blast radius than another `description`: a legitimately non-ASCII string literal in a function — a `€` in a redirect target, a non-Latin `Location` header — becomes a synth failure rather than a silent bad deploy. Run `"warn"` first if that might be you.
 
@@ -215,13 +217,14 @@ That is a seed list, not the whole of CloudFormation — several hundred resourc
 templateTextPolicy(app, { fields: { "AWS::Custom::Widget": ["notes"] } });
 ```
 
-Keys are CloudFormation resource types; values are **CDK L1 property names** (camelCase — `alarmDescription`, not `AlarmDescription`). `fields` is merged over the built-in registry, never replacing it, so a built-in entry cannot be narrowed away from config.
+Keys are CloudFormation resource types; values are **CDK L1 property names** (camelCase — `alarmDescription`, not `AlarmDescription`). A dot-separated path reaches a field inside an object-valued property: `"distributionConfig.comment"`. In `sanitize` mode the policy copies each object on that path rather than editing it, so an object you passed to several resources is not changed under the others. `fields` is merged over the built-in registry, never replacing it, so a built-in entry cannot be narrowed away from config.
 
 ### What it does not cover
 
 - Values that resolve to a CloudFormation intrinsic (`Ref`, `Fn::ImportValue`) — the text is not knowable at synth. A `Lazy` that resolves to a plain string **is** checked.
 - Values written through `addPropertyOverride`, or set on a bare `CfnResource`'s `properties`. Both bypass the typed L1 accessor the policy reads.
-- Nested properties such as `DistributionConfig.Comment` and `FunctionConfig.Comment`. The two CloudFront rows above are the whole of what is reachable in that service — every other free-text field it declares sits behind a `*Config` object — so CloudFront is covered where the registry can see, not wherever a comment can be typed.
+- A nested field whose container is a token — a `Lazy` or intrinsic standing in for the whole `*Config` object — or sits inside an array. The policy steps only through plain objects.
+- CloudFront's other `*Config` comments (cache, origin request and response headers policies, origin access identities). The table lists the CloudFront resources this library's builders create; add the others with a nested path.
 - Resource types and properties not in the table above, until you add them. A property name that does not match an L1 accessor is skipped silently — the same outcome as not listing it.
 
 To check a single value directly rather than a whole tree, use `constraints.validate.templateText` / `constraints.sanitize.templateText` ([catalogue](https://github.com/laazyj/composureCDK/blob/main/docs/constraints.md)).

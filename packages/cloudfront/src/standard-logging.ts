@@ -82,6 +82,12 @@ export type StandardLoggingDestination =
  * vended-log delivery. Unlike the legacy option, an S3 destination is granted
  * through its bucket policy, so the bucket keeps ACLs disabled.
  *
+ * The delivery's other settings — `RecordFields`, `FieldDelimiter`,
+ * `S3SuffixPath`, `S3EnableHiveCompatiblePath` — don't affect what the
+ * builder creates, so they are not options here: set them on the
+ * `CfnDelivery` in the build result, typed by the aws-cdk-lib you have
+ * installed.
+ *
  * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html
  */
 export interface CloudFrontLogDeliveryBuilderProps {
@@ -97,22 +103,6 @@ export interface CloudFrontLogDeliveryBuilderProps {
   // `string & {}` keeps editor completion for the known formats while
   // accepting any string.
   outputFormat?: StandardLoggingOutputFormat | (string & {});
-
-  /**
-   * S3 only, and rejected for a log group: use Hive-compatible paths.
-   *
-   * The delivery's other settings — `RecordFields`, `FieldDelimiter`,
-   * `S3SuffixPath` — don't affect what the builder creates, so they are not
-   * options here: set them on the `CfnDelivery` in the build result,
-   * typed by the aws-cdk-lib you have installed.
-   *
-   * @deprecated Set it on the `CfnDelivery` in the build result, like the
-   *   delivery's other settings:
-   *   `delivery.addPropertyOverride("S3EnableHiveCompatiblePath", true)`.
-   *   It no longer changes anything the builder creates: the bucket policy
-   *   grants the whole bucket, whatever the log path.
-   */
-  s3EnableHiveCompatiblePath?: boolean;
 }
 
 /**
@@ -221,8 +211,7 @@ class CloudFrontLogDeliveryBuilder implements Lifecycle<CloudFrontLogDeliveryBui
       );
     }
     const distribution = resolve(this.#distribution, context);
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- honoured until the deprecated option is removed
-    const { destination = { s3: {} }, outputFormat, s3EnableHiveCompatiblePath } = this.props;
+    const { destination = { s3: {} }, outputFormat } = this.props;
     validate(this.props, destination);
     errorIfStackNotUsEast1(scope);
 
@@ -283,7 +272,6 @@ class CloudFrontLogDeliveryBuilder implements Lifecycle<CloudFrontLogDeliveryBui
       deliveryDestinationArn: destinationArn,
     });
     delivery.node.addDependency(source, ...dependencies);
-    overrideIfSet(delivery, "S3EnableHiveCompatiblePath", s3EnableHiveCompatiblePath);
 
     return { source, destination: deliveryDestination, delivery, bucket };
   }
@@ -441,12 +429,6 @@ function validate(
     throw new Error(
       "standard logging (v2): 'outputFormat' cannot be combined with 'deliveryDestinationArn' — " +
         "the output format belongs to the delivery destination, which you manage.",
-    );
-  }
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- honoured until the deprecated option is removed
-  if ("logGroup" in destination && config.s3EnableHiveCompatiblePath !== undefined) {
-    throw new Error(
-      "standard logging (v2): 's3EnableHiveCompatiblePath' applies only to an S3 destination.",
     );
   }
   if ("s3" in destination && destination.s3.bucket && destination.s3.configure) {

@@ -229,12 +229,11 @@ logDelivery?.delivery.addPropertyOverride("S3SuffixPath", "{DistributionId}/{yyy
 
 Hive-compatible paths rewrite the suffix path's variables as `key=value` pairs, such as `DistributionId=…/year=…/month=…/day=…`, so without an `S3SuffixPath` they change nothing. And removing `S3EnableHiveCompatiblePath` doesn't turn them off: CloudFormation leaves the delivery at its last value, and the stack drifts. Set it to `false` instead.
 
-| Option                          | Default        | Notes                                                                                                                                                                     |
-| ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.destination()`                | `{ s3: {} }`   | `{ s3 }`, `{ logGroup }` or `{ deliveryDestinationArn }`.                                                                                                                 |
-| `.outputFormat()`               | `"w3c"` for S3 | `json`, `plain`, `w3c`, `raw` or `parquet` (S3 only; CloudWatch charges for the conversion), or any format AWS adds later. Changing it replaces the delivery destination. |
-| `.s3EnableHiveCompatiblePath()` | `false`        | **Deprecated:** set `S3EnableHiveCompatiblePath` on `logDelivery.delivery` instead. S3 only.                                                                              |
-| `includeCookies`                | `false`        | On `{ v2 }`, not the builder. Rendered on the distribution: cookie logging is a distribution-wide setting.                                                                |
+| Option            | Default        | Notes                                                                                                                                                                     |
+| ----------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.destination()`  | `{ s3: {} }`   | `{ s3 }`, `{ logGroup }` or `{ deliveryDestinationArn }`.                                                                                                                 |
+| `.outputFormat()` | `"w3c"` for S3 | `json`, `plain`, `w3c`, `raw` or `parquet` (S3 only; CloudWatch charges for the conversion), or any format AWS adds later. Changing it replaces the delivery destination. |
+| `includeCookies`  | `false`        | On `{ v2 }`, not the builder. Rendered on the distribution: cookie logging is a distribution-wide setting.                                                                |
 
 #### The auto-created bucket
 

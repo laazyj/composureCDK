@@ -124,7 +124,7 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  * alarmActionsPolicy(app, {
  *   defaults: { alarmActions: [new SnsAction(standardTopic)] },
  *   rules: [
- *     { match: "HighSev", alarmActions: [new SnsAction(pagerTopic)] },
+ *     { match: "Errors", alarmActions: [new SnsAction(pagerTopic)] },
  *     { match: (ctx) => ctx.labels.class === "caller", alarmActions: [new SnsAction(lowTopic)] },
  *   ],
  * });

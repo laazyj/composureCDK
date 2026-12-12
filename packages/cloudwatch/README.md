@@ -59,7 +59,7 @@ Express per-alarm routing as rules. A matcher can be a substring (tested against
 alarmActionsPolicy(app, {
   defaults: { alarmActions: [new SnsAction(standardTopic)] },
   rules: [
-    { match: "HighSev", alarmActions: [new SnsAction(pagerTopic)] },
+    { match: "Errors", alarmActions: [new SnsAction(pagerTopic)] },
     { match: /Composite$/, compositeOnly: true, alarmActions: [new SnsAction(execTopic)] },
   ],
 });

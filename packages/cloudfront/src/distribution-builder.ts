@@ -111,12 +111,16 @@ export interface InlineFunctionDefinition {
    * Key-value store to associate with the function. Only supported on the
    * `cloudfront-js-2.0` runtime.
    *
+   * Accepts a concrete store or a {@link Ref} to one — typically the result
+   * of a composed {@link createKeyValueStoreBuilder}. Declare that component
+   * as a dependency.
+   *
    * Read from CDK's own prop rather than named as `IKeyValueStore`, so it
    * tracks the `IKeyValueStore` → `IKeyValueStoreRef` migration in either
    * direction, the same way {@link DistributionBuilderProps.certificate}
    * does.
    */
-  keyValueStore?: NonNullable<FunctionProps["keyValueStore"]>;
+  keyValueStore?: Resolvable<NonNullable<FunctionProps["keyValueStore"]>>;
 
   /**
    * Per-function alarm configuration. Defaults to the three AWS-recommended

@@ -165,7 +165,7 @@ A construct from CDK or a third-party library that has no ComposureCDK builder (
 
 Lookups of existing resources (`Bucket.fromBucketName(…)`, `Vpc.fromLookup(…)`) and stacks are the exceptions: make them in the stack or app layer and pass them in as typed inputs (DECL-4, LAYER-7).
 
-`core` · `decided` ([decision 6](https://github.com/laazyj/composureCDK/issues/784#issuecomment-7094761842)) · gap: [#910](https://github.com/laazyj/composureCDK/issues/910) · see: [Implementing a component with a builder](../architecture.md#implementing-a-component-with-a-builder), [Implementing Ref support in a builder](../architecture.md#implementing-ref-support-in-a-builder)
+`core` · `decided` ([decision 6](https://github.com/laazyj/composureCDK/issues/784#issuecomment-7094761842)) · see: [Implementing a component with a builder](../architecture.md#implementing-a-component-with-a-builder), [Implementing Ref support in a builder](../architecture.md#implementing-ref-support-in-a-builder)
 
 ### DECL-9: When the order of side effects on a shared parent matters, make it an edge
 

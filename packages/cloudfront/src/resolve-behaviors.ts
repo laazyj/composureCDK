@@ -112,8 +112,7 @@ function assertKeyValueStoreRuntime(
   pathPattern: string | null,
 ): void {
   if (!def.keyValueStore) return;
-  const effectiveRuntime = def.runtime ?? INLINE_FUNCTION_DEFAULTS.runtime;
-  if (effectiveRuntime !== FunctionRuntime.JS_2_0) {
+  if (def.runtime !== FunctionRuntime.JS_2_0) {
     throw new Error(
       `DistributionBuilder: ${scopeLabel(pathPattern)} function (${def.eventType}) uses a ` +
         `keyValueStore, which requires FunctionRuntime.JS_2_0.`,
@@ -142,13 +141,15 @@ export function resolveBehaviors(input: ResolveBehaviorsInput): ResolveBehaviors
     assertUniqueEventTypes(definitions, pathPattern);
     const scopeId = behaviorIdScope(pathPattern);
     const associations: FunctionAssociation[] = [];
-    for (const def of definitions) {
+    for (const userDef of definitions) {
+      const def = { ...INLINE_FUNCTION_DEFAULTS, ...userDef };
       assertKeyValueStoreRuntime(def, pathPattern);
       const { eventType } = def;
       const fnId = `${id}${scopeId}${eventTypePascal(eventType)}Fn`;
+      const { keyValueStore, ...fnProps } = omit(def, "eventType", "recommendedAlarms");
       const fn = new CfFunction(scope, fnId, {
-        ...INLINE_FUNCTION_DEFAULTS,
-        ...omit(def, "eventType", "recommendedAlarms"),
+        ...fnProps,
+        ...(keyValueStore ? { keyValueStore: resolve(keyValueStore, context) } : {}),
       });
       functions[behaviorFunctionKeyPrefix(pathPattern, eventType)] = {
         function: fn,

@@ -10,6 +10,12 @@ export {
   type InlineFunctionDefinition,
 } from "./distribution-builder.js";
 export {
+  createKeyValueStoreBuilder,
+  type IKeyValueStoreBuilder,
+  type KeyValueStoreBuilderProps,
+  type KeyValueStoreBuilderResult,
+} from "./key-value-store-builder.js";
+export {
   createCloudFrontAlarmBuilder,
   type CloudFrontAlarmBuilderProps,
   type CloudFrontAlarmBuilderResult,

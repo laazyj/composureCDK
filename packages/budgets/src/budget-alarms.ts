@@ -1,10 +1,25 @@
 import { Duration } from "aws-cdk-lib";
 import { ComparisonOperator, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
-import type { AlarmDefinition } from "@composurecdk/cloudwatch";
+import {
+  resolveAlarmConfig,
+  type AlarmConfigDefaults,
+  type AlarmDefinition,
+} from "@composurecdk/cloudwatch";
 import type { BudgetAlarmConfig } from "./alarm-config.js";
 import { assertValidBudgetCurrency } from "./currency.js";
 
 const BILLING_METRIC_PERIOD = Duration.hours(6);
+
+/**
+ * Defaults for the `EstimatedCharges` alarm. There is no default threshold:
+ * {@link EstimatedChargesAlarmConfig.threshold} is required, since only the
+ * caller knows what spend is too much.
+ */
+const ESTIMATED_CHARGES_DEFAULTS: Omit<AlarmConfigDefaults, "threshold"> = {
+  evaluationPeriods: 1,
+  datapointsToAlarm: 1,
+  treatMissingData: TreatMissingData.NOT_BREACHING,
+};
 
 /**
  * Resolves the recommended alarm configuration into fully-resolved
@@ -34,10 +49,15 @@ export function resolveBudgetAlarmDefinitions(
   const currency = cfg.currency ?? "USD";
   assertValidBudgetCurrency(currency, `EstimatedChargesAlarmConfig: currency`);
 
+  const resolved = resolveAlarmConfig(cfg, {
+    ...ESTIMATED_CHARGES_DEFAULTS,
+    threshold: cfg.threshold,
+  });
+
   return [
     {
       key: "estimatedCharges",
-      alarmName: cfg.alarmName,
+      ...resolved,
       metric: new Metric({
         namespace: "AWS/Billing",
         metricName: "EstimatedCharges",
@@ -45,13 +65,8 @@ export function resolveBudgetAlarmDefinitions(
         statistic: "Maximum",
         period: BILLING_METRIC_PERIOD,
       }),
-      threshold: cfg.threshold,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: cfg.evaluationPeriods ?? 1,
-      datapointsToAlarm: cfg.datapointsToAlarm ?? 1,
-      treatMissingData: cfg.treatMissingData ?? TreatMissingData.NOT_BREACHING,
-      labels: cfg.labels ?? {},
-      description: `Account-level estimated charges exceeded ${String(cfg.threshold)} ${currency}. Billing metrics are only emitted in us-east-1.`,
+      description: `Account-level estimated charges exceeded ${String(resolved.threshold)} ${currency}. Billing metrics are only emitted in us-east-1.`,
     },
   ];
 }

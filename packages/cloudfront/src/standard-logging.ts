@@ -105,6 +105,12 @@ export interface CloudFrontLogDeliveryBuilderProps {
    * `S3SuffixPath` — don't affect what the builder creates, so they are not
    * options here: set them on the `CfnDelivery` in the build result,
    * typed by the aws-cdk-lib you have installed.
+   *
+   * @deprecated Set it on the `CfnDelivery` in the build result, like the
+   *   delivery's other settings:
+   *   `delivery.addPropertyOverride("S3EnableHiveCompatiblePath", true)`.
+   *   It no longer changes anything the builder creates: the bucket policy
+   *   grants the whole bucket, whatever the log path.
    */
   s3EnableHiveCompatiblePath?: boolean;
 }
@@ -215,6 +221,7 @@ class CloudFrontLogDeliveryBuilder implements Lifecycle<CloudFrontLogDeliveryBui
       );
     }
     const distribution = resolve(this.#distribution, context);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- honoured until the deprecated option is removed
     const { destination = { s3: {} }, outputFormat, s3EnableHiveCompatiblePath } = this.props;
     validate(this.props, destination);
     errorIfStackNotUsEast1(scope);
@@ -436,6 +443,7 @@ function validate(
         "the output format belongs to the delivery destination, which you manage.",
     );
   }
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- honoured until the deprecated option is removed
   if ("logGroup" in destination && config.s3EnableHiveCompatiblePath !== undefined) {
     throw new Error(
       "standard logging (v2): 's3EnableHiveCompatiblePath' applies only to an S3 destination.",

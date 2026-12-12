@@ -215,7 +215,7 @@ A log group from `@composurecdk/logs` plugs in the same way, as `d.destination({
 
 The build result's `logDelivery` holds the delivery source, destination and delivery, and `accessLogsBucket` holds the bucket when the builder created one.
 
-The builder's options are only those it needs to know about. The delivery's other settings — the record fields, field delimiter and S3 partitioning suffix — change nothing the builder creates, so set them on the `CfnDelivery` in `logDelivery.delivery`, which is typed by the aws-cdk-lib you have installed:
+The builder's options are only those it needs to know about. The delivery's other settings — the record fields, field delimiter, S3 partitioning suffix and Hive-compatible paths — change nothing the builder creates, so set them on the `CfnDelivery` in `logDelivery.delivery`, which is typed by the aws-cdk-lib you have installed:
 
 ```ts
 const { logDelivery } = createDistributionBuilder()
@@ -231,7 +231,7 @@ logDelivery?.delivery.addPropertyOverride("S3SuffixPath", "{DistributionId}/{yyy
 | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.destination()`                | `{ s3: {} }`   | `{ s3 }`, `{ logGroup }` or `{ deliveryDestinationArn }`.                                                                                                                 |
 | `.outputFormat()`               | `"w3c"` for S3 | `json`, `plain`, `w3c`, `raw` or `parquet` (S3 only; CloudWatch charges for the conversion), or any format AWS adds later. Changing it replaces the delivery destination. |
-| `.s3EnableHiveCompatiblePath()` | `false`        | S3 only. Hive-compatible object paths.                                                                                                                                    |
+| `.s3EnableHiveCompatiblePath()` | `false`        | **Deprecated:** set `S3EnableHiveCompatiblePath` on `logDelivery.delivery` instead. S3 only.                                                                              |
 | `includeCookies`                | `false`        | On `{ v2 }`, not the builder. Rendered on the distribution: cookie logging is a distribution-wide setting.                                                                |
 
 #### The auto-created bucket

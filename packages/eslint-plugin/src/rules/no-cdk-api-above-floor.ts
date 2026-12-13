@@ -1,13 +1,15 @@
-import type { Rule, Scope } from "eslint";
-import type { ImportDeclaration, MemberExpression, Node } from "estree";
+import type { Rule, Scope, SourceCode } from "eslint";
+import type { Expression, ImportDeclaration, MemberExpression, Node } from "estree";
 import {
   chainRoot,
+  constBindingOf,
   importBindingOf,
   importSourceOf,
   isCdkSource,
   unwrapWrappers,
   exportedName,
 } from "./lib/imports.js";
+import { FUNCTION_TYPES } from "./lib/ast.js";
 
 /** What every entry in the ban list says about the API it bans. */
 interface Banned {
@@ -137,6 +139,101 @@ function submodule(name: string): string {
 }
 
 /**
+ * The module the member chain under `expr` reads from, or `undefined` when its
+ * root is not an import.
+ *
+ * For an instance member the chain runs through calls, and through one `const`
+ * — `stack` in `const stack = Stack.of(x); stack.synthesizer` — when its
+ * initialiser itself traces back to an import.
+ */
+function chainSource(
+  scope: Scope.Scope,
+  expr: MemberExpression["object"],
+  onInstance: boolean | undefined,
+): string | undefined {
+  const root = chainRoot(expr, { throughCalls: onInstance });
+  if (root === undefined) return undefined;
+  const source = importSourceOf(scope, root.name);
+  if (source !== undefined || !onInstance) return source;
+  const local = constBindingOf(scope, root.name);
+  const initRoot = local && chainRoot(local.init, { throughCalls: true });
+  return initRoot && importSourceOf(local.scope, initRoot.name);
+}
+
+/**
+ * True when `read` is feature detection, or runs only once feature detection
+ * has passed: the operand of `typeof`, or inside the branch a
+ * `typeof <read> === "function"` test guards — an `if` or `?:` consequent, or
+ * the right of `&&`. Either is safe on a CDK that lacks the member.
+ *
+ * The guard must test the same read, matched by its receiver's source text and
+ * member name, in the same function.
+ */
+function isFeatureDetected(sourceCode: SourceCode, read: MemberExpression, name: string): boolean {
+  const receiver = sourceCode.getText(unwrapWrappers(read.object));
+  const isRead = (expr: Node) => {
+    const node = unwrapWrappers(expr);
+    return (
+      node.type === "MemberExpression" &&
+      !node.computed &&
+      node.property.type === "Identifier" &&
+      node.property.name === name &&
+      sourceCode.getText(unwrapWrappers(node.object)) === receiver
+    );
+  };
+  const detects = (test: Expression): boolean => {
+    const node = unwrapWrappers(test);
+    if (node.type === "LogicalExpression" && node.operator === "&&") {
+      return detects(node.left) || detects(node.right);
+    }
+    if (node.type !== "BinaryExpression" || (node.operator !== "===" && node.operator !== "==")) {
+      return false;
+    }
+    const [operand, other] =
+      node.left.type === "UnaryExpression" ? [node.left, node.right] : [node.right, node.left];
+    return (
+      operand.type === "UnaryExpression" &&
+      operand.operator === "typeof" &&
+      isRead(operand.argument) &&
+      other.type === "Literal" &&
+      other.value === "function"
+    );
+  };
+
+  let child: Node = read;
+  for (
+    let ancestor: Rule.Node | null = (read as Rule.Node).parent;
+    ancestor !== null;
+    child = ancestor, ancestor = ancestor.parent
+  ) {
+    if (
+      ancestor.type === "UnaryExpression" &&
+      ancestor.operator === "typeof" &&
+      unwrapWrappers(ancestor.argument) === read
+    ) {
+      return true;
+    }
+    if (FUNCTION_TYPES.has(ancestor.type)) return false;
+    if (
+      (ancestor.type === "IfStatement" || ancestor.type === "ConditionalExpression") &&
+      child === ancestor.consequent &&
+      detects(ancestor.test)
+    ) {
+      return true;
+    }
+    if (
+      ancestor.type === "LogicalExpression" &&
+      ancestor.operator === "&&" &&
+      child === ancestor.right &&
+      detects(ancestor.left)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Flags an `aws-cdk-lib` API newer than the oldest CDK version this package
  * supports.
  *
@@ -218,10 +315,9 @@ export const rule: Rule.RuleModule = {
         }
 
         if (member === undefined) return;
-        const root = chainRoot(node.object, { throughCalls: member.onInstance });
-        if (root === undefined) return;
-        const source = importSourceOf(scope, root.name);
-        if (source !== undefined && isCdkSource(source)) report(property, member);
+        const source = chainSource(scope, node.object, member.onInstance);
+        if (source === undefined || !isCdkSource(source)) return;
+        if (!isFeatureDetected(ctx.sourceCode, node, property.name)) report(property, member);
       },
     };
   },

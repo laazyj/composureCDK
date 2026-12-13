@@ -1,11 +1,6 @@
 import type { Rule } from "eslint";
 import type { AwaitExpression, ForOfStatement, MetaProperty, Node } from "estree";
-
-const FUNCTION_TYPES = new Set([
-  "FunctionDeclaration",
-  "FunctionExpression",
-  "ArrowFunctionExpression",
-]);
+import { FUNCTION_TYPES } from "./lib/ast.js";
 
 /**
  * Flags syntax with no CommonJS equivalent: `import.meta`, top-level `await` and

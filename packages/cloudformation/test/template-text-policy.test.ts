@@ -182,6 +182,7 @@ describe("templateTextPolicy — warn mode", () => {
    * the suite happens to run against, one branch is dead without this.
    */
   function withAnnotationMethods(methods: Record<string, unknown>, run: () => void): void {
+    /* eslint-disable composurecdk/no-cdk-api-above-floor -- swaps the member on the prototype to force each branch of the shim; never calls it */
     const proto = CdkAnnotations.prototype as unknown as Record<string, unknown>;
     const original = { addWarningV2: proto.addWarningV2, addWarning: proto.addWarning };
     delete proto.addWarningV2;
@@ -192,6 +193,7 @@ describe("templateTextPolicy — warn mode", () => {
       delete proto.addWarningV2;
       Object.assign(proto, original);
     }
+    /* eslint-enable composurecdk/no-cdk-api-above-floor -- prototype restored */
   }
 
   it("uses addWarningV2 with the acknowledgeable id where the runtime has it", () => {

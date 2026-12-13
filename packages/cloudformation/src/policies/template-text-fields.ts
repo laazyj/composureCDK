@@ -1,7 +1,9 @@
 /**
  * Free-text properties keyed by CloudFormation resource type, with **CDK L1
  * property names** (camelCase) as values — the policy reads and writes them
- * through the L1 accessor, so `alarmDescription`, not `AlarmDescription`.
+ * through the L1 accessor, so `alarmDescription`, not `AlarmDescription`. A
+ * dot-separated path (`distributionConfig.comment`) names a field inside an
+ * object-valued property.
  *
  * This is also the shape of {@link TemplateTextPolicyConfig.fields}, which is
  * merged over the built-in registry.
@@ -17,11 +19,9 @@ export type TemplateTextFields = Readonly<Record<string, readonly string[]>>;
  * consumer of one service does not transitively pull in every other
  * (ADR-0010, ADR-0017 §4).
  *
- * Only top-level scalar properties are listed. Nested paths
- * (`DistributionConfig.Comment`, `HostedZoneConfig.Comment`) need a resolve on
- * the way in and an `addPropertyOverride` on the way out; they are a separate
- * change. A field earns a place here if a consumer can put arbitrary text in
- * it that CloudFormation stores verbatim — usually prose, but not necessarily.
+ * A field earns a place here if a consumer can put arbitrary text in it that
+ * CloudFormation stores verbatim — usually prose, but not necessarily. Nested
+ * paths are listed where a builder in this library sets them.
  */
 export const TEMPLATE_TEXT_FIELDS: TemplateTextFields = {
   "AWS::ApiGateway::ApiKey": ["description"],
@@ -29,7 +29,8 @@ export const TEMPLATE_TEXT_FIELDS: TemplateTextFields = {
   "AWS::ApiGateway::RestApi": ["description"],
   "AWS::ApiGateway::Stage": ["description"],
   "AWS::ApiGateway::UsagePlan": ["description"],
-  "AWS::CloudFront::Function": ["functionCode"], // a whole JS body, not prose
+  "AWS::CloudFront::Distribution": ["distributionConfig.comment"],
+  "AWS::CloudFront::Function": ["functionCode", "functionConfig.comment"], // functionCode is a whole JS body
   "AWS::CloudFront::KeyValueStore": ["comment"],
   "AWS::CloudWatch::Alarm": ["alarmDescription"],
   "AWS::CloudWatch::CompositeAlarm": ["alarmDescription"],
@@ -41,6 +42,7 @@ export const TEMPLATE_TEXT_FIELDS: TemplateTextFields = {
   "AWS::Neptune::DBClusterParameterGroup": ["description"],
   "AWS::Neptune::DBParameterGroup": ["description"],
   "AWS::Organizations::Policy": ["description"],
+  "AWS::Route53::HostedZone": ["hostedZoneConfig.comment"],
   "AWS::SNS::Topic": ["displayName"],
   "AWS::WAFv2::WebACL": ["description"],
 };

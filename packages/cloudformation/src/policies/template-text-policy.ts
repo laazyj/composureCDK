@@ -6,7 +6,18 @@ import {
   templateTextMessage,
   transliterate,
 } from "../constraints/template-text.js";
+import { isPlainObject } from "../is-plain-object.js";
 import { TEMPLATE_TEXT_FIELDS, type TemplateTextFields } from "./template-text-fields.js";
+
+/** A registry entry as written, and split once into the path it names. */
+interface Field {
+  readonly name: string;
+  readonly path: readonly string[];
+}
+
+function field(name: string): Field {
+  return { name, path: name.split(".") };
+}
 
 /**
  * Merges consumer-supplied fields over the built-in registry, unioning the
@@ -14,14 +25,12 @@ import { TEMPLATE_TEXT_FIELDS, type TemplateTextFields } from "./template-text-f
  * object so a lookup miss is `undefined` in the type system as well as at
  * runtime, which a `Record`'s index signature does not express.
  */
-function mergeFields(
-  extra: TemplateTextFields | undefined,
-): ReadonlyMap<string, readonly string[]> {
-  const merged = new Map<string, readonly string[]>(Object.entries(TEMPLATE_TEXT_FIELDS));
+function mergeFields(extra: TemplateTextFields | undefined): ReadonlyMap<string, readonly Field[]> {
+  const names = new Map<string, readonly string[]>(Object.entries(TEMPLATE_TEXT_FIELDS));
   for (const [type, properties] of Object.entries(extra ?? {})) {
-    merged.set(type, [...new Set([...(merged.get(type) ?? []), ...properties])]);
+    names.set(type, [...new Set([...(names.get(type) ?? []), ...properties])]);
   }
-  return merged;
+  return new Map([...names].map(([type, properties]) => [type, properties.map(field)]));
 }
 
 /**
@@ -84,11 +93,12 @@ export interface TemplateTextPolicyConfig {
 
   /**
    * Extra free-text properties to check, keyed by CloudFormation resource type
-   * with CDK L1 (camelCase) property names. Merged over the built-in registry.
+   * with CDK L1 (camelCase) property names. A dot-separated path reaches a
+   * field inside an object-valued property. Merged over the built-in registry.
    *
    * @example
    * ```ts
-   * { fields: { "AWS::Custom::Widget": ["notes"] } }
+   * { fields: { "AWS::Custom::Widget": ["notes", "widgetConfig.comment"] } }
    * ```
    */
   fields?: TemplateTextFields;
@@ -102,11 +112,11 @@ export interface TemplateTextPolicyConfig {
  */
 interface FieldSet {
   readonly target: Record<string, unknown>;
-  readonly properties: readonly string[];
+  readonly properties: readonly Field[];
   readonly qualifier: string;
 }
 
-const DESCRIPTION: readonly string[] = ["description"];
+const DESCRIPTION: readonly Field[] = [field("description")];
 
 /**
  * Narrows a raw property value to the concrete string CloudFormation will
@@ -131,13 +141,38 @@ function concrete(node: IConstruct, value: unknown): string | undefined {
 }
 
 /**
+ * Reads the value at a path. The first segment is read off `target` itself,
+ * through the L1 accessor; every later step needs a plain object, so a
+ * tokenised or absent container yields `undefined` and the field is skipped.
+ */
+function readPath(target: Record<string, unknown>, path: readonly string[]): unknown {
+  let value: unknown = target[path[0]];
+  for (let i = 1; i < path.length; i++) {
+    if (!isPlainObject(value)) return undefined;
+    value = value[path[i]];
+  }
+  return value;
+}
+
+/**
+ * Returns a copy of `container` with `value` at `path`, copying each object on
+ * the way down rather than mutating it: the object an L1 holds is often one the
+ * caller still owns, or shares with another resource.
+ */
+function withPath(container: unknown, [head, ...rest]: readonly string[], value: string): object {
+  const copy = { ...(container as Record<string, unknown>) };
+  copy[head] = rest.length === 0 ? value : withPath(copy[head], rest, value);
+  return copy;
+}
+
+/**
  * The fields on `node` worth checking, or `undefined` for the great majority of
  * constructs that carry no template text. Three node kinds carry it and only
  * one is a `CfnResource`, so the registry alone is not enough — see ADR-0017 §7.
  */
 function fieldsOf(
   node: IConstruct,
-  registry: ReadonlyMap<string, readonly string[]>,
+  registry: ReadonlyMap<string, readonly Field[]>,
 ): FieldSet | undefined {
   if (Stack.isStack(node)) {
     return {
@@ -183,8 +218,8 @@ function fieldsOf(
  * ordering does not matter.
  *
  * Coverage is deliberately partial — values resolving to a CloudFormation
- * intrinsic, values written via `addPropertyOverride`, nested property paths,
- * and unregistered resource types are all outside it. The package README lists
+ * intrinsic, values written via `addPropertyOverride`, nested fields behind a
+ * token, and unregistered resource types are all outside it. The package README lists
  * the gaps in full and ADR-0017 records why the policy is opt-in rather than
  * enforced at every builder.
  *
@@ -213,22 +248,27 @@ export function templateTextPolicy(scope: IConstruct, config: TemplateTextPolicy
       if (fields === undefined) return;
       const { target, properties, qualifier } = fields;
 
-      for (const property of properties) {
-        const value = concrete(node, target[property]);
+      for (const { name, path } of properties) {
+        const value = concrete(node, readPath(target, path));
         if (value === undefined) continue;
 
         if (onViolation === "sanitize") {
           const cleaned = sanitizeTemplateText(value, replace);
           // Only write on a change: assigning back would freeze a clean `Lazy`
           // into the literal it happened to produce at visit time.
-          if (cleaned !== value) target[property] = cleaned;
+          // Assigning through the top-level L1 accessor keeps the write in L1
+          // property names, as the read was.
+          if (cleaned !== value) {
+            const [head, ...rest] = path;
+            target[head] = rest.length === 0 ? cleaned : withPath(target[head], rest, cleaned);
+          }
           continue;
         }
 
         const offenders = describeOffenders(value);
         if (offenders === undefined) continue;
 
-        const label = `${node.node.path || node.node.id}: ${qualifier}${property}`;
+        const label = `${node.node.path || node.node.id}: ${qualifier}${name}`;
         const message = templateTextMessage(label, offenders);
         // `Annotations.addError` would report every violation in one pass, but
         // only the CDK CLI acts on error metadata — `app.synth()` and

@@ -85,6 +85,13 @@ const BANNED_MEMBERS: readonly BannedMember[] = [
       "`addWarning`, or feature-detect `addWarningV2` and fall back to `addWarning` where it is " +
       "missing, as @composurecdk/cloudformation's template-text policy does",
   },
+  {
+    matches: (name) => name === "bootstrapQualifier",
+    onInstance: true,
+    label: "`IStackSynthesizer.bootstrapQualifier`",
+    since: "2.54.0",
+    use: "`node.tryGetContext(BOOTSTRAP_QUALIFIER_CONTEXT)`, or take the qualifier as an option",
+  },
 ];
 
 const BANNED_EXPORTS: readonly BannedExport[] = [

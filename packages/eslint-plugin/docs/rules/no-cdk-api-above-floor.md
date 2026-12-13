@@ -58,6 +58,7 @@ Each entry is a fact about `aws-cdk-lib`, not a policy about a package. Every ve
 | `Match.stringLikeRegexp`                           | 2.9.0   | An exact value, or a plain regular expression tested against the value read from `Template.toJSON()`.                 |
 | `Annotations.addWarningV2`                         | 2.93.0  | `addWarning`, or feature-detect `addWarningV2` and fall back — `@composurecdk/cloudformation`'s template-text policy. |
 | `Annotations` from `aws-cdk-lib/assertions`        | 2.10.0  | The construct metadata it reads: `node.metadata` entries of type `aws:cdk:warning` or `aws:cdk:error`.                |
+| `IStackSynthesizer.bootstrapQualifier`             | 2.54.0  | `node.tryGetContext(BOOTSTRAP_QUALIFIER_CONTEXT)`, or take the qualifier as an option.                                |
 
 The `isCfn*` guards shipped on every generated L1 in 2.231.0 (2.230.0 lacks them); see issue #146. `isCfnResource` and `isCfnElement` are explicitly allowed: they are core, predate every floor, and `isCfnResource` is the portable replacement.
 

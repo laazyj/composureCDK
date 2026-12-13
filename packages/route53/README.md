@@ -38,7 +38,7 @@ type QueryLoggingConfig =
   | boolean // true: auto-created log group; false (or unset): no query logging
   | {
       configure?: (b: ILogGroupBuilder) => ILogGroupBuilder; // tweak the auto-created log group
-      logGroupArn?: string; // bring your own us-east-1 log group; you own its resource policy
+      logGroupArn?: Resolvable<string>; // bring your own us-east-1 log group; you own its resource policy
     };
 ```
 
@@ -62,11 +62,30 @@ createHostedZoneBuilder()
   .queryLogging({ logGroupArn: "arn:aws:logs:us-east-1:111122223333:log-group:/audit/dns" });
 ```
 
+`logGroupArn` can be a `ref` to a log-group component, which is how a hosted zone deployed outside `us-east-1` gets query logging without moving (and so replacing) the zone. Put the log group, and a resource policy granting `route53.amazonaws.com` `logs:CreateLogStream` and `logs:PutLogEvents` on it, in a `us-east-1` stack, and declare it as a dependency of the zone. The reference crosses regions, so both stacks need `crossRegionReferences`; see [Cross-stack references](https://github.com/laazyj/composureCDK/blob/main/docs/stack-management.md#cross-stack-references) for choosing its strength.
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import { createLogGroupBuilder, type LogGroupBuilderResult } from "@composurecdk/logs";
+
+compose(
+  {
+    queryLogs: createLogGroupBuilder().logGroupName("/aws/route53/example.com"),
+    zone: createHostedZoneBuilder()
+      .zoneName("example.com")
+      .queryLogging({
+        logGroupArn: ref("queryLogs", (r: LogGroupBuilderResult) => r.logGroup.logGroupArn),
+      }),
+  },
+  { queryLogs: [], zone: ["queryLogs"] },
+);
+```
+
 Leave `queryLogging` unset, or pass `false`, for no query logging.
 
 #### `us-east-1` constraint
 
-When query logging is enabled with an auto-created log group and the stack's region resolves to a known non-`us-east-1` region, `build()` throws with three remediations: deploy the stack in `us-east-1`, pass `queryLogging({ logGroupArn })`, or set `queryLogging(false)`. Env-agnostic stacks (where the region is an unresolved CDK token) are checked against `CDK_DEFAULT_REGION`, and warn rather than throw when it is unset. A user-supplied `logGroupArn` outside `us-east-1` emits the synth warning `@composurecdk/route53:query-logging-region` instead of erroring.
+When query logging is enabled with an auto-created log group and the stack's region resolves to a known non-`us-east-1` region, `build()` throws with three remediations: deploy the stack in `us-east-1`, pass `queryLogging({ logGroupArn })`, or set `queryLogging(false)`. Env-agnostic stacks (where the region is an unresolved CDK token) are checked against `CDK_DEFAULT_REGION`, and warn rather than throw when it is unset. A user-supplied `logGroupArn` outside `us-east-1` emits the synth warning `@composurecdk/route53:query-logging-region` instead of erroring. That covers a literal ARN, and a `ref` to a log group whose stack has a resolved region.
 
 #### Cost note
 

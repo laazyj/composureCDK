@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { App, Stack } from "aws-cdk-lib";
 import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
 import { Key } from "aws-cdk-lib/aws-kms";
 import { CfnResourcePolicy, ResourcePolicy, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Construct } from "constructs";
 import { TEST_ACCOUNT, buildFixture, newStack, testEnv } from "@composurecdk/cdk-testing";
 import { ref } from "@composurecdk/core";
+import { createLogGroupBuilder, type LogGroupBuilderResult } from "@composurecdk/logs";
 import { createHostedZoneBuilder } from "../src/hosted-zone-builder.js";
 import {
   QUERY_LOGGING_LOG_GROUP_NAME_PREFIX,
@@ -155,6 +157,53 @@ describe("HostedZoneBuilder query logging", () => {
     template.resourceCountIs("AWS::Logs::ResourcePolicy", 0);
     template.hasResourceProperties("AWS::Route53::HostedZone", {
       QueryLoggingConfig: { CloudWatchLogsLogGroupArn: USER_OWNED_ARN },
+    });
+  });
+
+  describe("logGroupArn as a ref to a log-group component", () => {
+    const logGroupArn = ref("queryLogs", (r: LogGroupBuilderResult) => r.logGroup.logGroupArn);
+
+    function buildAcrossStacks(logGroupRegion: string) {
+      const app = new App();
+      const logStack = new Stack(app, "LogStack", {
+        env: testEnv(logGroupRegion),
+        crossRegionReferences: true,
+      });
+      const zoneStack = new Stack(app, "ZoneStack", {
+        env: testEnv("eu-west-2"),
+        crossRegionReferences: true,
+      });
+      const queryLogs = createLogGroupBuilder()
+        .logGroupName("/aws/route53/example.com")
+        .build(logStack, "QueryLogs");
+      createHostedZoneBuilder()
+        .zoneName("example.com")
+        .queryLogging({ logGroupArn })
+        .build(zoneStack, "TestZone", { queryLogs });
+      return zoneStack;
+    }
+
+    it("resolves the ref, so a zone outside us-east-1 can log to a us-east-1 component", () => {
+      const zoneStack = buildAcrossStacks("us-east-1");
+      const template = Template.fromStack(zoneStack);
+
+      template.resourceCountIs("AWS::Logs::LogGroup", 0);
+      template.resourceCountIs("AWS::Logs::ResourcePolicy", 0);
+      template.hasResourceProperties("AWS::Route53::HostedZone", {
+        QueryLoggingConfig: { CloudWatchLogsLogGroupArn: Match.anyValue() },
+      });
+      expect(
+        Annotations.fromStack(zoneStack).findWarning("*", Match.stringLikeRegexp("log group in")),
+      ).toHaveLength(0);
+    });
+
+    it("warns when the referenced log group's stack is outside us-east-1", () => {
+      const zoneStack = buildAcrossStacks("eu-west-1");
+      const warnings = Annotations.fromStack(zoneStack).findWarning(
+        "*",
+        Match.stringLikeRegexp('references a log group in "eu-west-1"'),
+      );
+      expect(warnings.length).toBeGreaterThan(0);
     });
   });
 

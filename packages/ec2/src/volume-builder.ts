@@ -1,5 +1,5 @@
 import { Volume, type VolumeProps } from "aws-cdk-lib/aws-ec2";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -185,7 +185,7 @@ class VolumeBuilder implements Lifecycle<WithCustomAlarms<VolumeBuilderResult, s
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<VolumeBuilderResult, string> {

@@ -12,7 +12,7 @@ import {
 } from "aws-cdk-lib/aws-cloudfront";
 import { Stack } from "aws-cdk-lib";
 import { type Bucket, type IBucket, ObjectOwnership } from "aws-cdk-lib/aws-s3";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -521,7 +521,7 @@ class DistributionBuilder implements Lifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<DistributionBuilderResult, string> {
@@ -661,7 +661,7 @@ export function createDistributionBuilder(): IDistributionBuilder {
  * so the callback can hand the builder a `ref()` to a sibling component.
  */
 function buildLogDelivery(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   distribution: Distribution,
   { configure }: StandardLoggingConfig,
@@ -672,7 +672,7 @@ function buildLogDelivery(
 }
 
 function resolveAccessLogs(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   cfg: AccessLogsConfig | undefined,
   context?: Record<string, object>,

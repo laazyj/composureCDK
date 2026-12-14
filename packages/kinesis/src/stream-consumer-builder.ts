@@ -3,7 +3,7 @@ import {
   StreamConsumer,
   type StreamConsumerProps,
 } from "aws-cdk-lib/aws-kinesis";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -125,7 +125,7 @@ class StreamConsumerBuilder implements Lifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<StreamConsumerBuilderResult, string> {

@@ -1,5 +1,5 @@
 import { type RestApiBase, SpecRestApi, type SpecRestApiProps } from "aws-cdk-lib/aws-apigateway";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -115,7 +115,7 @@ class SpecRestApiBuilder implements Lifecycle<WithCustomAlarms<SpecRestApiBuilde
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<SpecRestApiBuilderResult, string> {

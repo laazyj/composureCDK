@@ -1,5 +1,5 @@
 import { KeyValueStore, type KeyValueStoreProps } from "aws-cdk-lib/aws-cloudfront";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 
@@ -59,7 +59,7 @@ class KeyValueStoreBuilder implements Lifecycle<KeyValueStoreBuilderResult> {
   props: Partial<KeyValueStoreBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): KeyValueStoreBuilderResult {

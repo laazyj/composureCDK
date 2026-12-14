@@ -1,5 +1,5 @@
 import { DsRecord, type DsRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -50,7 +50,7 @@ export type IDsRecordBuilder = IBuilder<DsRecordBuilderProps, DsRecordBuilder>;
 class DsRecordBuilder implements Lifecycle<DsRecordBuilderResult> {
   props: Partial<DsRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): DsRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): DsRecordBuilderResult {
     const { zone, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(`DsRecordBuilder "${id}" requires a zone. Call .zone() with an IHostedZone.`);

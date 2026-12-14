@@ -4,7 +4,7 @@ import {
   Metric,
   type MetricOptions,
 } from "aws-cdk-lib/aws-cloudwatch";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -217,7 +217,7 @@ class AccountAlarmBuilder implements Lifecycle<
     target.#customAlarms.push(...this.#customAlarms);
   }
 
-  build(scope: IConstruct, id: string): WithCustomAlarms<AccountAlarmBuilderResult, string> {
+  build(scope: Construct, id: string): WithCustomAlarms<AccountAlarmBuilderResult, string> {
     return {
       alarms: createAlarms(scope, id, [
         ...recommendedAlarms(this.props.recommendedAlarms),

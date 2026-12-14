@@ -1,5 +1,5 @@
 import { LogGroup, type LogGroupProps } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { LOG_GROUP_DEFAULTS } from "./defaults.js";
@@ -66,7 +66,7 @@ export type ILogGroupBuilder = ITaggedBuilder<LogGroupBuilderProps, LogGroupBuil
 class LogGroupBuilder implements Lifecycle<LogGroupBuilderResult> {
   props: Partial<LogGroupBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): LogGroupBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): LogGroupBuilderResult {
     const { encryptionKey, ...logGroupProps } = this.props;
 
     const mergedProps = {

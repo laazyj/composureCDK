@@ -1,5 +1,5 @@
 import { ARecord, type ARecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -66,7 +66,7 @@ export type IARecordBuilder = IBuilder<ARecordBuilderProps, ARecordBuilder>;
 class ARecordBuilder implements Lifecycle<ARecordBuilderResult> {
   props: Partial<ARecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): ARecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): ARecordBuilderResult {
     const { zone, target, ...rest } = this.props;
     if (!zone) {
       throw new Error(`ARecordBuilder "${id}" requires a zone. Call .zone() with an IHostedZone.`);

@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import type { IInstance, Instance, InstanceProps, InstanceType } from "aws-cdk-lib/aws-ec2";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { InstanceAlarmConfig } from "./instance-alarm-config.js";
@@ -133,7 +133,7 @@ export function resolveInstanceAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EC2
  */
 export function createInstanceAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   instance: Instance,
   config: InstanceAlarmConfig | false | undefined,

@@ -225,7 +225,7 @@ class CloudFrontLogDeliveryBuilder implements Lifecycle<CloudFrontLogDeliveryBui
    * `scope` must be in `us-east-1`.
    */
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): CloudFrontLogDeliveryBuilderResult {
@@ -357,7 +357,7 @@ function logGroupTarget(
 }
 
 function s3Target(
-  scope: IConstruct,
+  scope: Construct,
   { bucket: userBucket, prefix, configure }: StandardLoggingS3Destination["s3"],
   conditions: SourceConditions,
   context: Record<string, object>,

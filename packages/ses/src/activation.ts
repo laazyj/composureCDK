@@ -4,7 +4,7 @@ import { Code, Function as LambdaFunction, Runtime, RuntimeFamily } from "aws-cd
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
 import { type IReceiptRuleSet } from "aws-cdk-lib/aws-ses";
 import { Provider } from "aws-cdk-lib/custom-resources";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { runActivation } from "./activation-handler.js";
 
 /**
@@ -39,7 +39,7 @@ exports.handler = async (event) => {
  * (the handler and CDK's provider framework) write to `logGroup`.
  */
 export function activateReceiptRuleSet(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   ruleSet: IReceiptRuleSet,
   logGroup: LogGroup,

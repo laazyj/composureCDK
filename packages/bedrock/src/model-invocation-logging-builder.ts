@@ -3,7 +3,7 @@ import { type IRole, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-i
 import type { ILogGroup } from "aws-cdk-lib/aws-logs";
 import type { IBucket } from "aws-cdk-lib/aws-s3";
 import { type AwsCustomResource, PhysicalResourceId } from "aws-cdk-lib/custom-resources";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { type AlarmsOf, createAlarms } from "@composurecdk/cloudwatch";
@@ -146,7 +146,7 @@ class ModelInvocationLoggingBuilder implements Lifecycle<ModelInvocationLoggingB
   props: Partial<ModelInvocationLoggingBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): ModelInvocationLoggingBuilderResult {

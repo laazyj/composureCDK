@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator } from "aws-cdk-lib/aws-cloudwatch";
 import type { IDatabaseCluster, ServerlessScalingConfiguration } from "@aws-cdk/aws-neptune-alpha";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition, AlarmDefinitionBuilder } from "@composurecdk/cloudwatch";
 import { createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { NeptuneClusterAlarmConfig } from "./cluster-alarm-config.js";
@@ -130,7 +130,7 @@ export function resolveClusterAlarmDefinitions(
  * @returns A record mapping alarm keys to their created Alarm constructs.
  */
 export function createClusterAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   cluster: IDatabaseCluster,
   config: NeptuneClusterAlarmConfig | false | undefined,

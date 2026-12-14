@@ -1,5 +1,5 @@
 import { HttpsRecord, type HttpsRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -57,7 +57,7 @@ export type IHttpsRecordBuilder = IBuilder<HttpsRecordBuilderProps, HttpsRecordB
 class HttpsRecordBuilder implements Lifecycle<HttpsRecordBuilderResult> {
   props: Partial<HttpsRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): HttpsRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): HttpsRecordBuilderResult {
     const { zone, target, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(

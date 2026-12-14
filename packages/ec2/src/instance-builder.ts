@@ -1,6 +1,6 @@
 import { type CfnVolumeAttachment, Instance, type InstanceProps } from "aws-cdk-lib/aws-ec2";
 import { type IGrantable } from "aws-cdk-lib/aws-iam";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   COPY_STATE,
   type Grant,
@@ -304,7 +304,7 @@ class InstanceBuilder implements Lifecycle<WithCustomAlarms<InstanceBuilderResul
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<InstanceBuilderResult, string> {

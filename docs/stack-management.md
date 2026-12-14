@@ -204,7 +204,7 @@ Going the other way, weak to strong, is a single deploy.
 
 When a system spans multiple Stacks, `outputs()` can route individual entries to specific Stacks via the optional `scope` field on each definition. This preserves the declarative single-map form while keeping each output in the Stack that owns its resource.
 
-`scope` accepts either an `IConstruct` (a direct Stack reference) or a component key string. Component keys are statically typed against the composed system's components, so typos are compile errors.
+`scope` accepts either a `Construct` (a direct Stack reference) or a component key string. Component keys are statically typed against the composed system's components, so typos are compile errors.
 
 ```ts
 compose(

@@ -7,7 +7,7 @@ import {
   EvaluatorSelector,
   type LlmAsAJudgeOptions,
 } from "aws-cdk-lib/aws-bedrockagentcore";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import type { InferenceProfile } from "@composurecdk/bedrock";
@@ -72,7 +72,7 @@ class EvaluatorBuilder implements Lifecycle<EvaluatorBuilderResult> {
   props: Partial<EvaluatorBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): EvaluatorBuilderResult {

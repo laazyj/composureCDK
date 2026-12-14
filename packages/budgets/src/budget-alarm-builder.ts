@@ -1,7 +1,7 @@
 import { type CfnBudget } from "aws-cdk-lib/aws-budgets";
 import { type Alarm } from "aws-cdk-lib/aws-cloudwatch";
 import { Annotations, Stack, Token } from "aws-cdk-lib";
-import { type IConstruct } from "constructs";
+import { type Construct, type IConstruct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
@@ -110,7 +110,7 @@ function warnIfNotUsEast1(scope: IConstruct): void {
  * @internal
  */
 export function buildBudgetAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   target: Pick<BudgetBuilderResult, "budget"> | undefined,
   options: {
@@ -197,7 +197,7 @@ class BudgetAlarmBuilder implements Lifecycle<WithCustomAlarms<BudgetAlarmBuilde
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<BudgetAlarmBuilderResult, string> {

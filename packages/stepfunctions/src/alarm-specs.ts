@@ -1,6 +1,6 @@
 import { Annotations, Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, type MetricOptions } from "aws-cdk-lib/aws-cloudwatch";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import type {
   AlarmConfig,
   AlarmConfigDefaults,
@@ -64,7 +64,7 @@ export interface AlarmSet<T extends IConstruct, K extends string> {
  * @returns A record mapping alarm keys to their created Alarm constructs.
  */
 export function createSpecAlarms<T extends IConstruct, K extends string>(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   target: T,
   { specs, defaults }: AlarmSet<T, K>,

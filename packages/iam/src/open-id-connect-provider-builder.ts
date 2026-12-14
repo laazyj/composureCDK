@@ -1,5 +1,5 @@
 import { OpenIdConnectProvider, type OpenIdConnectProviderProps } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { Builder, type IBuilder, type Lifecycle } from "@composurecdk/core";
 
 /**
@@ -57,7 +57,7 @@ export type IOpenIdConnectProviderBuilder = IBuilder<
 class OpenIdConnectProviderBuilder implements Lifecycle<OpenIdConnectProviderBuilderResult> {
   props: Partial<OpenIdConnectProviderBuilderProps> = {};
 
-  build(scope: IConstruct, id: string): OpenIdConnectProviderBuilderResult {
+  build(scope: Construct, id: string): OpenIdConnectProviderBuilderResult {
     const { url, ...rest } = this.props;
 
     if (!url) {

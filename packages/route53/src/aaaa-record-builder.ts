@@ -1,5 +1,5 @@
 import { AaaaRecord, type AaaaRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -56,7 +56,7 @@ export type IAaaaRecordBuilder = IBuilder<AaaaRecordBuilderProps, AaaaRecordBuil
 class AaaaRecordBuilder implements Lifecycle<AaaaRecordBuilderResult> {
   props: Partial<AaaaRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): AaaaRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): AaaaRecordBuilderResult {
     const { zone, target, ...rest } = this.props;
     if (!zone) {
       throw new Error(

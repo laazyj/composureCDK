@@ -4,7 +4,7 @@ import {
   type RuntimeEndpointProps,
 } from "aws-cdk-lib/aws-bedrockagentcore";
 import { type ILogGroup, LogGroup, LogRetention } from "aws-cdk-lib/aws-logs";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -72,7 +72,7 @@ export function runtimeEndpointMetrics(
  * @internal
  */
 export function buildEndpointObservability(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   runtime: IBedrockAgentRuntime,
   endpointName: string,
@@ -162,7 +162,7 @@ class RuntimeEndpointBuilder implements Lifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<RuntimeEndpointBuilderResult, string> {

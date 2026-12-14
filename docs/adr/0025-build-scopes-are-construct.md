@@ -11,7 +11,7 @@ typescript-eslint 8.73.0 added [`no-unsafe-class-instance-assignment`](https://t
 
 Turning it off here does not turn it off for consumers. Which consumers are reported depends on the direction a scope travels:
 
-- **A scope a consumer passes to us**, such as `compose(…).build(stack, id)`, a policy, `createAlarms(scope, …)` or `addDependencies(target, …)`, is never reported. `IConstruct` is the wider type.
+- **A scope a consumer passes to us**, such as `compose(…).build(stack, id)`, a policy, `addDependencies(target, …)` or a `dependsOn()` target, is never reported. `IConstruct` is the wider type.
 - **A scope we hand to a consumer** is reported whenever they build in it. There are three such places: the `scope` a `Lifecycle.build` implementation receives, the `scope` and `componentScopes` of an `AfterBuildHook`, and the `scope` passed to `StackStrategy.place`. A builder author who calls a CDK constructor with that scope is reported once per construct. Our own README and agent rules taught them to declare it as `IConstruct`.
 
 composurecdk-stream-dlq shows both cases. Its `src/` is not reported, because it only passes its scope back into composureCDK. Its two reports are in an Aspect that builds under a node CDK handed it.

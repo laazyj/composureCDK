@@ -1,6 +1,6 @@
 import { PublicHostedZone, type PublicHostedZoneProps } from "aws-cdk-lib/aws-route53";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { HOSTED_ZONE_DEFAULTS } from "./defaults.js";
@@ -75,7 +75,7 @@ export type IHostedZoneBuilder = ITaggedBuilder<HostedZoneBuilderProps, HostedZo
 class HostedZoneBuilder implements Lifecycle<HostedZoneBuilderResult> {
   props: Partial<HostedZoneBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): HostedZoneBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): HostedZoneBuilderResult {
     if (!this.props.zoneName) {
       throw new Error(
         `HostedZoneBuilder "${id}" requires a zoneName. ` +

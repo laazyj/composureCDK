@@ -1,7 +1,7 @@
 import { Annotations, Duration } from "aws-cdk-lib";
 import type { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
 import { InvocationType, Trigger } from "aws-cdk-lib/triggers";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import { addDependencies, type DependencySource } from "@composurecdk/core";
 
 /**
@@ -137,7 +137,7 @@ export interface InvokeOnDeployOptions {
  * @internal
  */
 export function createDeploymentTrigger(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   handler: LambdaFunction,
   executionRole: IConstruct,

@@ -4,7 +4,7 @@ import {
   type OpenIdConnectPrincipal,
   OpenIdConnectProvider,
 } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import {
   createOpenIdConnectProviderBuilder,
   type IOpenIdConnectProviderBuilder,
@@ -223,7 +223,7 @@ export function provider(): IOpenIdConnectProviderBuilder {
  * const provider = githubActions.importProvider(stack, "GithubOidcProvider");
  * ```
  */
-export function importProvider(scope: IConstruct, id: string): IOpenIdConnectProvider {
+export function importProvider(scope: Construct, id: string): IOpenIdConnectProvider {
   const arn = `arn:aws:iam::${Stack.of(scope).account}:oidc-provider/${GITHUB_OIDC_ISSUER_HOST}`;
   return OpenIdConnectProvider.fromOpenIdConnectProviderArn(scope, id, arn);
 }

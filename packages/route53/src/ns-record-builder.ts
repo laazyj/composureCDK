@@ -1,5 +1,5 @@
 import { NsRecord, type NsRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -58,7 +58,7 @@ export type INsRecordBuilder = IBuilder<NsRecordBuilderProps, NsRecordBuilder>;
 class NsRecordBuilder implements Lifecycle<NsRecordBuilderResult> {
   props: Partial<NsRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): NsRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): NsRecordBuilderResult {
     const { zone, values, recordName, ...rest } = this.props;
     if (!zone) {
       throw new Error(`NsRecordBuilder "${id}" requires a zone. Call .zone() with an IHostedZone.`);

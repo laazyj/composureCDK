@@ -1,5 +1,5 @@
 import { CaaRecord, type CaaRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -52,7 +52,7 @@ export type ICaaRecordBuilder = IBuilder<CaaRecordBuilderProps, CaaRecordBuilder
 class CaaRecordBuilder implements Lifecycle<CaaRecordBuilderResult> {
   props: Partial<CaaRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): CaaRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): CaaRecordBuilderResult {
     const { zone, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(

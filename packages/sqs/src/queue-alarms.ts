@@ -1,6 +1,6 @@
 import { type Alarm, ComparisonOperator, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import type { IQueue } from "aws-cdk-lib/aws-sqs";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { QueueAlarmConfig, QueueAlarmKey } from "./queue-alarm-config.js";
@@ -81,7 +81,7 @@ export function resolveQueueAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SQS
  */
 export function createQueueAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   queue: IQueue,
   config: QueueAlarmConfig | false | undefined,

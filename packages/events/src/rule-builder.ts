@@ -1,5 +1,5 @@
 import { type IRule, type IRuleTarget, Rule, type RuleProps } from "aws-cdk-lib/aws-events";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   COPY_STATE,
@@ -186,7 +186,7 @@ class RuleBuilder implements Lifecycle<WithCustomAlarms<RuleBuilderResult, strin
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<RuleBuilderResult, string> {

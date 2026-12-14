@@ -1,7 +1,7 @@
 import { Annotations, Duration, Token } from "aws-cdk-lib";
 import { Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import { CfnStateMachineAlias, type StateMachine } from "aws-cdk-lib/aws-stepfunctions";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import type { AlarmConfig, AlarmConfigDefaults, AlarmsOf } from "@composurecdk/cloudwatch";
 import { ANY_OCCURRENCE } from "./alarm-defaults.js";
 import { type AlarmSet, createSpecAlarms } from "./alarm-specs.js";
@@ -244,7 +244,7 @@ function warnIfIneffective(target: IConstruct, name: string, deployment: AliasDe
  * and, for a gradual deployment, rolled back on its alarms.
  */
 export function createStateMachineAlias(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   stateMachine: StateMachine,
   versionArn: string,

@@ -7,7 +7,7 @@ import {
   type IDatabaseCluster,
   type ISubnetGroup,
 } from "@aws-cdk/aws-neptune-alpha";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -262,7 +262,7 @@ class ClusterBuilder implements Lifecycle<WithCustomAlarms<ClusterBuilderResult,
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<ClusterBuilderResult, string> {

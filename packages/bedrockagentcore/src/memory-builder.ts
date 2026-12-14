@@ -1,5 +1,5 @@
 import { Memory, type MemoryProps } from "aws-cdk-lib/aws-bedrockagentcore";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -74,7 +74,7 @@ class MemoryBuilder implements Lifecycle<WithCustomAlarms<MemoryBuilderResult, s
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<MemoryBuilderResult, string> {

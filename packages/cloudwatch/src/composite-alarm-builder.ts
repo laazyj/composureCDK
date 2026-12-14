@@ -1,5 +1,5 @@
 import { CompositeAlarm, type CompositeAlarmProps } from "aws-cdk-lib/aws-cloudwatch";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { type AlarmLabels, labelAlarm } from "./alarm-labels.js";
@@ -64,7 +64,7 @@ class CompositeAlarmBuilder implements Lifecycle<CompositeAlarmBuilderResult> {
   props: Partial<CompositeAlarmBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): CompositeAlarmBuilderResult {

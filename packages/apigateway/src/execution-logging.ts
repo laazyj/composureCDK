@@ -4,7 +4,7 @@ import {
   type StageOptions,
 } from "aws-cdk-lib/aws-apigateway";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
 
 /**
@@ -49,7 +49,7 @@ function isLogging(level: MethodLoggingLevel | undefined): boolean {
  * @internal
  */
 export function resolveExecutionLogGroup(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   api: RestApiBase,
   config: ExecutionLoggingConfig | undefined,

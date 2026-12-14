@@ -1,7 +1,7 @@
 import { Annotations } from "aws-cdk-lib";
 import { Effect, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { type ITopic, TopicPolicy } from "aws-cdk-lib/aws-sns";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 
 /**
  * Grant the AWS Budgets service principal (`budgets.amazonaws.com`)
@@ -16,7 +16,7 @@ import type { IConstruct } from "constructs";
  * @see https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-sns-policy.html
  */
 export function createBudgetsTopicPolicies(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   topics: ITopic[],
 ): Record<string, TopicPolicy> {

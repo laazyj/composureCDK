@@ -1,6 +1,6 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import type { Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -63,7 +63,7 @@ export type ISessionQuotaAlarmBuilder = ITaggedBuilder<
 class SessionQuotaAlarmBuilder implements Lifecycle<SessionQuotaAlarmBuilderResult> {
   props: SessionQuotaAlarmBuilderProps = {};
 
-  build(scope: IConstruct, id: string): SessionQuotaAlarmBuilderResult {
+  build(scope: Construct, id: string): SessionQuotaAlarmBuilderResult {
     const definitions = (Object.keys(SERVICES) as SessionService[]).flatMap((service) =>
       quotaAlarm(scope, service, this.props.recommendedAlarms?.[service]),
     );

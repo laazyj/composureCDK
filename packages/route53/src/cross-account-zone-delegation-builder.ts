@@ -4,7 +4,7 @@ import {
 } from "aws-cdk-lib/aws-route53";
 import { Role } from "aws-cdk-lib/aws-iam";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -145,7 +145,7 @@ class CrossAccountZoneDelegationBuilder implements Lifecycle<CrossAccountZoneDel
   props: Partial<CrossAccountZoneDelegationBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): CrossAccountZoneDelegationBuilderResult {

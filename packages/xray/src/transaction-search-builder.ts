@@ -5,7 +5,7 @@ import {
   CfnTransactionSearchConfig,
   type CfnTransactionSearchConfigProps,
 } from "aws-cdk-lib/aws-xray";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { Builder, type IBuilder, type Lifecycle } from "@composurecdk/core";
 import { TRANSACTION_SEARCH_DEFAULTS } from "./defaults.js";
 
@@ -36,7 +36,7 @@ const SPAN_LOG_GROUPS = ["aws/spans", "/aws/application-signals/data"];
 class TransactionSearchBuilder implements Lifecycle<TransactionSearchBuilderResult> {
   props: Partial<TransactionSearchBuilderProps> = {};
 
-  build(scope: IConstruct, id: string): TransactionSearchBuilderResult {
+  build(scope: Construct, id: string): TransactionSearchBuilderResult {
     const stack = Stack.of(scope);
     const resourcePolicy = new ResourcePolicy(scope, `${id}LogsPolicy`, {
       policyStatements: [

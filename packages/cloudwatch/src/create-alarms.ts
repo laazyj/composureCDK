@@ -1,6 +1,6 @@
 import { Alarm } from "aws-cdk-lib/aws-cloudwatch";
 import { sanitizeConstructId } from "@composurecdk/core";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "./alarm-definition.js";
 import { labelAlarm } from "./alarm-labels.js";
 import { defaultAlarmName } from "./default-alarm-name.js";
@@ -32,7 +32,7 @@ function capitalize(s: string): string {
  * @throws If duplicate keys are found, or a supplied `constructId` is empty.
  */
 export function createAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   definitions: AlarmDefinition[],
 ): Record<string, Alarm> {

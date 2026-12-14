@@ -1,5 +1,5 @@
 import { Stack, type StackProps } from "aws-cdk-lib";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "./tagged-builder.js";
 
@@ -46,7 +46,7 @@ export type IStackBuilder = ITaggedBuilder<StackProps, StackBuilder>;
 class StackBuilder implements Lifecycle<StackBuilderResult> {
   props: Partial<StackProps> = {};
 
-  build(scope: IConstruct, id: string): StackBuilderResult {
+  build(scope: Construct, id: string): StackBuilderResult {
     return { stack: new Stack(scope, id, this.props) };
   }
 }

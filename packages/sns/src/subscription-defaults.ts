@@ -6,7 +6,7 @@ import {
   SubscriptionProtocol,
   type TopicSubscriptionConfig,
 } from "aws-cdk-lib/aws-sns";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import { grantSubscriptionDlqKey } from "./subscription-dlq-key-grant.js";
 
 /**
@@ -118,7 +118,7 @@ export function applySubscriptionDefaults(
  *    CDK's `Subscription` omits.
  */
 export function bindSubscription(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   topic: ITopic,
   subscription: ITopicSubscription,

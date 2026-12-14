@@ -1,5 +1,5 @@
 import { SvcbRecord, type SvcbRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -48,7 +48,7 @@ export type ISvcbRecordBuilder = IBuilder<SvcbRecordBuilderProps, SvcbRecordBuil
 class SvcbRecordBuilder implements Lifecycle<SvcbRecordBuilderResult> {
   props: Partial<SvcbRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): SvcbRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): SvcbRecordBuilderResult {
     const { zone, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(

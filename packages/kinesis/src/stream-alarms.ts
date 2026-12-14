@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import type { IStream } from "aws-cdk-lib/aws-kinesis";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition, AlarmMetric } from "@composurecdk/cloudwatch";
 import {
   type AlarmDefinitionBuilder,
@@ -209,7 +209,7 @@ export function resolveStreamAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
  */
 export function createStreamAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   stream: IStream,
   config: StreamAlarmConfig | false | undefined,

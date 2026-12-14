@@ -47,7 +47,7 @@ function targetKey(scope: IConstruct, target: WebAclAssociationTarget): string {
  * @internal
  */
 export function associate(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   webAclArn: string,
   targets: WebAclAssociationTarget[],

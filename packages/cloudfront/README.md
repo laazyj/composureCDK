@@ -4,7 +4,7 @@
 
 CloudFront builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
-This package provides a fluent builder for CloudFront distributions with secure, AWS-recommended defaults. It wraps the CDK [Distribution](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cloudfront.Distribution.html) construct — refer to the CDK documentation for the full set of configurable properties.
+This package provides a fluent builder for CloudFront distributions with secure, AWS-recommended defaults, and builders for the resources around one: its alarms in `us-east-1`, its standard logging (v2) delivery, and KeyValueStores for its functions. It wraps the CDK [Distribution](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cloudfront.Distribution.html) construct — refer to the CDK documentation for the full set of configurable properties.
 
 ## Distribution Builder
 
@@ -487,6 +487,44 @@ for (const alarm of Object.values(result.alarms)) {
   alarm.addAlarmAction(new SnsAction(alertTopic));
 }
 ```
+
+## KeyValueStore builder
+
+`createKeyValueStoreBuilder` creates a [CloudFront KeyValueStore](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/kvs-with-functions.html), so the store can be a component of the system rather than a construct built outside it. An inline function's `keyValueStore` takes a `Ref` to it:
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import {
+  createDistributionBuilder,
+  createKeyValueStoreBuilder,
+  type KeyValueStoreBuilderResult,
+} from "@composurecdk/cloudfront";
+import { FunctionCode, FunctionEventType, ImportSource } from "aws-cdk-lib/aws-cloudfront";
+
+compose(
+  {
+    redirects: createKeyValueStoreBuilder().source(ImportSource.fromAsset("redirects.json")),
+    cdn: createDistributionBuilder()
+      .origin(siteOrigin)
+      .defaultBehavior({
+        functions: [
+          {
+            eventType: FunctionEventType.VIEWER_REQUEST,
+            code: FunctionCode.fromFile({ filePath: "src/edge/redirect.js" }),
+            keyValueStore: ref("redirects", (r: KeyValueStoreBuilderResult) => r.keyValueStore),
+          },
+        ],
+      }),
+  },
+  { redirects: [], cdn: ["redirects"] },
+).build(stack, "Website");
+```
+
+A function with a store must use the `cloudfront-js-2.0` runtime, which is the builder's default; the distribution builder throws if you set another. `.source()` takes a `Ref` too, for `ImportSource.fromBucket(...)` on a composed bucket.
+
+The builder sets no defaults and creates no alarms: AWS recommends none for a KeyValueStore.
+
+**CloudFront imports the source only when it creates the store.** CloudFormation does not support updating `ImportSource`, so editing `redirects.json` after the first deploy does not change the store's data. Change the data through the [KeyValueStore API](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/kvs-with-functions-kvp.html), or give the component a new build id so CloudFormation replaces the store with one imported from the new source. A store with an explicit `keyValueStoreName` cannot be replaced that way without also changing its name.
 
 ## Cross-region alarm builder
 

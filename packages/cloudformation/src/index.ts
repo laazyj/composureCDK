@@ -30,6 +30,12 @@ export {
   TEMPLATE_TEXT_WARNING_NAME,
 } from "./policies/template-text-policy.js";
 export { type TemplateTextFields } from "./policies/template-text-fields.js";
+export {
+  tagPolicy,
+  type TagPolicyConfig,
+  type TagViolationMode,
+  TAG_POLICY_WARNING_NAME,
+} from "./policies/tag-policy.js";
 
 /**
  * This package's AWS-property constraints, grouped by application strategy.

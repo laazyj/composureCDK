@@ -229,6 +229,34 @@ Keys are CloudFormation resource types; values are **CDK L1 property names** (ca
 
 To check a single value directly rather than a whole tree, use `constraints.validate.templateText` / `constraints.sanitize.templateText` ([catalogue](https://github.com/laazyj/composureCDK/blob/main/docs/constraints.md)).
 
+## tagPolicy
+
+`.tag()`, `.tags()` and the `tags()` hook validate the tags they are given, but nothing checks a tag set any other way: `Tags.of(...).add(...)`, an L1's `tags` prop, a third-party construct's own tags. A tag a library derives from construct paths is the hardest case, as its length depends on how deeply the consumer nests the library, not on anything the library controls. AWS rejects a bad tag at deploy, when the resource is created, far from the change that caused it.
+
+`tagPolicy` is a [Policy](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#policies) that checks every tag in the tree at synth instead, against the rules `validateTag` applies: a key of at most 128 characters that does not start with `aws:`, a value of at most 256, and the AWS tag character set.
+
+```ts
+import { tagPolicy } from "@composurecdk/cloudformation";
+
+tagPolicy(app); // fail synth on any tag AWS would reject
+```
+
+| `onViolation`         | Behaviour                                                                    | Use it when                                               |
+| --------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `"throw"` _(default)_ | Fails synth, listing every violation with its construct path, key and limit. | You want tags fixed at the source.                        |
+| `"warn"`              | Annotates every violation and carries on.                                    | Adoption: run it, fix the list, then switch to `"throw"`. |
+
+There is no `sanitize` mode: shortening or rewriting a tag can make two values collide, and a tag is usually read by something outside the template — a cost report, an IAM condition, a test runner.
+
+It checks the tags each construct will synthesise with: every taggable resource, through `ITaggable` or `ITaggableV2`, and each Stack's own tags. The check runs as construct validation, after every Aspect — CDK's `Tags` is one — has run, so it sees the final tags whatever set them and at whatever priority. A tag whose key or value resolves to a CloudFormation intrinsic, such as a nested stack's name, is skipped: its text is not known at synth. A `Lazy` that resolves to a plain string is checked.
+
+It does not cover:
+
+- An L1 `tags` prop given as one token, rather than a list of tags.
+- Tags written with `addPropertyOverride`, or in a bare `CfnResource`'s `properties`.
+- Rules stricter than the general ones that a single service applies.
+- A nested `Stage`, which Aspects do not reach. Call `tagPolicy` on it as well.
+
 ## stackNameSegments
 
 `stackNameSegments(scope)` returns the synth-time-literal segments that identify `scope`'s stack, for building a stack-scoped default physical name. For a top-level stack it is `[stackName]`. Inside a `NestedStack`, whose own `stackName` is a token CloudFormation fills in at deploy time, it is the top-level stack's name followed by each nested stack's construct id — `["Parent", "Dns"]` — so the name stays readable in the template and can be validated at synth time. Join the segments as the target name format requires.

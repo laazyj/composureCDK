@@ -1,4 +1,4 @@
-import { stringConstraint, validateString } from "./constraints/index.js";
+import { stringConstraint, stringViolation } from "./constraints/index.js";
 
 /**
  * AWS allows letters, digits, whitespace, and the symbols `_ . : / = + - @`
@@ -18,8 +18,10 @@ const TAG_SOURCE = "https://docs.aws.amazon.com/general/latest/gr/aws_tagging.ht
  * Tags are cross-cutting — they apply to every resource — so unlike per-resource
  * constraints they live alongside the catalogue mechanism rather than in a
  * service package. Both entries are module-private and reached only through
- * {@link validateTag}, which layers the tag-specific empty-key and reserved-
- * prefix rules on top of {@link validateString}. See ADR-0010.
+ * {@link tagKeyViolation} and {@link tagValueViolation} — the first layering
+ * the tag-specific empty-key and reserved-prefix rules on top of
+ * {@link stringViolation} — and {@link validateTag}, which throws their
+ * result. See ADR-0010.
  */
 const TAG_KEY = stringConstraint({
   name: "Tag key",
@@ -53,16 +55,29 @@ const TAG_VALUE = stringConstraint({
  * Non-ASCII letters, digits, and whitespace are accepted, matching AWS.
  */
 export function validateTag(key: string, value: string): void {
-  if (key.length === 0) {
-    throw new Error("Tag key must be non-empty.");
-  }
+  const violation = tagKeyViolation(key) ?? tagValueViolation(value);
+  if (violation !== undefined) throw new Error(violation);
+}
+
+/**
+ * What {@link validateTag} would throw for `key`, or `undefined` when it is
+ * valid. A key holding an unresolved token is checked only for emptiness and
+ * the reserved prefix, which its literal text can still break.
+ */
+export function tagKeyViolation(key: string): string | undefined {
+  if (key.length === 0) return "Tag key must be non-empty.";
   if (key.toLowerCase().startsWith("aws:")) {
-    throw new Error(
-      `Tag key "${key}" uses reserved "aws:" prefix; AWS rejects user tags with this prefix.`,
-    );
+    return `Tag key "${key}" uses reserved "aws:" prefix; AWS rejects user tags with this prefix.`;
   }
-  validateString(key, TAG_KEY);
-  validateString(value, TAG_VALUE);
+  return stringViolation(key, TAG_KEY);
+}
+
+/**
+ * What {@link validateTag} would throw for `value`, or `undefined` when it is
+ * valid or holds an unresolved token.
+ */
+export function tagValueViolation(value: string): string | undefined {
+  return stringViolation(value, TAG_VALUE);
 }
 
 /**

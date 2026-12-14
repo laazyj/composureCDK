@@ -33,9 +33,9 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
   - its key is renamed;
   - it moves into or out of a nested `compose()`, or between builders;
   - a system is newly wrapped in `scoped()` (INLINE-7);
-  - it is wrapped in `at()` with an id other than its current full build id, such as a bare key inside a nested `compose()`.
+  - it is wrapped in `at()` with an id other than its current full build id, such as a bare key inside a nested `compose()`, or in `at.relative()` with a segment other than its current key.
 
-  Fix: keep its IDs with `at(id, component)`, or with `overrideLogicalIds` when a resource moves between builders (PATH-3), or show with a synthesized template diff (PATH-2) what CloudFormation will replace.
+  Fix: keep its IDs with `at(id, component)` or `at.relative(segment, component)`, or with `overrideLogicalIds` when a resource moves between builders (PATH-3), or show with a synthesized template diff (PATH-2) what CloudFormation will replace.
 
 - **VOCAB-2** (blocking) A grant is wider than what the code does, such as `readWrite` where the handler only reads, an account or region wildcard in an ARN the code reaches in one account, or a deploy role a pull request's code can assume.
 - **LAYER-4** (should fix) An account ID is written into the app as a default or constant, or the expected account falls back to `CDK_DEFAULT_ACCOUNT` when the credentials are for an account with a deployed environment, so the check against the credentials can't fail.

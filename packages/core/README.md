@@ -91,6 +91,30 @@ system
   .build(stack, "MySystem");
 ```
 
+### Pinning a component's id: `at` and `at.relative`
+
+`compose()` builds each component at `` `${parentId}/${key}` ``, so renaming a key, or nesting a deployed system under a new one, changes construct paths and replaces resources. Pin the path instead:
+
+- `at(id, component)` builds the component at `id`, its whole build id. Use it to nest a deployed system where it was built standalone.
+- `at.relative(segment, component)` builds the component as though its key were `segment`, keeping the prefix `compose()` adds. Use it inside a subsystem, which doesn't know where the app places it, and pin the subsystem's key the same way in the app.
+
+```ts
+import { at, compose } from "@composurecdk/core";
+
+// ingest.ts
+export const ingest = () =>
+  compose({ reporter: at.relative("reporter", createRoleBuilder()) }, { reporter: [] });
+
+// app.ts
+compose(
+  { ingest: at.relative("ingest", ingest()), legacy: at("Legacy", legacySystem) },
+  { ingest: [], legacy: [] },
+).build(stack, "System");
+// System/ingest/reporter, under any keys; legacySystem's components at Legacy/<key>.
+```
+
+`at("reporter", …)` in the subsystem would build the role at `reporter`, outside `System`, and replace it. Neither pin changes the key that wiring and `ref()` use. See [Pinning a component's construct id](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#pinning-a-components-construct-id-with-at) and [PATH-3](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement).
+
 ### Encapsulating a system: `scoped`
 
 By default a nested system's components build beside their parent's, as `App--failures--bucket`. `scoped(system)` builds the system under a construct of its own instead, with each component at its key. Use it in a composite builder so everything the composite creates sits under one node:

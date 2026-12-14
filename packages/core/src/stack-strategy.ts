@@ -1,5 +1,5 @@
 import { Construct } from "constructs";
-import { buildIdOf } from "./build-id.js";
+import { buildIdOf, buildSegmentOf } from "./build-id.js";
 import { type Lifecycle } from "./lifecycle.js";
 
 /**
@@ -158,6 +158,13 @@ export function groupedStacks<G extends string, K extends string>(
 function resolveSource(source: StackSource, scope: Construct, id: string): Construct {
   if (source === BUILD_SCOPE) return scope;
   if (isLifecycle(source)) {
+    const segment = buildSegmentOf(source);
+    if (segment !== undefined) {
+      throw new TypeError(
+        `at.relative("${segment}") pins a component in a compose(), not a stack source. ` +
+          `The stack layer knows the system's id: pin the stack with at() instead.`,
+      );
+    }
     // The stack is the container components are built into, so it is built
     // before any component context exists.
     // eslint-disable-next-line composurecdk/lifecycle-build-must-forward-context -- root build: no enclosing component context exists

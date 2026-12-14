@@ -1,6 +1,6 @@
 import { Graph, alg, json } from "@dagrejs/graphlib";
 import { type Construct } from "constructs";
-import { buildIdOf, SCOPED_BUILD } from "./build-id.js";
+import { buildIdOf, buildSegmentOf, SCOPED_BUILD } from "./build-id.js";
 import { CyclicDependencyError } from "./cyclic-dependency-error.js";
 import { DuplicateConstructIdError } from "./duplicate-construct-id-error.js";
 import { type Lifecycle } from "./lifecycle.js";
@@ -328,9 +328,11 @@ class ComposedLifecycle<
       const innerContext = Object.fromEntries(deps.map((dep) => [dep, results[dep]]));
       const context = { ...parentContext, ...innerContext };
       const component = this.#components[key];
-      // An at()-tagged component pins its own id; otherwise derive it from the key.
-      const componentId =
-        buildIdOf(component) ?? (keyed && componentScope === scope ? key : `${id}/${key}`);
+      // An at()-tagged component pins its own id; otherwise derive it from the
+      // key, or from the segment an at.relative() tag puts in the key's place.
+      const derive = (segment: string) =>
+        keyed && componentScope === scope ? segment : `${id}/${segment}`;
+      const componentId = buildIdOf(component) ?? derive(buildSegmentOf(component) ?? key);
 
       let usedIds = idsByScope.get(componentScope);
       if (!usedIds) idsByScope.set(componentScope, (usedIds = new Set<string>()));

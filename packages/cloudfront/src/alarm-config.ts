@@ -23,7 +23,8 @@ export interface DistributionAlarmConfig {
    * Alarm when the distribution's 5xx error rate is elevated.
    *
    * Metric: `AWS/CloudFront 5xxErrorRate`, statistic Average, period 1 minute.
-   * Default threshold: > 5 (5% error rate).
+   *
+   * @default - enabled, threshold > 5 (5% error rate)
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#CloudFront
    */
@@ -33,12 +34,13 @@ export interface DistributionAlarmConfig {
    * Alarm when origin response latency is elevated.
    *
    * Metric: `AWS/CloudFront OriginLatency`, statistic p90, period 1 minute.
-   * Default threshold: > 5000ms (5 seconds).
    *
    * Requires [additional CloudFront metrics](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/viewing-cloudfront-metrics.html#monitoring-console.distributions-additional)
    * to be enabled on the distribution for this alarm to receive data.
    * With the default `treatMissingData: NOT_BREACHING`, the alarm will
    * not fire when additional metrics are not enabled.
+   *
+   * @default - enabled, threshold > 5000ms (5 seconds)
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#CloudFront
    */
@@ -74,7 +76,9 @@ export interface FunctionAlarmConfig {
    * viewer request or response.
    *
    * Metric: `AWS/CloudFront FunctionExecutionErrors`, statistic Sum,
-   * period 1 minute. Default threshold: > 0 errors.
+   * period 1 minute.
+   *
+   * @default - enabled, threshold > 0 errors
    *
    * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/monitoring-functions.html
    */
@@ -85,7 +89,9 @@ export interface FunctionAlarmConfig {
    * (e.g. malformed headers, unsupported response shape).
    *
    * Metric: `AWS/CloudFront FunctionValidationErrors`, statistic Sum,
-   * period 1 minute. Default threshold: > 0 errors.
+   * period 1 minute.
+   *
+   * @default - enabled, threshold > 0 errors
    *
    * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/monitoring-functions.html
    */
@@ -96,7 +102,9 @@ export interface FunctionAlarmConfig {
    * the 1ms compute-utilization budget.
    *
    * Metric: `AWS/CloudFront FunctionThrottles`, statistic Sum,
-   * period 1 minute. Default threshold: > 0 throttles.
+   * period 1 minute.
+   *
+   * @default - enabled, threshold > 0 throttles
    *
    * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-function-restrictions.html
    */

@@ -10,7 +10,11 @@ import { isRef, type Resolvable } from "@composurecdk/core";
  * `ITopic`, so it keeps tracking the installed `aws-cdk-lib` (ADR-0018).
  */
 export interface BounceActionOptions extends Omit<BounceProps, "topic"> {
-  /** SNS topic notified when the bounce is sent. Accepts a {@link Resolvable}. */
+  /**
+   * SNS topic notified when the bounce is sent. Accepts a {@link Resolvable}.
+   *
+   * @default - no notification
+   */
   readonly topic?: Resolvable<NonNullable<BounceProps["topic"]>>;
 }
 

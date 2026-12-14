@@ -57,7 +57,12 @@ export type FlowLogsConfig =
  * destination, or a customizable auto-managed LogGroup.
  */
 export interface VpcBuilderProps extends Omit<VpcProps, "flowLogs"> {
-  /** See {@link FlowLogsConfig}. Defaults to an auto-managed LogGroup-backed flow log. */
+  /**
+   * See {@link FlowLogsConfig}.
+   *
+   * @default - a flow log to a log group the builder creates with
+   * `@composurecdk/logs`' defaults
+   */
   flowLogs?: FlowLogsConfig;
 }
 
@@ -69,9 +74,10 @@ export interface VpcBuilderResult {
   vpc: Vpc;
 
   /**
-   * The CloudWatch LogGroup created for the auto-managed flow log, or
-   * `undefined` when the user supplied their own `destination` or
-   * disabled flow logs entirely.
+   * The CloudWatch LogGroup created for the auto-managed flow log.
+   *
+   * @default - absent when the user supplied their own `destination` or disabled
+   * flow logs
    *
    * @see https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html
    */

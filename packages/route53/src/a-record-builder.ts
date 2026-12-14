@@ -25,6 +25,8 @@ export interface ARecordBuilderProps extends Omit<ARecordProps, "zone" | "target
    * The hosted zone in which to create the record. Accepts a {@link Resolvable}
    * so a zone produced by a composed {@link createHostedZoneBuilder} can be
    * wired in via {@link ref}.
+   *
+   * @default - none; `build()` throws without one
    */
   zone?: Resolvable<NonNullable<ARecordProps["zone"]>>;
 
@@ -32,6 +34,8 @@ export interface ARecordBuilderProps extends Omit<ARecordProps, "zone" | "target
    * The record target. Accepts a {@link Resolvable} so alias targets derived
    * from composed components (e.g. a CloudFront distribution) can be wired in
    * via {@link ref} or the helpers in `./alias-targets.js`.
+   *
+   * @default - none; `build()` throws without one
    */
   target?: Resolvable<NonNullable<ARecordProps["target"]>>;
 }

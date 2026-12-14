@@ -113,6 +113,8 @@ export interface AttachedEventSource {
    * The event source mapping UUID, populated for kinds whose per-mapping
    * ESM metrics back contextual alarms (SQS and the stream kinds). The contextual
    * alarms key off this dimension.
+   *
+   * @default - absent for kinds without per-mapping ESM metrics
    */
   eventSourceMappingId?: string;
 }

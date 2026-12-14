@@ -15,14 +15,14 @@ export interface BucketDeploymentBuilderResult {
   deployment: BucketDeployment;
 
   /**
-   * The CloudWatch LogGroup created for the deployment's backing Lambda,
-   * or `undefined` if the user provided their own via the `logGroup`
-   * property.
+   * The CloudWatch LogGroup created for the deployment's backing Lambda.
    *
    * By default the builder creates a managed LogGroup using
    * {@link createLogGroupBuilder} with well-architected defaults (retention
    * policy, removal policy). This prevents the backing Lambda from
    * creating an auto-managed log group with infinite retention.
+   *
+   * @default - absent when the user provided their own `logGroup`
    *
    * @see https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3_deployment.BucketDeploymentProps.html#loggroup
    */

@@ -22,13 +22,14 @@ export interface ModelAlarmBuilderProps {
   model: Resolvable<ModelAlarmTarget>;
 
   /**
-   * Configuration for the recommended alarms. Throttle, server-error and
-   * client-error alarms are created by default; latency, time-to-first-token
-   * and quota alarms are opt-in. Set to `false` to disable them; alarms added
-   * with `addAlarm()` are unaffected.
+   * Configuration for the recommended alarms. Latency, time-to-first-token and
+   * quota alarms are opt-in. Set to `false` to disable them; alarms added with
+   * `addAlarm()` are unaffected.
    *
    * No alarm actions are configured. Use `alarmActionsPolicy` or an
    * `afterBuild` hook to route them.
+   *
+   * @default - throttle, server-error and client-error alarms
    */
   recommendedAlarms?: ModelAlarmConfig | false;
 }

@@ -20,7 +20,8 @@ export interface InstanceAlarmConfig {
    * Alarm when CPU utilization is sustained at a high level.
    *
    * Metric: `AWS/EC2 CPUUtilization`, statistic Average, period 1 minute.
-   * Default threshold: > 80% over 5 consecutive minutes.
+   *
+   * @default - enabled, threshold > 80% over 5 consecutive minutes
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EC2
    */
@@ -30,7 +31,8 @@ export interface InstanceAlarmConfig {
    * Alarm when the instance fails its EC2 or system status checks.
    *
    * Metric: `AWS/EC2 StatusCheckFailed`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 failures over 2 consecutive minutes.
+   *
+   * @default - enabled, threshold > 0 failures over 2 consecutive minutes
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EC2
    */
@@ -41,9 +43,10 @@ export interface InstanceAlarmConfig {
    * unable to complete I/O — typically a host or storage-subsystem issue.
    *
    * Metric: `AWS/EC2 StatusCheckFailed_AttachedEBS`, statistic Maximum,
-   * period 1 minute. Default threshold: >= 1 over 10 consecutive minutes
-   * (the longer window reflects that EBS infrastructure usually self-heals
-   * within a few minutes).
+   * period 1 minute. The 10-minute window reflects that EBS infrastructure
+   * usually self-heals within a few minutes.
+   *
+   * @default - enabled, threshold >= 1 over 10 consecutive minutes
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EC2
    */
@@ -57,7 +60,9 @@ export interface InstanceAlarmConfig {
    * For other instance types this alarm is skipped entirely.
    *
    * Metric: `AWS/EC2 CPUCreditBalance`, statistic Minimum, period 5 minutes.
-   * Default threshold: < 50 credits over 3 consecutive 5-minute windows.
+   *
+   * @default - enabled for t2, t3, t3a and t4g instance types, threshold < 50
+   * credits over 3 consecutive 5-minute windows
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EC2
    * @see https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html

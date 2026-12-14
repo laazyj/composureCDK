@@ -90,20 +90,23 @@ export interface ClusterBuilderProps extends Omit<
    *
    * Mutually exclusive with `clusterParameterGroup`: a user-managed group is
    * not built (or mutated) by this builder.
+   *
+   * @default - {@link CLUSTER_PARAMETER_GROUP_DEFAULTS} alone
    */
   clusterParameters?: Record<string, string>;
 
   /**
    * Configuration for recommended CloudWatch alarms.
    *
-   * By default the builder creates recommended alarms with sensible
-   * thresholds for every applicable metric. Individual alarms can be
-   * customized or disabled. Set to `false` to disable the recommended
-   * alarms; custom alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification methods
    * are user-specific. Access alarms from the build result or use an
    * `afterBuild` hook to apply actions.
+   *
+   * @default - every alarm that applies to the cluster
    */
   recommendedAlarms?: NeptuneClusterAlarmConfig | false;
 }

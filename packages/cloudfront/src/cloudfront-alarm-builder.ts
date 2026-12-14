@@ -42,6 +42,8 @@ export interface CloudFrontAlarmBuilderProps {
    * an `afterBuild` hook) to wire SNS or other actions onto the resulting
    * alarms.
    *
+   * @default - the distribution-level and per-function alarms, all enabled
+   *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#CloudFront
    */
   recommendedAlarms?: DistributionAlarmConfig | false;

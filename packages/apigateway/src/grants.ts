@@ -10,11 +10,23 @@ import { type Grant, grantVia, type Resolvable } from "@composurecdk/core";
  * @see {@link https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-control-access-using-iam-policies-to-invoke-api.html | Control access for invoking an API}
  */
 export interface RestApiInvokeScope {
-  /** HTTP method to allow (e.g. `"GET"`), or `"*"` for any. Defaults to `*`. */
+  /**
+   * HTTP method to allow (e.g. `"GET"`), or `"*"` for any.
+   *
+   * @default "*"
+   */
   method?: string;
-  /** Resource path to allow (e.g. `"/items/*"`), or `"*"` for any. Defaults to `*`. */
+  /**
+   * Resource path to allow (e.g. `"/items/*"`), or `"*"` for any.
+   *
+   * @default "*"
+   */
   path?: string;
-  /** Deployment stage to allow (e.g. `"prod"`), or `"*"` for any. Defaults to `*`. */
+  /**
+   * Deployment stage to allow (e.g. `"prod"`), or `"*"` for any.
+   *
+   * @default "*"
+   */
   stage?: string;
 }
 

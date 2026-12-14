@@ -24,12 +24,16 @@ export interface NotifySubscribers {
    * Optional SNS topic to publish notifications to. AWS Budgets allows
    * at most one SNS subscriber per notification; route fan-out by
    * adding additional subscriptions to this single topic.
+   *
+   * @default - no SNS subscriber
    */
   sns?: ITopic | Resolvable<ITopic>;
   /**
    * Optional list of validated email addresses. Construct each value
    * via {@link email}; bare strings are rejected at compile time. The
    * combined `sns` + `emails` count must be ≤ 10.
+   *
+   * @default - no email subscribers
    */
   emails?: Email[];
 }
@@ -61,7 +65,9 @@ export interface NotificationEntry {
    */
   threshold: number;
   subscribers: NotifySubscribers;
+  /** @default "GREATER_THAN" */
   comparisonOperator?: "GREATER_THAN" | "LESS_THAN" | "EQUAL_TO";
+  /** @default "PERCENTAGE" */
   thresholdType?: "PERCENTAGE" | "ABSOLUTE_VALUE";
 }
 

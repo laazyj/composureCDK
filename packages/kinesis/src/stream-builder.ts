@@ -44,21 +44,25 @@ export interface StreamBuilderProps extends Omit<StreamProps, "encryptionKey"> {
    * The inner type is read from CDK's own prop rather than named as `IKey`, so
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction
    * (ADR-0018) — see the table in `@composurecdk/kms`'s README.
+   *
+   * @default - none; the stream uses the AWS managed key
+   * (`StreamEncryption.MANAGED`)
    */
   encryptionKey?: Resolvable<NonNullable<StreamProps["encryptionKey"]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates the recommended alarms in
-   * {@link STREAM_ALARM_DEFAULTS}, with the iterator-age threshold derived
-   * from the stream's `retentionPeriod`. Individual alarms can be customized
-   * or disabled. Set to `false` to disable the recommended alarms; custom
-   * alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification methods are
    * user-specific. Access alarms from the build result or use an `afterBuild`
    * hook to apply actions.
+   *
+   * @default - the alarms in {@link STREAM_ALARM_DEFAULTS}, with the iterator-age
+   * threshold derived from the stream's `retentionPeriod`
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
@@ -94,8 +98,7 @@ export interface StreamBuilderResult {
    * `encryptionKey`, or the one CDK creates for `encryption:
    * StreamEncryption.KMS` without a key.
    *
-   * `undefined` when the stream uses the AWS-managed key (the default) or is
-   * unencrypted.
+   * @default - absent when the stream uses the AWS managed key or is unencrypted
    */
   key?: IKey;
 }

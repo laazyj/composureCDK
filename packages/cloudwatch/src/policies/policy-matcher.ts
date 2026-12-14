@@ -55,7 +55,9 @@ export interface AlarmMatchContext {
 /** Common scoping flags shared by every alarm-policy rule shape. */
 export interface AlarmRuleScope {
   match: AlarmMatcher | AlarmMatcher[];
+  /** @default false */
   singleOnly?: boolean;
+  /** @default false */
   compositeOnly?: boolean;
 }
 

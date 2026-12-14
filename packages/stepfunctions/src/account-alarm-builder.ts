@@ -44,12 +44,13 @@ const ACCOUNT_METRICS: AccountMetrics = {
 /** Configuration properties for {@link createAccountAlarmBuilder}. */
 export interface AccountAlarmBuilderProps {
   /**
-   * The recommended alarms: see {@link AccountAlarmConfig}. `openExecutions`
-   * and `openMapRuns` are on by default; the rest are opt-in. Set to `false`
-   * to disable them; alarms added with `addAlarm()` are unaffected.
+   * The recommended alarms: see {@link AccountAlarmConfig}. Set to `false` to
+   * disable them; alarms added with `addAlarm()` are unaffected.
    *
    * No alarm actions are configured. Use `alarmActionsPolicy` or an
    * `afterBuild` hook to route them.
+   *
+   * @default - `openExecutions` and `openMapRuns` alarms; the rest are opt-in
    */
   recommendedAlarms?: AccountAlarmConfig | false;
 }

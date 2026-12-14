@@ -32,6 +32,9 @@ export interface TableBuilderProps extends Omit<TableProps, "encryptionKey" | "r
    * The inner type is read from CDK's own prop rather than named as `IKey`, so
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction
    * (ADR-0018) — see the table in `@composurecdk/kms`'s README.
+   *
+   * @default - no customer managed key; the table is encrypted with the AWS managed
+   * key (`TableEncryption.AWS_MANAGED`)
    */
   encryptionKey?: Resolvable<NonNullable<TableProps["encryptionKey"]>>;
 
@@ -45,20 +48,23 @@ export interface TableBuilderProps extends Omit<TableProps, "encryptionKey" | "r
    *
    * The policy is part of the table resource, so a statement cannot name the
    * table's own ARN: use `resources: ["*"]`, which means this table.
+   *
+   * @default - no resource policy
    */
   resourcePolicy?: Resolvable<NonNullable<TableProps["resourcePolicy"]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds for server-side errors and read/write throttling. Individual
-   * alarms can be customized or disabled. Set to `false` to disable the
-   * recommended alarms; custom alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification methods are
    * user-specific. Access alarms from the build result or use an `afterBuild`
    * hook to apply actions.
+   *
+   * @default - system-error, read-throttle and write-throttle alarms
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#DynamoDB
    */
@@ -74,9 +80,10 @@ export interface TableBuilderResult {
   table: Table;
 
   /**
-   * The table's DynamoDB Streams ARN, or `undefined` when no stream is
-   * configured. Surfaced directly so a downstream consumer (e.g. a Lambda
-   * `DynamoEventSource`) can be wired via `ref()`.
+   * The table's DynamoDB Streams ARN. Surfaced directly so a downstream
+   * consumer (e.g. a Lambda `DynamoEventSource`) can be wired via `ref()`.
+   *
+   * @default - absent when no stream is configured
    */
   tableStreamArn?: string;
 

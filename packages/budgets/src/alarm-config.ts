@@ -59,6 +59,8 @@ export interface BudgetAlarmConfig {
    * Pass `false` to disable, or supply an
    * {@link EstimatedChargesAlarmConfig} to enable with a specific
    * monetary threshold.
+   *
+   * @default - no `EstimatedCharges` alarm
    */
   estimatedCharges?: EstimatedChargesAlarmConfig | false;
 }

@@ -22,6 +22,8 @@ export interface RestApiBuilderPropsBase {
    *
    * The policy is part of the API resource, so a statement cannot name the
    * API's own ARN: use the relative `execute-api:/stage/METHOD/path` form.
+   *
+   * @default - no resource policy
    */
   policy?: Resolvable<NonNullable<RestApiBaseProps["policy"]>>;
 
@@ -30,6 +32,8 @@ export interface RestApiBuilderPropsBase {
    * with `certificate` widened to a {@link Resolvable}. `securityPolicy`
    * defaults per {@link DOMAIN_NAME_DEFAULTS}; set `endpointType` to match the
    * API. See the README's "Custom domain" section.
+   *
+   * @default - no custom domain name
    */
   domainName?: Omit<NonNullable<RestApiBaseProps["domainName"]>, "certificate"> & {
     certificate: Resolvable<NonNullable<RestApiBaseProps["domainName"]>["certificate"]>;
@@ -50,27 +54,32 @@ export interface RestApiBuilderPropsBase {
    *
    * This setting is ignored when `deployOptions.accessLogDestination` is
    * provided — the user-supplied destination takes precedence.
+   *
+   * @default true
    */
   accessLogging?: AccessLoggingConfig;
 
   /**
-   * Whether the builder manages the stage's execution log group. On by
-   * default; see {@link ExecutionLoggingConfig}. The group is returned in the
-   * build result as `executionLogGroup`.
+   * Whether the builder manages the stage's execution log group; see
+   * {@link ExecutionLoggingConfig}. The group is returned in the build result
+   * as `executionLogGroup`.
+   *
+   * @default true
    */
   executionLogging?: ExecutionLoggingConfig;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms for client error rate,
-   * server error rate, and latency. Individual alarms can be customized or
-   * disabled. Set to `false` to disable the recommended alarms; custom
-   * alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification
    * methods are user-specific. Access alarms from the build result
    * or use an `afterBuild` hook to apply actions.
+   *
+   * @default - client error rate, server error rate and latency alarms
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#ApiGateway
    */
@@ -88,21 +97,26 @@ export interface RestApiBuilderResultBase<T extends RestApiBase> {
   api: T;
 
   /**
-   * The CloudWatch log group created for access logging, or `undefined` if
-   * access logging was disabled or the user provided their own destination.
+   * The CloudWatch log group created for access logging.
+   *
+   * @default - absent when access logging is disabled or the user provided their own
+   * destination
    */
   accessLogGroup?: LogGroup;
 
   /**
-   * The CloudWatch log group created for the stage's execution logs, or
-   * `undefined` if execution logging is off or `executionLogging` is `false`.
+   * The CloudWatch log group created for the stage's execution logs.
+   *
+   * @default - absent when execution logging is off or `executionLogging` is `false`
    */
   executionLogGroup?: LogGroup;
 
   /**
-   * The mapping of the custom domain (`api.domainName`) to the API, or
-   * `undefined` if no `domainName` is set. CDK maps a multi-level `basePath`
-   * (`"a/b"`) with a `CfnApiMapping`, and any other with a `BasePathMapping`.
+   * The mapping of the custom domain (`api.domainName`) to the API. CDK maps a
+   * multi-level `basePath` (`"a/b"`) with a `CfnApiMapping`, and any other with
+   * a `BasePathMapping`.
+   *
+   * @default - absent when no `domainName` is set
    */
   basePathMapping?: BasePathMapping | CfnApiMapping;
 

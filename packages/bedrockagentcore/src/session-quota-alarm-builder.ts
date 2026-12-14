@@ -34,6 +34,7 @@ export type SessionQuotaAlarmConfig = Partial<Record<SessionService, QuotaAlarmC
 
 /** Configuration properties for {@link createSessionQuotaAlarmBuilder}. */
 export interface SessionQuotaAlarmBuilderProps {
+  /** @default - no alarms; each is opt-in */
   recommendedAlarms?: SessionQuotaAlarmConfig;
 }
 

@@ -135,6 +135,8 @@ export interface RestrictRegionsOptions {
    * Further actions to leave out of the region check, added to
    * {@link GLOBAL_SERVICE_ACTIONS}. Use it for a global service missing from
    * that list, or for a cross-region call your workloads make.
+   *
+   * @default - only {@link GLOBAL_SERVICE_ACTIONS}
    */
   exemptActions?: string[];
 }

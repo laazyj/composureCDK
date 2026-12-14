@@ -37,11 +37,12 @@ export interface KinesisStreamEventSourceProps extends Omit<
   "onFailure" | "startingPosition"
 > {
   /**
-   * Where to start reading the stream. Optional here — unlike CDK's
-   * {@link KinesisEventSourceProps} — because
-   * {@link DEFAULT_KINESIS_EVENT_SOURCE_PROPS} supplies
-   * {@link StartingPosition.LATEST} when omitted. `AT_TIMESTAMP` also needs
-   * `startingPositionTimestamp`.
+   * Where to start reading the stream. Optional here, unlike in CDK's
+   * {@link KinesisEventSourceProps}, because
+   * {@link DEFAULT_KINESIS_EVENT_SOURCE_PROPS} supplies it. `AT_TIMESTAMP` also
+   * needs `startingPositionTimestamp`.
+   *
+   * @default StartingPosition.LATEST
    */
   startingPosition?: StartingPosition;
 
@@ -59,6 +60,8 @@ export interface KinesisStreamEventSourceProps extends Omit<
    * `IEventSourceDlq`, so it keeps tracking that type as CDK moves it
    * (ADR-0018). The `IQueue` arm is the builder's own convenience and has no
    * CDK prop to read from; nor does the `IBucket` arm.
+   *
+   * @default - no destination; records that exhaust retries are dropped
    *
    * @see https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html
    */

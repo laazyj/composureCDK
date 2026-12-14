@@ -34,8 +34,10 @@ export interface AlarmSpec<T extends IConstruct> {
   /** The resource's metric, given the 1-minute period every alarm here uses. */
   metric: (target: T, options: MetricOptions) => AlarmMetric;
   /**
-   * Which resources the alarm applies to; every one when unset. `label` names
-   * them in the warning raised when the alarm is configured on another.
+   * Which resources the alarm applies to. `label` names them in the warning
+   * raised when the alarm is configured on another.
+   *
+   * @default - every resource
    */
   appliesTo?: { test: (target: T) => boolean; label: string };
   /** What the alarm firing means, without its threshold. */

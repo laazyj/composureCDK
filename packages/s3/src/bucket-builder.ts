@@ -63,7 +63,11 @@ export interface BucketBuilderProps extends Omit<
   BucketProps,
   "serverAccessLogsBucket" | "serverAccessLogsPrefix" | "encryptionKey"
 > {
-  /** See {@link ServerAccessLogsConfig}. Defaults to `{ prefix: "logs/" }`. */
+  /**
+   * See {@link ServerAccessLogsConfig}.
+   *
+   * @default `{ prefix: "logs/" }`
+   */
   serverAccessLogs?: ServerAccessLogsConfig;
 
   /**
@@ -80,6 +84,9 @@ export interface BucketBuilderProps extends Omit<
    * The inner type is read from CDK's own prop rather than named as `IKey`, so
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction
    * (ADR-0018) — see the table in `@composurecdk/kms`'s README.
+   *
+   * @default - no customer managed key; the bucket uses SSE-S3
+   * (`BucketEncryption.S3_MANAGED`)
    */
   encryptionKey?: Resolvable<NonNullable<BucketProps["encryptionKey"]>>;
 
@@ -95,6 +102,8 @@ export interface BucketBuilderProps extends Omit<
    * methods are user-specific. Access alarms from the build result
    * or use an `afterBuild` hook to apply actions.
    *
+   * @default - 5xx and 4xx error alarms for each entry in {@link BucketProps.metrics}
+   *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#S3
    */
   recommendedAlarms?: BucketAlarmConfig | false;
@@ -109,8 +118,10 @@ export interface BucketBuilderResult {
   bucket: Bucket;
 
   /**
-   * The S3 bucket created for access logging, or `undefined` if access
-   * logging was disabled or the user provided their own destination.
+   * The S3 bucket created for access logging.
+   *
+   * @default - absent when access logging is disabled or the user provided their
+   * own destination
    */
   accessLogsBucket?: Bucket;
 

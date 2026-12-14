@@ -18,21 +18,33 @@ export interface BuildAndSynthOptions {
   /**
    * Replaces — not merges with — the props the fixture was created with. Pass
    * `{}` for an environment-agnostic stack where the fixture supplies an `env`.
+   *
+   * @default - the fixture's `stackProps`
    */
   readonly stackProps?: StackProps;
-  /** Forwarded as `build`'s third argument. */
+  /**
+   * Forwarded as `build`'s third argument.
+   *
+   * @default - no context
+   */
   readonly context?: Record<string, object>;
 }
 
 /** What a fixture fixes for every call it makes. */
 export interface FixtureOptions<B> {
-  /** Applied to every call, unless the call passes its own. */
+  /**
+   * Applied to every call, unless the call passes its own.
+   *
+   * @default - no props, so an environment-agnostic stack
+   */
   readonly stackProps?: StackProps;
   /**
    * Applied to every builder before `configure`, for setup the whole suite
    * shares. Use it where that setup needs the stack — a hosted zone to
    * validate a certificate against, say. Where it does not, seed inside
    * `factory` instead.
+   *
+   * @default - no shared setup
    */
   readonly seed?: (builder: B, stack: Stack) => void;
 }

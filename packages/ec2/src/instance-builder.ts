@@ -89,10 +89,9 @@ export interface InstanceBuilderProps extends Omit<
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds for every applicable metric. Individual alarms can be
-   * customized or disabled. Set to `false` to disable the recommended
-   * alarms; custom alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification methods
    * are user-specific. Access alarms from the build result or use an
@@ -101,6 +100,8 @@ export interface InstanceBuilderProps extends Omit<
    * Contextual alarms (`cpuCreditBalance`) are only created when the
    * corresponding instance configuration is present — e.g., burstable
    * T-family instance types.
+   *
+   * @default - every alarm that applies to the instance
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EC2
    */

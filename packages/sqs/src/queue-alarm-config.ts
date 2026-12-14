@@ -24,13 +24,15 @@ export interface QueueAlarmConfig {
    * waiting longer than the configured threshold.
    *
    * On a primary queue this is the primary signal that consumers are
-   * falling behind (default threshold: > 300 seconds). On a dead-letter
-   * queue it signals messages approaching the end of the queue's
-   * `retentionPeriod` unattended (default threshold: 75% of the
-   * retention period — see {@link DLQ_ALARM_DEFAULTS}).
+   * falling behind. On a dead-letter queue it signals messages approaching
+   * the end of the queue's `retentionPeriod` unattended; see
+   * {@link DLQ_ALARM_DEFAULTS}.
    *
    * Metric: `AWS/SQS ApproximateAgeOfOldestMessage`, statistic Maximum,
    * period 1 minute.
+   *
+   * @default - enabled; threshold > 300 seconds on a primary queue, or 75% of the
+   * retention period on a dead-letter queue
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SQS
    */
@@ -41,12 +43,11 @@ export interface QueueAlarmConfig {
    * messages approaches the SQS quota of 120,000 per queue. A breach
    * means new messages will start being rejected.
    *
-   * Enabled by default on primary queues (threshold: > 90,000 — 75% of
-   * the quota). Disabled by default on dead-letter queues, where nothing
-   * is normally in flight.
-   *
    * Metric: `AWS/SQS ApproximateNumberOfMessagesNotVisible`, statistic
    * Maximum, period 1 minute.
+   *
+   * @default - enabled on a primary queue, threshold > 90,000 (75% of the quota);
+   * disabled on a dead-letter queue, where nothing is normally in flight
    *
    * @see https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html#quotas-in-flight
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SQS
@@ -57,18 +58,19 @@ export interface QueueAlarmConfig {
    * Alarm when the queue has visible (available-to-receive) messages
    * above the threshold.
    *
-   * Disabled by default on a primary queue — messages waiting to be
-   * consumed are the normal state, and no generic threshold suits every
-   * workload's processing capacity. Enable it explicitly with a
-   * threshold sized to your consumers; enabling it on a primary queue
-   * without a threshold throws at build.
+   * On a primary queue, messages waiting to be consumed are the normal
+   * state, and no generic threshold suits every workload's processing
+   * capacity: enable it with a threshold sized to your consumers. Enabling
+   * it on a primary queue without a threshold throws at build.
    *
-   * Enabled by default on a dead-letter queue, where any message present
-   * is itself the alert (default threshold: > 0). See
+   * On a dead-letter queue any message present is itself the alert. See
    * {@link DLQ_ALARM_DEFAULTS}.
    *
    * Metric: `AWS/SQS ApproximateNumberOfMessagesVisible`, statistic
    * Maximum, period 1 minute.
+   *
+   * @default - disabled on a primary queue; enabled on a dead-letter queue,
+   * threshold > 0
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SQS
    */

@@ -55,20 +55,23 @@ export interface TopicBuilderProps extends Omit<TopicProps, "masterKey"> {
    * The inner type is read from CDK's own prop rather than named as `IKey`, so
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction
    * (ADR-0018) — see the table in `@composurecdk/kms`'s README.
+   *
+   * @default - none; the topic is unencrypted at rest
    */
   masterKey?: Resolvable<NonNullable<TopicProps["masterKey"]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds for every applicable metric. Individual alarms can be
-   * customized or disabled. Set to `false` to disable the recommended
-   * alarms; custom alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification
    * methods are user-specific. Access alarms from the build result
    * or use an `afterBuild` hook to apply actions.
+   *
+   * @default - every alarm that applies to the topic
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SNS
    */
@@ -114,8 +117,9 @@ export interface TopicBuilderResult {
    * to it rather than creating another `TopicPolicy` — see the README's
    * "Topic Access Policy" section.
    *
-   * `undefined` when the topic had no policy statements at build time; a
-   * policy CDK creates later is not reflected here.
+   * A policy CDK creates after the build is not reflected here.
+   *
+   * @default - absent when the topic had no policy statements at build time
    */
   policy?: TopicPolicy;
 }
@@ -162,6 +166,8 @@ export interface AllowServicePublishOptions {
    * Conditions on the statement — typically `aws:SourceAccount`, to guard
    * against the
    * {@link https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html | confused deputy problem}.
+   *
+   * @default - no conditions
    */
   conditions?: PolicyStatementProps["conditions"];
 }

@@ -22,6 +22,8 @@ export interface SdkCallConfig {
    * Parameters passed to the SDK call. A concrete record, or a {@link Ref}
    * resolved against the build context so the call can reference a sibling
    * component's output.
+   *
+   * @default - no parameters
    */
   parameters?: Resolvable<Record<string, unknown>>;
 
@@ -29,16 +31,31 @@ export interface SdkCallConfig {
    * The physical resource id of the custom resource. Keep it stable across
    * updates — returning a different id makes CloudFormation treat the resource
    * as replaced and fire a `Delete` for the previous id.
+   *
+   * @default - no physical resource id; `onCreate` needs one, and `onUpdate`
+   * passes the previous one through
    */
   physicalResourceId?: PhysicalResourceId;
 
-  /** Response-field paths to make available via `getResponseField(...)`. */
+  /**
+   * Response-field paths to make available via `getResponseField(...)`.
+   *
+   * @default - all response fields
+   */
   outputPaths?: string[];
 
-  /** Regex of error codes to swallow rather than fail the deployment on. */
+  /**
+   * Regex of error codes to swallow rather than fail the deployment on.
+   *
+   * @default - no errors are swallowed
+   */
   ignoreErrorCodesMatching?: string;
 
-  /** Region to make the call in, if different from the stack's region. */
+  /**
+   * Region to make the call in, if different from the stack's region.
+   *
+   * @default - the stack's region
+   */
   region?: string;
 }
 

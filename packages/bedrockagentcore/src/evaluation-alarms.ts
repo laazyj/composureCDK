@@ -15,6 +15,8 @@ export interface OnlineEvaluationAlarmConfig {
    * Alarm when an evaluator's average score falls below the threshold,
    * keyed by the evaluator's metric name, e.g. `Builtin.Helpfulness`.
    *
+   * @default - no score alarms
+   *
    * @see https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec05.html
    */
   scores?: Record<string, AlarmConfig & { threshold: number }>;

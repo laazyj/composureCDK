@@ -64,8 +64,9 @@ export interface FunctionEntry {
 
   /**
    * The {@link InlineFunctionDefinition.recommendedAlarms} value the user
-   * supplied for this function. Omitted entirely when the user did not
-   * provide one — consumers should treat that as "use defaults".
+   * supplied for this function.
+   *
+   * @default - absent when the user supplied none, which means the defaults
    */
   recommendedAlarms?: FunctionAlarmConfig | false;
 }
@@ -93,8 +94,9 @@ export interface InlineFunctionDefinition {
 
   /**
    * Explicit physical name for the function. Useful when operators search
-   * CloudWatch logs or metrics by function name rather than by ARN. If omitted,
-   * CDK generates a name derived from the construct path.
+   * CloudWatch logs or metrics by function name rather than by ARN.
+   *
+   * @default - CDK generates a name derived from the construct path
    */
   functionName?: string;
 
@@ -104,7 +106,11 @@ export interface InlineFunctionDefinition {
    */
   runtime?: FunctionRuntime;
 
-  /** Optional comment stored on the function resource. */
+  /**
+   * Optional comment stored on the function resource.
+   *
+   * @default - the function name, as CDK sets it
+   */
   comment?: string;
 
   /**
@@ -119,19 +125,22 @@ export interface InlineFunctionDefinition {
    * tracks the `IKeyValueStore` → `IKeyValueStoreRef` migration in either
    * direction, the same way {@link DistributionBuilderProps.certificate}
    * does.
+   *
+   * @default - no key-value store
    */
   keyValueStore?: Resolvable<NonNullable<FunctionProps["keyValueStore"]>>;
 
   /**
-   * Per-function alarm configuration. Defaults to the three AWS-recommended
-   * alarms (execution errors, validation errors, throttles) each with
-   * threshold 0. Set to `false` to disable all alarms for this function, or
-   * override individual alarms via their config entry.
+   * Per-function alarm configuration. Set to `false` to disable all alarms for
+   * this function, or override individual alarms via their config entry.
    *
    * **Region requirement:** CloudFront metrics are emitted in `us-east-1`
    * only. CloudWatch alarms are regional, so these alarms will only fire if
    * the containing stack is deployed in `us-east-1`. The builder emits a
    * synth-time warning if this isn't the case.
+   *
+   * @default - execution-error, validation-error and throttle alarms, each with
+   * threshold 0
    *
    * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/monitoring-functions.html
    */
@@ -151,6 +160,8 @@ export interface DefaultBehaviorConfig extends Omit<AddBehaviorOptions, "functio
   /**
    * CloudFront Functions to associate with the default behavior. At most one
    * function per {@link FunctionEventType} is allowed.
+   *
+   * @default - no functions
    */
   functions?: InlineFunctionDefinition[];
 }
@@ -173,6 +184,8 @@ export interface AdditionalBehaviorConfig extends Omit<
   /**
    * CloudFront Functions to associate with this behavior. At most one
    * function per {@link FunctionEventType} is allowed.
+   *
+   * @default - no functions
    */
   functions?: InlineFunctionDefinition[];
 }
@@ -189,8 +202,11 @@ export interface AdditionalBehaviorConfig extends Omit<
  * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging-legacy-s3.html
  */
 export interface LegacyAccessLogsConfig {
+  /** @default - a bucket the builder creates, with ACLs enabled */
   destination?: IBucket;
+  /** @default - no prefix */
   prefix?: string;
+  /** @default false */
   includeCookies?: boolean;
   /**
    * Customize the auto-created logging sub-builder. Receives the builder
@@ -200,6 +216,9 @@ export interface LegacyAccessLogsConfig {
    * The callback receives the build context, so anything `IBucketBuilder`
    * accepts as a `Resolvable` can be a `ref` to a sibling component.
    * Declare that component as a dependency.
+   *
+   * @default - the access-logs bucket builder's defaults, with
+   * `objectOwnership: BUCKET_OWNER_PREFERRED`
    */
   configure?: (b: IBucketBuilder) => IBucketBuilder;
 }
@@ -240,8 +259,9 @@ export interface DistributionBuilderProps extends Omit<
   | "webAclId"
 > {
   /**
-   * See {@link AccessLogsConfig}. Defaults to `{ v2: {} }` in `us-east-1`,
-   * otherwise to `{ prefix: "logs/" }`.
+   * See {@link AccessLogsConfig}.
+   *
+   * @default - `{ v2: {} }` in `us-east-1`, otherwise `{ prefix: "logs/" }`
    */
   accessLogs?: AccessLogsConfig;
 
@@ -256,6 +276,8 @@ export interface DistributionBuilderProps extends Omit<
    * `ICertificate`, so it tracks the `acm.ICertificate` →
    * `acm.ICertificateRef` migration in either direction — see the note in
    * this package's README.
+   *
+   * @default - the CloudFront wildcard certificate (`*.cloudfront.net`)
    */
   certificate?: Resolvable<NonNullable<DistributionProps["certificate"]>>;
 
@@ -267,6 +289,8 @@ export interface DistributionBuilderProps extends Omit<
    *
    * The inner type is read from CDK's own prop, so it tracks the installed
    * `aws-cdk-lib`.
+   *
+   * @default - no web ACL
    */
   webAclId?: Resolvable<NonNullable<DistributionProps["webAclId"]>>;
 
@@ -275,6 +299,9 @@ export interface DistributionBuilderProps extends Omit<
    * {@link IDistributionBuilder.origin}. Inline CloudFront Functions declared
    * in `functions` are created by the builder and receive path-scoped alarms
    * automatically.
+   *
+   * @default - redirects HTTP to HTTPS and applies the `SECURITY_HEADERS` response
+   * headers policy
    */
   defaultBehavior?: DefaultBehaviorConfig;
 
@@ -307,6 +334,8 @@ export interface DistributionBuilderProps extends Omit<
    * are user-specific. Access alarms from the build result or use an
    * `afterBuild` hook to apply actions.
    *
+   * @default - 5xx error rate and origin latency alarms, plus each function's alarms
+   *
    * @example Tighter dist-level threshold; function alarms unchanged.
    * ```ts
    * createDistributionBuilder()
@@ -336,14 +365,17 @@ export interface DistributionBuilderResult {
   distribution: Distribution;
 
   /**
-   * The S3 bucket created for access logging, or `undefined` if access
-   * logging was disabled or the user provided their own destination.
+   * The S3 bucket created for access logging.
+   *
+   * @default - absent when access logging is disabled or the user provided their
+   * own destination
    */
   accessLogsBucket?: Bucket;
 
   /**
-   * The CloudWatch Logs delivery resources, when access logs use
-   * standard logging (v2).
+   * The CloudWatch Logs delivery resources.
+   *
+   * @default - absent unless the builder built a standard logging (v2) delivery
    */
   logDelivery?: StandardLogDelivery;
 

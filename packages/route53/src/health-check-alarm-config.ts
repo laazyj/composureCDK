@@ -24,15 +24,16 @@ export interface HealthCheckAlarmConfig {
    * statistic — it surfaces "at least one Route 53 checker sees it down"
    * during the period.
    *
-   * Default threshold: `< 1` for one consecutive 1-minute period.
-   * Default `treatMissingData: breaching` — missing data is treated as
-   * unhealthy, matching the AWS example.
+   * Missing data is treated as unhealthy, matching the AWS example.
    *
    * Note: `AWS/Route53` metrics are emitted only in `us-east-1`. Alarms
    * created against this metric in any other region will never receive
    * data. The builder emits a synth-time warning when this happens; for
    * stacks outside `us-east-1`, route the alarm into a `us-east-1` stack
    * via `createHealthCheckAlarmBuilder()` and `compose().withStacks()`.
+   *
+   * @default - enabled, threshold `< 1` for one consecutive 1-minute period, with
+   * `treatMissingData: breaching`
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Route53
    */

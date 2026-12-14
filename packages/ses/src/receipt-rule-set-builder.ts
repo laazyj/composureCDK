@@ -28,14 +28,16 @@ export interface ReceiptRuleSetBuilderResult {
   /** Rules added via {@link IReceiptRuleSetBuilder.rule}, keyed and in order. */
   rules: Record<string, ReceiptRule>;
   /**
-   * The activation custom resource. Present unless activation was disabled with
-   * `.activate(false)`.
+   * The activation custom resource.
+   *
+   * @default - absent when activation was disabled with `.activate(false)`
    */
   activation?: CustomResource;
   /**
    * The log group the activation provider's Lambdas write to, with the
-   * `@composurecdk/logs` retention and removal defaults. Present unless
-   * activation was disabled with `.activate(false)`.
+   * `@composurecdk/logs` retention and removal defaults.
+   *
+   * @default - absent when activation was disabled with `.activate(false)`
    */
   activationLogGroup?: LogGroup;
 }

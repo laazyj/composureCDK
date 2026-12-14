@@ -21,9 +21,17 @@ import { HTTPS_RECORD_DEFAULTS } from "./defaults.js";
  * `aws-cdk-lib` (ADR-0018).
  */
 export interface HttpsRecordBuilderProps extends Omit<HttpsRecordProps, "zone" | "target"> {
-  /** The hosted zone in which to create the record. */
+  /**
+   * The hosted zone in which to create the record.
+   *
+   * @default - none; `build()` throws without one
+   */
   zone?: Resolvable<NonNullable<HttpsRecordProps["zone"]>>;
-  /** The record target — mutually exclusive with `values`. */
+  /**
+   * The record target — mutually exclusive with `values`.
+   *
+   * @default - none; set exactly one of `target` or `values`, or `build()` throws
+   */
   target?: Resolvable<NonNullable<HttpsRecordProps["target"]>>;
 }
 

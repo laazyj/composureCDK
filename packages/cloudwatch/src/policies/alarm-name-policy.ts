@@ -31,21 +31,47 @@ export interface AlarmNameTransformContext extends AlarmMatchContext {
  * - Multiple matched rules layer in declaration order.
  */
 export interface AlarmNameRule extends AlarmRuleScope {
-  /** Prepended to the current name with the configured separator. */
+  /**
+   * Prepended to the current name with the configured separator.
+   *
+   * @default - no prefix
+   */
   prefix?: string;
-  /** Appended to the current name with the configured separator. */
+  /**
+   * Appended to the current name with the configured separator.
+   *
+   * @default - no suffix
+   */
   suffix?: string;
-  /** Full transform — wins over `prefix`/`suffix` on the same rule. */
+  /**
+   * Full transform — wins over `prefix`/`suffix` on the same rule.
+   *
+   * @default - `prefix` and `suffix` decorate the name
+   */
   transform?: (ctx: AlarmNameTransformContext) => AlarmName;
-  /** When `true`, this rule's `prefix`/`suffix` replace `defaults` rather than layering on top. */
+  /**
+   * When `true`, this rule's `prefix`/`suffix` replace `defaults` rather than
+   * layering on top.
+   *
+   * @default false
+   */
   replaceDefaults?: boolean;
 }
 
 /** Configuration for {@link alarmNamePolicy}. */
 export interface AlarmNamePolicyConfig {
-  /** Decorations applied to every alarm unless a matching rule sets `replaceDefaults: true`. */
+  /**
+   * Decorations applied to every alarm unless a matching rule sets
+   * `replaceDefaults: true`.
+   *
+   * @default - no default decorations
+   */
   defaults?: Pick<AlarmNameRule, "prefix" | "suffix">;
-  /** Ordered list of rules. All matching rules contribute. */
+  /**
+   * Ordered list of rules. All matching rules contribute.
+   *
+   * @default - no rules
+   */
   rules?: AlarmNameRule[];
   /**
    * Separator between prefix / current-name / suffix segments.

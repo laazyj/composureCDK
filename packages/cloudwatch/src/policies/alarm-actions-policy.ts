@@ -26,24 +26,44 @@ export type AlarmActions =
 
 /** A set of actions, one {@link AlarmActions} per alarm state. All are optional. */
 export interface AlarmActionSet {
+  /** @default - no alarm actions */
   alarmActions?: AlarmActions;
+  /** @default - no OK actions */
   okActions?: AlarmActions;
+  /** @default - no insufficient-data actions */
   insufficientDataActions?: AlarmActions;
 }
 
 /** A rule: a matcher (or matchers) plus an action set, with optional scoping flags. */
 export interface AlarmActionRule extends AlarmActionSet, AlarmRuleScope {
-  /** When this rule matches, suppress `defaults` for the alarm. */
+  /**
+   * When this rule matches, suppress `defaults` for the alarm.
+   *
+   * @default false
+   */
   replaceDefaults?: boolean;
 }
 
 /** Configuration for {@link alarmActionsPolicy}. */
 export interface AlarmActionsPolicyConfig {
-  /** Actions applied to every matched alarm unless a matching rule sets `replaceDefaults: true`. */
+  /**
+   * Actions applied to every matched alarm unless a matching rule sets
+   * `replaceDefaults: true`.
+   *
+   * @default - no default actions
+   */
   defaults?: AlarmActionSet;
-  /** Ordered list of overrides. All matching rules contribute (append semantics). */
+  /**
+   * Ordered list of overrides. All matching rules contribute (append semantics).
+   *
+   * @default - no rules
+   */
   rules?: AlarmActionRule[];
-  /** Skip alarms that already have non-empty `alarmActions`. */
+  /**
+   * Skip alarms that already have non-empty `alarmActions`.
+   *
+   * @default false
+   */
   skipIfAlreadyConfigured?: boolean;
 }
 

@@ -45,9 +45,17 @@ const MIN_ROLLBACK_INTERVAL = Duration.minutes(5);
 
 /** Options for {@link canaryDeployment} and {@link linearDeployment}. */
 export interface GradualDeploymentOptions {
-  /** Traffic shifted per increment, 1–99. */
+  /**
+   * Traffic shifted per increment, 1–99.
+   *
+   * @default - 10 for {@link canaryDeployment}, 20 for {@link linearDeployment}
+   */
   readonly percentage?: number;
-  /** Time between increments, 1–2100 whole minutes. */
+  /**
+   * Time between increments, 1–2100 whole minutes.
+   *
+   * @default - 5 minutes
+   */
   readonly interval?: Duration;
 }
 
@@ -102,9 +110,19 @@ export function linearDeployment(options: GradualDeploymentOptions = {}): AliasD
 export interface StateMachineAliasAlarmConfig {
   /** Master switch: set to `false` to disable all rollback alarms. @default true */
   enabled?: boolean;
-  /** Alarm when executions through the alias fail. Metric: `AWS/States ExecutionsFailed`. */
+  /**
+   * Alarm when executions through the alias fail. Metric:
+   * `AWS/States ExecutionsFailed`.
+   *
+   * @default - enabled, threshold > 0
+   */
   executionsFailed?: AlarmConfig | false;
-  /** Alarm when executions through the alias time out. Metric: `AWS/States ExecutionsTimedOut`. */
+  /**
+   * Alarm when executions through the alias time out. Metric:
+   * `AWS/States ExecutionsTimedOut`.
+   *
+   * @default - enabled, threshold > 0
+   */
   executionsTimedOut?: AlarmConfig | false;
 }
 

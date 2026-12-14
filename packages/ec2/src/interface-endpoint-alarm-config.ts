@@ -22,12 +22,13 @@ export interface InterfaceEndpointAlarmConfig {
    * or packets are hitting the 8,500-byte PrivateLink MTU limit.
    *
    * Metric: `AWS/PrivateLinkEndpoints PacketsDropped`, statistic Sum,
-   * period 1 minute. Default threshold: > 0 over 5 consecutive 1-minute
-   * windows.
+   * period 1 minute.
    *
    * If your workload intentionally sends packets larger than 8,500 bytes
    * you may want to raise the threshold to reduce noise from expected MTU
    * drops.
+   *
+   * @default - enabled, threshold > 0 over 5 consecutive 1-minute windows
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#PrivateLinkEndpoints
    */

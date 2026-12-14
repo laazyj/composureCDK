@@ -19,15 +19,22 @@ import { createSpecAlarms } from "./alarm-specs.js";
  */
 export interface ActivityBuilderProps extends Omit<ActivityProps, "encryptionConfiguration"> {
   /**
-   * Server-side encryption of the activity's task inputs. Step Functions uses
-   * an AWS-owned key by default; pass a `CustomerManagedEncryptionConfiguration`
-   * to use your own. Changing it replaces the activity.
+   * Server-side encryption of the activity's task inputs. Pass a
+   * `CustomerManagedEncryptionConfiguration` to use your own key. Changing it
+   * replaces the activity.
+   *
+   * @default - an AWS owned key
    *
    * @see https://docs.aws.amazon.com/step-functions/latest/dg/encryption-at-rest.html
    */
   encryptionConfiguration?: Resolvable<NonNullable<ActivityProps["encryptionConfiguration"]>>;
 
-  /** The recommended CloudWatch alarms — see {@link ActivityAlarmConfig}; `false` disables them. */
+  /**
+   * The recommended CloudWatch alarms — see {@link ActivityAlarmConfig};
+   * `false` disables them.
+   *
+   * @default - failed, timed-out and heartbeat-timed-out alarms
+   */
   recommendedAlarms?: ActivityAlarmConfig | false;
 }
 

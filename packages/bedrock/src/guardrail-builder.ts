@@ -29,12 +29,18 @@ export interface GuardrailReference {
 
 /** Configuration properties for {@link createGuardrailBuilder}. */
 export interface GuardrailBuilderProps extends Omit<CfnGuardrailProps, "tags" | "kmsKeyArn"> {
-  /** A customer managed key to encrypt the guardrail with. */
+  /**
+   * A customer managed key to encrypt the guardrail with.
+   *
+   * @default - an AWS owned key
+   */
   kmsKeyArn?: Resolvable<NonNullable<CfnGuardrailProps["kmsKeyArn"]>>;
 
   /**
    * Configuration for the recommended alarms, which are all opt-in. Set to
    * `false` to disable them; alarms added with `addAlarm()` are unaffected.
+   *
+   * @default - no alarms until one is given a threshold
    */
   recommendedAlarms?: GuardrailAlarmConfig | false;
 }

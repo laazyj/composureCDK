@@ -39,6 +39,8 @@ export interface TagDefinitions<T extends object = object> {
    * Tags applied to every construct under the top-level scope. Each
    * key/value pair is validated against the AWS tag character set; invalid
    * inputs throw at configuration time.
+   *
+   * @default - no system tags
    */
   system?: Record<string, string>;
 
@@ -47,6 +49,8 @@ export interface TagDefinitions<T extends object = object> {
    * how much of it they reach. Component keys are statically checked
    * against the composed system's component keys. Each key/value pair is
    * validated identically to `system`.
+   *
+   * @default - no component tags
    */
   byComponent?: Partial<Record<keyof T & string, Record<string, string>>>;
 }

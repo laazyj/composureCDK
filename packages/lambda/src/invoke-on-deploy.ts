@@ -86,29 +86,35 @@ export interface InvokeOnDeployOptions {
    * will seed — and the resource behind any grant that writes a *resource*
    * policy rather than an identity one, such as a KMS key, since that half is
    * not attached to the role and so is not covered.
+   *
+   * @default - nothing beyond the function's own execution role
    */
   readonly after?: DependencySource[];
 
   /**
    * How long the deployment waits for the handler before failing the stack.
    *
-   * Defaults to the function's own `timeout` plus
+   * Setting it at or below the function's timeout warns under
+   * {@link INVOKE_ON_DEPLOY_TIMEOUT_WARNING_ID}; setting it above `maxTimeout`
+   * throws, because the provider would not survive the wait to report anything.
+   *
+   * @default - the function's `timeout` plus
    * {@link INVOKE_ON_DEPLOY_DEFAULTS.timeoutMargin}, capped at
-   * {@link INVOKE_ON_DEPLOY_DEFAULTS.maxTimeout}. Setting it at or below the
-   * function's timeout warns under {@link INVOKE_ON_DEPLOY_TIMEOUT_WARNING_ID};
-   * setting it above `maxTimeout` throws, because the provider would not
-   * survive the wait to report anything.
+   * {@link INVOKE_ON_DEPLOY_DEFAULTS.maxTimeout}; 2 minutes when the
+   * function's timeout is unset or a token
    */
   readonly timeout?: Duration;
 
   /**
    * Re-invoke the handler whenever its code or configuration changes.
    *
-   * `true` (the default) binds the invocation to the function's current
-   * version, so it re-runs on a handler change and is a no-op on unrelated
-   * stack updates — right for an idempotent registration. `false` invokes only
-   * on the stack's *first* deployment. Neither setting invokes on every
-   * deployment; that is not something CDK's `Trigger` offers.
+   * `true` binds the invocation to the function's current version, so it
+   * re-runs on a handler change and is a no-op on unrelated stack updates —
+   * right for an idempotent registration. `false` invokes only on the stack's
+   * *first* deployment. Neither setting invokes on every deployment; that is
+   * not something CDK's `Trigger` offers.
+   *
+   * @default true
    */
   readonly executeOnHandlerChange?: boolean;
 }

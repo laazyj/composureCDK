@@ -27,6 +27,8 @@ export interface LogGroupBuilderProps extends Omit<LogGroupProps, "encryptionKey
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction —
    * see the table in `@composurecdk/kms`'s README.
    *
+   * @default - the CloudWatch Logs service-managed key
+   *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html
    */
   encryptionKey?: Resolvable<NonNullable<LogGroupProps["encryptionKey"]>>;

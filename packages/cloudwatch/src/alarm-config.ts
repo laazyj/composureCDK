@@ -9,15 +9,20 @@ import type { AlarmName } from "./alarm-name.js";
  */
 export interface AlarmConfig {
   /**
-   * Explicit CloudWatch alarm name. When omitted, the library derives a
-   * readable default from the stack name, builder id, and alarm key.
+   * Explicit CloudWatch alarm name.
    *
    * Construct via the {@link alarmName} helper to opt into the same
    * validation the library applies to its own auto-generated names.
+   *
+   * @default - derived from the stack name, builder id and alarm key
    */
   alarmName?: AlarmName;
 
-  /** Alarm threshold. Default varies per alarm type. */
+  /**
+   * Alarm threshold.
+   *
+   * @default - the alarm's own default, which varies per alarm type
+   */
   threshold?: number;
 
   /** Number of evaluation periods before triggering. @default 1 */

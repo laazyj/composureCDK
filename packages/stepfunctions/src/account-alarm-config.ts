@@ -38,10 +38,11 @@ export interface AccountAlarmConfig {
    * `RedriveExecution` fail with `ExecutionLimitExceeded`. Express executions
    * do not count toward it.
    *
-   * Metric: `OpenExecutionCount / OpenExecutionLimit`, statistic Maximum. On
-   * by default, above 0.1 of the quota. AWS recommends a threshold of 100K or
-   * more against the 1M default, which is the same 0.1 ratio. Below about
-   * 10,000 open executions, `OpenExecutionCount` can read zero.
+   * Metric: `OpenExecutionCount / OpenExecutionLimit`, statistic Maximum. AWS
+   * recommends a threshold of 100K or more against the 1M default, a 0.1 ratio.
+   * Below about 10,000 open executions, `OpenExecutionCount` can read zero.
+   *
+   * @default - enabled, above 0.1 of the quota
    */
   openExecutions?: OpenExecutionsAlarmConfig | false;
 
@@ -49,8 +50,10 @@ export interface AccountAlarmConfig {
    * Alarm when open Distributed Map Runs near the hard quota of 1,000. Past
    * it, new Map Runs wait in a backlog.
    *
-   * Metric: `ApproximateOpenMapRunCount`, statistic Maximum. On by default,
-   * above 900, the threshold AWS recommends.
+   * Metric: `ApproximateOpenMapRunCount`, statistic Maximum. AWS recommends
+   * a threshold of 900.
+   *
+   * @default - enabled, above 900
    */
   openMapRuns?: AlarmConfig | false;
 
@@ -59,8 +62,9 @@ export interface AccountAlarmConfig {
    * below the quota. A backlog can be expected during bursts, so there is no
    * default threshold.
    *
-   * Metric: `ApproximateMapRunBacklogSize`, statistic Maximum. Opt-in; a
-   * threshold is required.
+   * Metric: `ApproximateMapRunBacklogSize`, statistic Maximum.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   mapRunBacklog?: AlarmConfig | false;
 
@@ -69,7 +73,8 @@ export interface AccountAlarmConfig {
    * token bucket.
    *
    * Metric: `ThrottledEvents` with `APIName=StartExecution`, statistic Sum.
-   * Opt-in; once enabled the default threshold is > 0.
+   *
+   * @default - disabled; pass `{}` to enable it at > 0
    */
   startExecutionThrottled?: AlarmConfig | false;
 
@@ -79,7 +84,9 @@ export interface AccountAlarmConfig {
    * covers this per machine.
    *
    * Metric: `ThrottledEvents` with `ServiceMetric=StateTransition`, statistic
-   * Sum. Opt-in; once enabled the default threshold is > 0.
+   * Sum.
+   *
+   * @default - disabled; pass `{}` to enable it at > 0
    */
   stateTransitionThrottled?: AlarmConfig | false;
 }

@@ -38,7 +38,11 @@ export function toDefinition(
 export interface ThresholdAlarmSpec {
   metricName: string;
   statistic: string;
-  /** Absent for opt-in alarms, whose threshold the caller must supply. */
+  /**
+   * The threshold and evaluation settings the alarm starts from.
+   *
+   * @default - the alarm is opt-in, and the caller supplies its threshold
+   */
   defaults?: AlarmConfigDefaults;
   describe: (threshold: number) => string;
 }

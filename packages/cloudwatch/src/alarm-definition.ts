@@ -33,7 +33,9 @@ export type AlarmMetric = Metric | MathExpression;
  */
 export interface AlarmDefinition {
   key: string;
+  /** @default - `defaultAlarmName(scope, id, key)` */
   alarmName?: AlarmName;
+  /** @default - `` `${id}${Capitalize(key)}Alarm` ``, with `key` sanitised */
   constructId?: string;
   metric: AlarmMetric;
   threshold: number;

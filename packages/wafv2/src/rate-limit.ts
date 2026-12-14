@@ -25,6 +25,7 @@ export interface RateLimitSpec {
 /** @internal — the aggregation the rule builder collects for a rate-based rule. */
 export interface RateLimitAggregation {
   readonly keys: readonly RateLimitAggregateKey[];
+  /** @default - none; required when a key aggregates on a forwarded IP */
   readonly forwardedIpConfig?: CfnWebACL.ForwardedIPConfigurationProperty;
 }
 

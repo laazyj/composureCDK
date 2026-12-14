@@ -112,6 +112,8 @@ export interface RuntimeEndpointBuilderProps extends Omit<
   /**
    * Configuration for the recommended alarms. Set to `false` to disable them;
    * alarms added with `addAlarm()` are unaffected.
+   *
+   * @default - system-error, throttle and user-error alarms
    */
   recommendedAlarms?: AgentCoreAlarmConfig | false;
 }

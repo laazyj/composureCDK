@@ -21,19 +21,30 @@ export const APEX = "@";
  * record-type DSL helper accepts these as a trailing options argument.
  */
 export interface RecordOptions {
-  /** TTL for the record set. Falls back to the underlying builder's default. */
+  /**
+   * TTL for the record set.
+   *
+   * @default - the record builder's default: 5 minutes, or 24 hours for NS and DS
+   * records
+   */
   readonly ttl?: Duration;
-  /** Optional comment passed through to the CDK construct. */
+  /**
+   * Optional comment passed through to the CDK construct.
+   *
+   * @default - no comment
+   */
   readonly comment?: string;
   /**
    * Stable construct id and result-map key for this record, decoupled from its
-   * DNS `name`. Defaults to the name, which is right for almost every record.
+   * DNS `name`. The name is right for almost every record.
    *
    * Supply it when the name is an unresolved CDK token (e.g. an SES DKIM CNAME
    * name): a token stringifies to an unstable encoding and cannot serve as a
    * construct id, so the zone DSL rejects a token name unless an explicit `id`
    * is set. Orthogonal to {@link absoluteName} — this fixes the construct id,
    * that fixes the emitted DNS name.
+   *
+   * @default - the record's `name`
    */
   readonly id?: string;
   /**
@@ -46,6 +57,8 @@ export interface RecordOptions {
    * concrete name is normalised to a single trailing dot; a token is emitted
    * as-is (CFN treats a record-set name as absolute, so no dot is appended and
    * the `..` hazard is avoided). Orthogonal to {@link id}.
+   *
+   * @default false
    */
   readonly absoluteName?: boolean;
 }
@@ -407,7 +420,11 @@ export function SVCB(
  * between A-alias (default) and AAAA-alias output.
  */
 export interface AliasRecordOptions extends RecordOptions {
-  /** When `true`, emit an AAAA alias record instead of an A alias. */
+  /**
+   * When `true`, emit an AAAA alias record instead of an A alias.
+   *
+   * @default false
+   */
   readonly ipv6?: boolean;
 }
 

@@ -23,11 +23,13 @@ export interface VolumeAttachmentAlarmConfig {
    * for that specific attachment.
    *
    * Metric: `AWS/EBS VolumeStalledIOCheck`, statistic Maximum,
-   * period 1 minute. Default threshold: >= 1 over 10 consecutive minutes.
+   * period 1 minute.
    *
    * The metric is published only for Nitro-instance attachments. On
    * non-Nitro instances the alarm sits at `INSUFFICIENT_DATA`, which the
    * `treatMissingData: NOT_BREACHING` default makes harmless.
+   *
+   * @default - enabled, threshold >= 1 over 10 consecutive minutes
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EBS
    */

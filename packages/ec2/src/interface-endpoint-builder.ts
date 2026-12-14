@@ -43,10 +43,11 @@ export interface InterfaceEndpointBuilderProps extends Omit<
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds. Individual alarms can be customized or disabled. Set to
-   * `false` to disable the recommended alarms; custom alarms added via
-   * `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
+   *
+   * @default - a `packetsDropped` alarm
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#PrivateLinkEndpoints
    */
@@ -64,6 +65,7 @@ export interface InterfaceEndpointBuilderProps extends Omit<
  */
 export interface InterfaceEndpointBuilderResult {
   endpoint: InterfaceVpcEndpoint;
+  /** @default - absent when the caller supplied `securityGroups` */
   securityGroup?: SecurityGroup;
 
   /**

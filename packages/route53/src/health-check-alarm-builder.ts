@@ -39,6 +39,8 @@ export interface HealthCheckAlarmBuilderProps {
    * (or an `afterBuild` hook) to wire SNS or other actions onto the
    * resulting alarms.
    *
+   * @default - a `healthCheckStatus` alarm
+   *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Route53
    */
   recommendedAlarms?: HealthCheckAlarmConfig | false;

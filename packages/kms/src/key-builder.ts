@@ -31,6 +31,8 @@ export interface KeyBuilderProps extends KeyProps {
    * user-specific. Access alarms from the build result or use an `afterBuild`
    * hook to apply actions.
    *
+   * @default - no alarms; the one recommended alarm is opt-in
+   *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html
    */
   recommendedAlarms?: KeyAlarmConfig | false;
@@ -45,9 +47,11 @@ export interface KeyBuilderResult {
   key: Key;
 
   /**
-   * The alias created for the key, or `undefined` when no `alias` was
-   * configured. Surfaced so a consumer can reference the alias name — e.g.
-   * to pass `alias/…` to an SDK client that resolves keys by alias.
+   * The alias created for the key. Surfaced so a consumer can reference the
+   * alias name — e.g. to pass `alias/…` to an SDK client that resolves keys by
+   * alias.
+   *
+   * @default - absent when no `alias` is configured
    */
   alias?: Alias;
 

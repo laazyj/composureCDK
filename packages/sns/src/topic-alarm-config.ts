@@ -23,7 +23,8 @@ export interface TopicAlarmConfig {
    * Alarm when SNS fails to deliver notifications to subscribed endpoints.
    *
    * Metric: `AWS/SNS NumberOfNotificationsFailed`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 failures.
+   *
+   * @default - enabled, threshold > 0 failures
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SNS
    */
@@ -33,16 +34,17 @@ export interface TopicAlarmConfig {
    * Alarm when messages are rejected due to invalid subscription filter
    * policy attributes.
    *
-   * The metric only emits data when a subscription has a filter policy, so
-   * the alarm is created by default only when a subscription added via
-   * `addSubscription()` has a `filterPolicy` or `filterPolicyWithMessageBody`.
+   * The metric only emits data when a subscription has a filter policy.
    * Provide an {@link AlarmConfig} (`{}` for the defaults) to create it
    * regardless — e.g. for a filter policy on a subscription made with
    * `createSubscriptionBuilder`, which the topic can't see.
    *
    * Metric: `AWS/SNS NumberOfNotificationsFilteredOut-InvalidAttributes`,
    * statistic Sum, period 1 minute.
-   * Default threshold: > 0 filtered messages.
+   *
+   * @default - enabled when a subscription added with `addSubscription()` has a
+   * `filterPolicy` or `filterPolicyWithMessageBody`, threshold > 0 filtered
+   * messages
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SNS
    */
@@ -57,14 +59,15 @@ export interface TopicAlarmConfig {
    * least one subscription on the topic has a DLQ attached and SNS attempts
    * redrive.
    *
-   * Created by default only when a subscription added via `addSubscription()`
-   * has a `deadLetterQueue`. Provide an {@link AlarmConfig} (`{}` for the
-   * defaults) to create it regardless — e.g. for a DLQ on a subscription made
-   * with `createSubscriptionBuilder`, which the topic can't see.
+   * Provide an {@link AlarmConfig} (`{}` for the defaults) to create it
+   * regardless — e.g. for a DLQ on a subscription made with
+   * `createSubscriptionBuilder`, which the topic can't see.
    *
    * Metric: `AWS/SNS NumberOfNotificationsRedrivenToDlq`, statistic Sum,
    * period 1 minute, dimension `TopicName`.
-   * Default threshold: > 0 redrives.
+   *
+   * @default - enabled when a subscription added with `addSubscription()` has a
+   * `deadLetterQueue`, threshold > 0 redrives
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SNS
    * @see https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html
@@ -76,11 +79,11 @@ export interface TopicAlarmConfig {
    * Indicates a misconfiguration (e.g. missing SNS permission on the DLQ)
    * that results in message loss.
    *
-   * Created by default under the same rule as `numberOfNotificationsRedrivenToDlq`.
-   *
    * Metric: `AWS/SNS NumberOfNotificationsFailedToRedriveToDlq`, statistic Sum,
    * period 1 minute, dimension `TopicName`.
-   * Default threshold: > 0 failed redrives.
+   *
+   * @default - enabled under the same rule as `numberOfNotificationsRedrivenToDlq`,
+   * threshold > 0 failed redrives
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SNS
    */

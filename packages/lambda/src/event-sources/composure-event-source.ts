@@ -72,10 +72,12 @@ export const EVENT_SOURCE_MAPPING_ID_READERS: Record<
   // Safe: the `"sqs"` kind is only ever assigned by `sqsEventSource()`, which
   // constructs the `SqsEventSource` in the same call — kind and concrete class
   // move in lockstep.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- see the Safe: note above
   sqs: (bound) => (bound as SqsEventSource).eventSourceMappingId,
   // Safe: the `"dynamodb"` kind is only ever assigned by `dynamoEventSource()`,
   // which constructs the `DynamoEventSource` in the same call — kind and
   // concrete class move in lockstep.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- see the Safe: note above
   dynamodb: (bound) => (bound as DynamoEventSource).eventSourceMappingId,
   // Safe: the `"kinesis"` kind is only ever assigned by `kinesisEventSource()`
   // and `kinesisConsumerEventSource()`, which construct the matching CDK

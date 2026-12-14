@@ -3,7 +3,6 @@ import { App, Stack, Tags } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Topic } from "aws-cdk-lib/aws-sns";
-import { type IConstruct } from "constructs";
 import { compose, groupedStacks, singleStack, type Lifecycle } from "@composurecdk/core";
 import { tagsPerResource } from "@composurecdk/cdk-testing";
 import { createStackBuilder } from "../src/stack-builder.js";
@@ -11,7 +10,7 @@ import { tags } from "../src/tags.js";
 
 function bucketComponent(): Lifecycle<{ bucket: Bucket }> {
   return {
-    build: (scope: IConstruct, id: string) => ({
+    build: (scope, id) => ({
       bucket: new Bucket(scope, id),
     }),
   };
@@ -19,7 +18,7 @@ function bucketComponent(): Lifecycle<{ bucket: Bucket }> {
 
 function topicComponent(): Lifecycle<{ topic: Topic }> {
   return {
-    build: (scope: IConstruct, id: string) => ({
+    build: (scope, id) => ({
       topic: new Topic(scope, id),
     }),
   };
@@ -28,7 +27,7 @@ function topicComponent(): Lifecycle<{ topic: Topic }> {
 /** A bucket component whose own builder-level `.tag()` sets `Tier=builder`. */
 function builderTaggedBucketComponent(): Lifecycle<{ bucket: Bucket }> {
   return {
-    build: (scope: IConstruct, id: string) => {
+    build: (scope, id) => {
       const bucket = new Bucket(scope, id);
       Tags.of(bucket).add("Tier", "builder");
       return { bucket };
@@ -39,7 +38,7 @@ function builderTaggedBucketComponent(): Lifecycle<{ bucket: Bucket }> {
 /** A bucket component that also creates a topic it does not return. */
 function bucketWithHiddenTopicComponent(): Lifecycle<{ bucket: Bucket }> {
   return {
-    build: (scope: IConstruct, id: string) => {
+    build: (scope, id) => {
       new Topic(scope, `${id}Hidden`);
       return { bucket: new Bucket(scope, id) };
     },
@@ -75,10 +74,9 @@ describe("tags() afterBuild helper", () => {
   });
 
   it("applies `byComponent` tags only to that component's scope", () => {
-    const stackA = new Stack(new App(), "StackA");
-    const parent = stackA.node.scope;
-    if (!parent) throw new Error("stackA has no scope");
-    const stackB = new Stack(parent, "StackB");
+    const app = new App();
+    const stackA = new Stack(app, "StackA");
+    const stackB = new Stack(app, "StackB");
 
     compose(
       { primary: bucketComponent(), notifier: topicComponent() },

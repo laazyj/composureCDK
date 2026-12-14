@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PublicSubnet, PrivateSubnet, Subnet, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
+import {
+  type ISubnet,
+  PublicSubnet,
+  PrivateSubnet,
+  Subnet,
+  SubnetType,
+  Vpc,
+} from "aws-cdk-lib/aws-ec2";
 import { assertAssignable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { overrideLogicalIds } from "@composurecdk/cloudformation";
 import { compose, ref } from "@composurecdk/core";
@@ -160,7 +167,7 @@ describe("if aws-cdk-lib changes how it builds a VPC's subnets", () => {
 
   // Rewrites what selectSubnets returns for the "Private" group, as a CDK
   // that matched or built subnets differently would.
-  const selectPrivate = (replace: (vpc: Vpc) => Subnet[]) => {
+  const selectPrivate = (replace: (vpc: Vpc) => ISubnet[]) => {
     // eslint-disable-next-line @typescript-eslint/unbound-method -- called below with the VPC as `this`
     const original = Vpc.prototype.selectSubnets;
     vi.spyOn(Vpc.prototype, "selectSubnets").mockImplementation(function (this: Vpc, selection) {
@@ -180,7 +187,7 @@ describe("if aws-cdk-lib changes how it builds a VPC's subnets", () => {
   });
 
   it("throws when a subnet is not backed by an AWS::EC2::Subnet", () => {
-    selectPrivate((vpc) => [Subnet.fromSubnetId(vpc, "Imported", "subnet-1") as Subnet]);
+    selectPrivate((vpc) => [Subnet.fromSubnetId(vpc, "Imported", "subnet-1")]);
 
     expect(() => buildAndSynth()).toThrow(
       /expected "TestStack\/Network\/Imported" to be a Subnet backed by an AWS::EC2::Subnet/,

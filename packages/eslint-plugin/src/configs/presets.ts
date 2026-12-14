@@ -51,12 +51,14 @@ export const dualPublishingRules: Linter.RulesRecord = {
 /**
  * composureCDK's own house rules. Each encodes a convention or a hardcoded
  * value — this repo's CDK floor, its tagging wrapper — that is wrong
- * elsewhere. Published so the preset is reproducible, not as a
+ * elsewhere, or, like `construct-ctor`, has a known false positive that keeps
+ * it out of `recommended`. Published so the preset is reproducible, not as a
  * recommendation.
  */
 export const internalRules: Linter.RulesRecord = {
   "composurecdk/add-alarm-requires-add-alarms": "error",
   "composurecdk/builder-must-be-tagged": "error",
+  "composurecdk/construct-ctor": "error",
   "composurecdk/duration-prop-name": "error",
   "composurecdk/duration-prop-type": "error",
   "composurecdk/error-name-matches-class": "error",

@@ -79,7 +79,7 @@ Mixing the two forms is safe: the preset registers the same plugin object this `
 
 typescript-eslint's `strict` and `strictTypeChecked` configs include [`@typescript-eslint/no-unsafe-class-instance-assignment`](https://typescript-eslint.io/rules/no-unsafe-class-instance-assignment/) from 8.73.0. It reports a value typed by an interface where a class instance is expected. In CDK code that is mostly an `IConstruct` passed as a CDK constructor's `scope: Construct`. Keep it on:
 
-- **Type the scope you build into as `Construct`**, in your `build` methods, helpers and `afterBuild` hooks, as `Lifecycle.build` does. A `build(scope: IConstruct, …)` still compiles, but each construct it creates and each sub-builder it builds is reported.
+- **Type the scope you build into as `Construct`**, in your `build` methods, helpers and `afterBuild` hooks, as `Lifecycle.build` does. A `build(scope: IConstruct, …)` still compiles, but each construct it creates and each sub-builder it builds is reported. Enable [`composurecdk/construct-ctor`](docs/rules/construct-ctor.md) to have a `build` that declares otherwise reported, rather than its uses.
 - **Where a CDK API hands you a construct as an `IConstruct` and you build under it**, such as the node an Aspect visits, pass it through `asConstruct()` from `@composurecdk/core`. It checks the construct brand at run time, which a cast or `instanceof Construct` does not do safely.
 
 ```ts
@@ -103,6 +103,7 @@ Each rule has a documentation page with its rationale, examples, deliberate excl
 | [`composurecdk/builder-must-be-tagged`](docs/rules/builder-must-be-tagged.md)                             | `internal`       | `Builder` / `IBuilder` from `@composurecdk/core` in a library builder — use the tagged equivalents.                                       |
 | [`composurecdk/builder-must-implement-copy-state`](docs/rules/builder-must-implement-copy-state.md)       | `recommended`    | A builder class holding private state with no `[COPY_STATE]` hook, so `.copy()` silently drops it.                                        |
 | [`composurecdk/constraint-metadata-required`](docs/rules/constraint-metadata-required.md)                 | `recommended`    | A `stringConstraint({ … })` call with an empty `name`, `allowed` or `source`, degrading every error it produces.                          |
+| [`composurecdk/construct-ctor`](docs/rules/construct-ctor.md)                                             | `internal`       | A `build()` or a construct's constructor whose scope is not typed `Construct`. Ported from awslint.                                       |
 | [`composurecdk/duration-prop-name`](docs/rules/duration-prop-name.md)                                     | `internal`       | A time-valued property named with a unit suffix (`timeoutSeconds`). Ported from awslint.                                                  |
 | [`composurecdk/duration-prop-type`](docs/rules/duration-prop-type.md)                                     | `internal`       | A property named like a time (`…Timeout`, `…Ttl`, `…Days`) that is not typed `Duration`. Ported from awslint.                             |
 | [`composurecdk/error-name-matches-class`](docs/rules/error-name-matches-class.md)                         | `internal`       | An `Error` subclass not setting `name` to its class name, or an exported one whose TSDoc does not say to catch it by `name`.              |
@@ -150,7 +151,7 @@ Rule names, messages and default severities are public API ([ADR-0019](https://g
 2. Register it in `src/rules/index.ts`.
 3. Decide its tier in `src/configs/presets.ts` — the preset whose truth condition it matches, or none if it is landing ahead of the next major. A test asserts no rule lands in two tiers, and that a rule in none is listed as deliberate — see [ADR-0019](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0019-lint-rules-as-public-contract.md).
 4. Write `docs/rules/<kebab-name>.md`, leading with `# composurecdk/<kebab-name>`. This is where rationale, examples, deliberate exclusions and known gaps live — the rule's own source comment stays a summary plus a link. `meta.docs.url` is derived from the name you registered, so there is nothing to wire up.
-5. Add a row to the table above, linking the page.
+5. Add a row to the table above, linking the page. A rule in no preset names `none` there and on its page.
 6. Write `test/rules/<kebab-name>.test.ts` using `RuleTester` (see existing tests). Cover at least one valid and one invalid case per `messageId`.
 7. If the rule takes options, give each schema property a `description` (it is what `--print-config` and config inspectors show), keep `additionalProperties: false` so a typo fails loudly, and cover both settings in the tests. Option names are API — see Versioning above.
 

@@ -3,6 +3,7 @@ import { rule as addAlarmRequiresAddAlarms } from "./add-alarm-requires-add-alar
 import { rule as builderMustBeTagged } from "./builder-must-be-tagged.js";
 import { rule as builderMustImplementCopyState } from "./builder-must-implement-copy-state.js";
 import { rule as constraintMetadataRequired } from "./constraint-metadata-required.js";
+import { rule as constructCtor } from "./construct-ctor.js";
 import { rule as durationPropName } from "./duration-prop-name.js";
 import { rule as durationPropType } from "./duration-prop-type.js";
 import { rule as errorNameMatchesClass } from "./error-name-matches-class.js";
@@ -54,6 +55,7 @@ export const rules = withDocsUrl({
   "builder-must-be-tagged": builderMustBeTagged,
   "builder-must-implement-copy-state": builderMustImplementCopyState,
   "constraint-metadata-required": constraintMetadataRequired,
+  "construct-ctor": constructCtor,
   "duration-prop-name": durationPropName,
   "duration-prop-type": durationPropType,
   "error-name-matches-class": errorNameMatchesClass,

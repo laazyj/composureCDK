@@ -30,8 +30,10 @@ export interface RestApiBuilderPropsBase {
   /**
    * A custom domain name mapped to the API's root: CDK's `DomainNameOptions`,
    * with `certificate` widened to a {@link Resolvable}. `securityPolicy`
-   * defaults per {@link DOMAIN_NAME_DEFAULTS}; set `endpointType` to match the
-   * API. See the README's "Custom domain" section.
+   * defaults per {@link DOMAIN_NAME_DEFAULTS}, and `endpointType` to the API's
+   * own endpoint type. The build throws for a private API, and for an API with
+   * several endpoint types unless `endpointType` is set. See the README's
+   * "Custom domain" section.
    *
    * @default - no custom domain name
    */

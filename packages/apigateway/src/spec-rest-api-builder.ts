@@ -140,7 +140,12 @@ class SpecRestApiBuilder implements Lifecycle<WithCustomAlarms<SpecRestApiBuilde
     // without leaving a half-built access log group in the scope.
     const resolvedDefinition = resolve(apiDefinition, context);
     const resolvedPolicy = policy === undefined ? undefined : resolve(policy, context);
-    const resolvedDomainName = resolveDomainName(domainName, context);
+    const resolvedDomainName = resolveDomainName(
+      domainName,
+      specRestApiProps,
+      context,
+      `SpecRestApiBuilder "${id}"`,
+    );
 
     const { accessLogGroup, deployOptions } = resolveDeployOptions(
       scope,

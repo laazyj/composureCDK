@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   ApiDefinition,
   type BasePathMapping,
+  EndpointType,
   MockIntegration,
   type RestApiBase,
   SecurityPolicy,
@@ -26,6 +27,9 @@ function certificate(stack: Stack): ICertificate {
 /** The surface both REST API builders share that these tests drive. */
 interface DomainBuilder {
   domainName(options: RestApiBuilderPropsBase["domainName"]): DomainBuilder;
+  endpointTypes(types: EndpointType[]): DomainBuilder;
+  /** Optional: `SpecRestApiProps` has no `endpointConfiguration` at the 2.93.0 floor. */
+  endpointConfiguration?(configuration: { types: EndpointType[] }): DomainBuilder;
   build(
     scope: IConstruct,
     id: string,
@@ -63,8 +67,8 @@ describe.each(Object.entries(seeded))("%s domainName", (_, factory) => {
 
     template.hasResourceProperties("AWS::ApiGateway::DomainName", {
       DomainName: DOMAIN,
-      RegionalCertificateArn: CERT_ARN,
-      EndpointConfiguration: { Types: ["REGIONAL"] },
+      CertificateArn: CERT_ARN,
+      EndpointConfiguration: { Types: ["EDGE"] },
       SecurityPolicy: "TLS_1_2",
     });
     expect(result.api.domainName).toBeDefined();
@@ -76,7 +80,9 @@ describe.each(Object.entries(seeded))("%s domainName", (_, factory) => {
 
   it("returns the ApiGatewayV2 mapping CDK uses for a multi-level base path", () => {
     const { result, stack, template } = buildAndSynth((b, stack) =>
-      b.domainName({ domainName: DOMAIN, certificate: certificate(stack), basePath: "v1/orders" }),
+      b
+        .endpointTypes([EndpointType.REGIONAL])
+        .domainName({ domainName: DOMAIN, certificate: certificate(stack), basePath: "v1/orders" }),
     );
 
     expect(Object.keys(template.findResources("AWS::ApiGatewayV2::ApiMapping"))).toEqual([
@@ -98,6 +104,63 @@ describe.each(Object.entries(seeded))("%s domainName", (_, factory) => {
     });
   });
 
+  it.each([
+    ["endpointTypes", (b: DomainBuilder) => b.endpointTypes([EndpointType.REGIONAL])],
+    [
+      "endpointConfiguration.types",
+      (b: DomainBuilder) => b.endpointConfiguration?.({ types: [EndpointType.REGIONAL] }) ?? b,
+    ],
+  ])("defaults the endpoint type to the API's %s", (_, setApiType) => {
+    const { template } = buildAndSynth((b, stack) =>
+      setApiType(b).domainName({ domainName: DOMAIN, certificate: certificate(stack) }),
+    );
+
+    template.hasResourceProperties("AWS::ApiGateway::DomainName", {
+      RegionalCertificateArn: CERT_ARN,
+      EndpointConfiguration: { Types: ["REGIONAL"] },
+    });
+  });
+
+  it.each([
+    ["the default", undefined],
+    ["several", [EndpointType.EDGE, EndpointType.REGIONAL]],
+  ])("takes an explicit endpoint type over the API's, for %s", (_, apiTypes) => {
+    const { template } = buildAndSynth((b, stack) =>
+      (apiTypes ? b.endpointTypes(apiTypes) : b).domainName({
+        domainName: DOMAIN,
+        certificate: certificate(stack),
+        endpointType: EndpointType.REGIONAL,
+      }),
+    );
+
+    template.hasResourceProperties("AWS::ApiGateway::DomainName", {
+      EndpointConfiguration: { Types: ["REGIONAL"] },
+    });
+  });
+
+  it("throws for an API with several endpoint types and no domain endpoint type", () => {
+    expect(() =>
+      buildAndSynth((b, stack) =>
+        b
+          .endpointTypes([EndpointType.EDGE, EndpointType.REGIONAL])
+          .domainName({ domainName: DOMAIN, certificate: certificate(stack) }),
+      ),
+    ).toThrow(/"TestApi" has endpoint types \[EDGE, REGIONAL\].*Set domainName\.endpointType/);
+  });
+
+  it.each([
+    ["defaulted", undefined],
+    ["set", EndpointType.REGIONAL],
+  ])("throws for a private API, with the domain endpoint type %s", (_, endpointType) => {
+    expect(() =>
+      buildAndSynth((b, stack) =>
+        b
+          .endpointTypes([EndpointType.PRIVATE])
+          .domainName({ domainName: DOMAIN, certificate: certificate(stack), endpointType }),
+      ),
+    ).toThrow(/"TestApi" is a private API/);
+  });
+
   it("resolves a certificate ref against the build context", () => {
     // Filled in once the stack exists; read when the builder resolves the ref.
     const dns: { certificate?: ICertificate } = {};
@@ -117,7 +180,7 @@ describe.each(Object.entries(seeded))("%s domainName", (_, factory) => {
 
     template.hasResourceProperties("AWS::ApiGateway::DomainName", {
       DomainName: DOMAIN,
-      RegionalCertificateArn: CERT_ARN,
+      CertificateArn: CERT_ARN,
     });
   });
 

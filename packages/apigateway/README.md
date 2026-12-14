@@ -225,7 +225,10 @@ compose(
 ```
 
 - **`securityPolicy` defaults to `TLS_1_2`**; see [Secure Defaults](#secure-defaults).
-- **Set `endpointType` to match the API.** It keeps CDK's default, `REGIONAL`, whatever the API's own endpoint type, and `createRestApiBuilder()`'s API is `EDGE` unless you say otherwise. An `EDGE` domain needs its certificate in us-east-1. [#898](https://github.com/laazyj/composureCDK/issues/898) tracks defaulting it to the API's type.
+- **`endpointType` defaults to the API's own**, from `endpointConfiguration.types`, else `endpointTypes`, else `EDGE`, rather than CDK's `REGIONAL`. An explicit `endpointType` wins, even when it differs from the API's.
+- **The certificate's region follows the domain's endpoint type.** A `REGIONAL` domain needs its certificate in the API's region, as in the example above. An `EDGE` domain needs it in `us-east-1`: when the API is elsewhere, build the certificate in a `us-east-1` stack ([a Stack per Region](https://github.com/laazyj/composureCDK/blob/main/docs/stack-management.md#groupedstacks)), and set `crossRegionReferences` on both stacks so the `ref` can cross.
+- **The build throws when the domain cannot follow the API.** A private API cannot be mapped to the public domain `.domainName()` creates; create a private custom domain name for it yourself. An API with several endpoint types needs `endpointType` set.
+- **A spec's own endpoint type is not read.** A `createSpecRestApiBuilder()` whose OpenAPI document sets `x-amazon-apigateway-endpoint-configuration` should set `endpointTypes` on the builder too, or `endpointType` on the domain.
 - **The domain is on the result as `api.domainName`, and its mapping to the API as `basePathMapping`.** For several domains or base paths, create CDK `DomainName`s yourself and alias them with `apiGatewayDomainAliasTarget`.
 - **Moving a deployed domain onto `.domainName()`** gives the domain and its mapping new logical IDs, and the deploy fails because the domain's name is fixed. This happens if the domain was made with `api.addDomainName(id, …)` under any id other than `CustomDomain`, or by a construct of its own. Keep the deployed IDs with [`overrideLogicalIds`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudformation/README.md#overridelogicalids), selecting `r.api.domainName` and `r.basePathMapping`. `cdk diff` shows both old IDs as removed.
 
@@ -233,14 +236,15 @@ compose(
 
 `createRestApiBuilder` applies the following defaults. Each can be overridden via the builder's fluent API.
 
-| Property                    | Default   | Rationale                                                                                                                                |
-| --------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `accessLogging`             | `true`    | Auto-creates a CloudWatch log group for access logging with structured JSON output; customise it with `{ configure }`.                   |
-| `executionLogging`          | `true`    | Creates the stage's execution log group in the stack, with a retention policy.                                                           |
-| `tracingEnabled`            | `true`    | Enables X-Ray distributed tracing on the stage.                                                                                          |
-| `loggingLevel`              | `INFO`    | Enables CloudWatch execution logging for all methods.                                                                                    |
-| `dataTraceEnabled`          | `false`   | Prevents sensitive request/response bodies from appearing in logs.                                                                       |
-| `domainName.securityPolicy` | `TLS_1_2` | Makes the custom domain's TLS floor explicit in the template. Applies only when `domainName` is set; exported as `DOMAIN_NAME_DEFAULTS`. |
+| Property                    | Default   | Rationale                                                                                                                                                |
+| --------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accessLogging`             | `true`    | Auto-creates a CloudWatch log group for access logging with structured JSON output; customise it with `{ configure }`.                                   |
+| `executionLogging`          | `true`    | Creates the stage's execution log group in the stack, with a retention policy.                                                                           |
+| `tracingEnabled`            | `true`    | Enables X-Ray distributed tracing on the stage.                                                                                                          |
+| `loggingLevel`              | `INFO`    | Enables CloudWatch execution logging for all methods.                                                                                                    |
+| `dataTraceEnabled`          | `false`   | Prevents sensitive request/response bodies from appearing in logs.                                                                                       |
+| `domainName.securityPolicy` | `TLS_1_2` | Makes the custom domain's TLS floor explicit in the template. Applies only when `domainName` is set; exported as `DOMAIN_NAME_DEFAULTS`.                 |
+| `domainName.endpointType`   | the API's | Fronts the API with a domain of its own endpoint type, not CDK's `REGIONAL`. Applies only when `domainName` is set; see [Custom domain](#custom-domain). |
 
 These defaults are guided by the [AWS Well-Architected Serverless Applications Lens](https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/opex-distributed-tracing.html).
 

@@ -15,11 +15,15 @@ const README = join(PACKAGE_ROOT, "README.md");
 const RULE_ENTRIES = Object.entries(rules);
 const RULE_NAMES = RULE_ENTRIES.map(([name]) => name);
 
-/** The preset a rule is enabled in, as `configs` actually holds it. */
-function presetOf(name: string): string | undefined {
-  return Object.entries(configs).find(([, preset]) =>
+/**
+ * The preset a rule is enabled in, as `configs` actually holds it, written as
+ * its page and the README name it. A rule awaiting a major is in none.
+ */
+function presetOf(name: string): string {
+  const tier = Object.entries(configs).find(([, preset]) =>
     Object.keys(preset.rules).includes(`composurecdk/${name}`),
   )?.[0];
+  return tier ? `\`${tier}\`` : "none";
 }
 
 /**
@@ -80,7 +84,7 @@ describe("rule documentation", () => {
     const tier = presetOf(name);
     const body = readFileSync(join(DOCS_DIR, `${name}.md`), "utf8");
 
-    expect(body).toContain(`- **Preset:** \`${tier ?? ""}\``);
+    expect(body).toContain(`- **Preset:** ${tier}`);
   });
 
   it.each(RULE_NAMES)("%s names its actual preset in the README table", (name) => {
@@ -91,8 +95,7 @@ describe("rule documentation", () => {
       .split("\n")
       .find((line) => line.startsWith(`| [\`composurecdk/${name}\`]`));
 
-    expect(tier).toBeDefined();
     expect(row).toBeDefined();
-    expect(row).toContain(`\`${tier ?? ""}\``);
+    expect(row?.split("|")[2]?.trim()).toBe(tier);
   });
 });

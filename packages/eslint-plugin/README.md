@@ -77,13 +77,21 @@ Mixing the two forms is safe: the preset registers the same plugin object this `
 
 ### Alongside typescript-eslint's `strict` configs
 
-typescript-eslint's `strict` and `strictTypeChecked` configs include [`@typescript-eslint/no-unsafe-class-instance-assignment`](https://typescript-eslint.io/rules/no-unsafe-class-instance-assignment/) from 8.73.0. It reports every `new Bucket(scope, id)` in a builder, because `Lifecycle.build` passes the `IConstruct` interface as its scope while CDK's constructors take the `Construct` class. The call is safe: `Construct`'s constructor reads nothing but `scope.node`, and `IConstruct` cannot be faked without a real `Node`. The rule has no option to exempt one class, so this repo turns it off ([#957](https://github.com/laazyj/composureCDK/issues/957) has the analysis):
+typescript-eslint's `strict` and `strictTypeChecked` configs include [`@typescript-eslint/no-unsafe-class-instance-assignment`](https://typescript-eslint.io/rules/no-unsafe-class-instance-assignment/) from 8.73.0. It reports a value typed by an interface where a class instance is expected. In CDK code that is mostly an `IConstruct` passed as a CDK constructor's `scope: Construct`. Keep it on:
 
-```js
-rules: { "@typescript-eslint/no-unsafe-class-instance-assignment": "off" },
+- **Type the scope you build into as `Construct`**, in your `build` methods, helpers and `afterBuild` hooks, as `Lifecycle.build` does. A `build(scope: IConstruct, …)` still compiles, but each construct it creates and each sub-builder it builds is reported.
+- **Where a CDK API hands you a construct as an `IConstruct` and you build under it**, such as the node an Aspect visits, pass it through `asConstruct()` from `@composurecdk/core`. It checks the construct brand at run time, which a cast or `instanceof Construct` does not do safely.
+
+```ts
+class FunctionLogGroups implements IAspect {
+  visit(node: IConstruct): void {
+    if (!CfnResource.isCfnResource(node) || !node.node.scope) return;
+    new LogGroup(asConstruct(node.node.scope), "Logs");
+  }
+}
 ```
 
-No preset does this for you, because the presets do not register typescript-eslint. If [typescript-eslint#13352](https://github.com/typescript-eslint/typescript-eslint/issues/13352) adds an `allow` option, allowing `Construct` instead keeps the rule for every other class.
+[ADR-0025](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0025-build-scopes-are-construct.md) has the reasoning.
 
 ## Rules
 

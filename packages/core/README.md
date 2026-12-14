@@ -96,11 +96,11 @@ system
 By default a nested system's components build beside their parent's, as `App--failures--bucket`. `scoped(system)` builds the system under a construct of its own instead, with each component at its key. Use it in a composite builder so everything the composite creates sits under one node:
 
 ```ts
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { compose, scoped, type Lifecycle } from "@composurecdk/core";
 
 class FailureCaptureBuilder implements Lifecycle<FailureCaptureResult> {
-  build(scope: IConstruct, id: string, context?: Record<string, object>) {
+  build(scope: Construct, id: string, context?: Record<string, object>) {
     return scoped(compose({ bucket, queue, rule }, deps)).build(scope, id, context);
   }
 }

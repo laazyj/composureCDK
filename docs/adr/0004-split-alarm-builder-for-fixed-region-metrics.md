@@ -57,7 +57,7 @@ stable per package so users can suppress it deliberately if needed.
 
 /** @internal */
 export function build<Service>Alarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   target: Pick<<Service>BuilderResult, "<resource>">,
   options: { recommendedAlarms?: <Service>AlarmConfig | false; customAlarms?: AlarmDefinitionBuilder<I<Resource>>[] } = {},

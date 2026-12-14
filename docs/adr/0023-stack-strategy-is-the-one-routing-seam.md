@@ -30,10 +30,10 @@ The app behind #855 also adds one component per environment by spreading keys in
 ```ts
 interface StackStrategy<K extends string = string> {
   readonly place: (
-    scope: IConstruct,
+    scope: Construct,
     systemId: string,
     keys: readonly K[],
-  ) => { readonly [P in K]: IConstruct };
+  ) => { readonly [P in K]: Construct };
 }
 
 withStackStrategy(strategy: StackStrategy<keyof Components & string>): ConfiguredSystem<Components>;
@@ -50,8 +50,8 @@ withStackStrategy(strategy: StackStrategy<keyof Components & string>): Configure
 
 A stack source is one of three things:
 
-- a stack the app has built (any `IConstruct`), which gives it a handle before build;
-- a `Lifecycle<{ stack: IConstruct }>` that builds one, such as `createStackBuilder()` or a framework's own builder;
+- a stack the app has built (any `Construct`), which gives it a handle before build;
+- a `Lifecycle<{ stack: Construct }>` that builds one, such as `createStackBuilder()` or a framework's own builder;
 - `BUILD_SCOPE`, the scope passed to `build()`.
 
 `core` distinguishes them at run time, and still depends only on `constructs`.

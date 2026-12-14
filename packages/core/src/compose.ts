@@ -1,5 +1,5 @@
 import { Graph, alg, json } from "@dagrejs/graphlib";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { buildIdOf, SCOPED_BUILD } from "./build-id.js";
 import { CyclicDependencyError } from "./cyclic-dependency-error.js";
 import { DuplicateConstructIdError } from "./duplicate-construct-id-error.js";
@@ -92,10 +92,10 @@ function buildDependencyGraph<Components extends Record<string, Lifecycle>>(
  * ```
  */
 export type AfterBuildHook<T extends object> = (
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   results: T,
-  componentScopes: { readonly [K in keyof T]: IConstruct },
+  componentScopes: { readonly [K in keyof T]: Construct },
 ) => void;
 
 /**
@@ -117,7 +117,7 @@ export interface ComposedSystem<Components extends Record<string, Lifecycle>> ex
    *
    * Every component key is required, and the map is checked when the system
    * builds, as for {@link withStackStrategy}. Each value is a
-   * {@link StackSource}: a stack you have built (any `IConstruct`, so `Stack`
+   * {@link StackSource}: a stack you have built (any `Construct`, so `Stack`
    * subclasses work), a `Lifecycle` that builds one, or `BUILD_SCOPE` to keep
    * the component in the scope passed to `build`. One builder given to two
    * keys builds two stacks; to share one, pass a built stack or use
@@ -268,7 +268,7 @@ class ComposedLifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     parentContext?: Record<string, object>,
   ): BuildResult<Components> {
@@ -277,7 +277,7 @@ class ComposedLifecycle<
 
   /** @internal Builds with key-only ids; see {@link scoped}. */
   [SCOPED_BUILD](
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     parentContext?: Record<string, object>,
   ): BuildResult<Components> {
@@ -287,16 +287,16 @@ class ComposedLifecycle<
   /** Asks the strategy for every component's scope, and checks its answer. */
   #place(
     strategy: StackStrategy<keyof Components & string>,
-    scope: IConstruct,
+    scope: Construct,
     id: string,
-  ): Readonly<Record<string, IConstruct>> {
-    const placement: Partial<Record<string, IConstruct>> = strategy.place(scope, id, this.#keys);
+  ): Readonly<Record<string, Construct>> {
+    const placement: Partial<Record<string, Construct>> = strategy.place(scope, id, this.#keys);
     const unplaced = this.#keys.filter((key) => placement[key] === undefined);
     const unknown = Object.keys(placement).filter((key) => !Object.hasOwn(this.#components, key));
     if (unplaced.length > 0 || unknown.length > 0) {
       throw new StackPlacementError(id, unplaced, unknown);
     }
-    return placement as Readonly<Record<string, IConstruct>>;
+    return placement as Readonly<Record<string, Construct>>;
   }
 
   /**
@@ -306,7 +306,7 @@ class ComposedLifecycle<
    *   does not namespace it there.
    */
   #buildWith(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     strategy: StackStrategy<keyof Components & string>,
     parentContext: Record<string, object> | undefined,
@@ -314,11 +314,11 @@ class ComposedLifecycle<
   ): BuildOutcome<Components> {
     const placement = this.#place(strategy, scope, id);
     const results: Record<string, object> = {};
-    const componentScopes: Record<string, IConstruct> = {};
+    const componentScopes: Record<string, Construct> = {};
     // Tracks the construct ids built into each scope so an explicit id from
     // at() that collides with a sibling fails loudly here, rather than as an
     // opaque CDK duplicate-construct error deeper in synth.
-    const idsByScope = new Map<IConstruct, Set<string>>();
+    const idsByScope = new Map<Construct, Set<string>>();
 
     for (const key of alg.topsort(this.#graph)) {
       const componentScope = placement[key];
@@ -344,18 +344,18 @@ class ComposedLifecycle<
 
     return {
       results: results as BuildResult<Components>,
-      componentScopes: componentScopes as { [K in keyof Components]: IConstruct },
+      componentScopes: componentScopes as { [K in keyof Components]: Construct },
     };
   }
 }
 
 interface BuildOutcome<Components extends Record<string, Lifecycle>> {
   readonly results: BuildResult<Components>;
-  readonly componentScopes: { readonly [K in keyof Components]: IConstruct };
+  readonly componentScopes: { readonly [K in keyof Components]: Construct };
 }
 
 type BuildFn<Components extends Record<string, Lifecycle>> = (
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   parentContext: Record<string, object> | undefined,
   keyed: boolean,
@@ -383,7 +383,7 @@ class ConfiguredLifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     parentContext?: Record<string, object>,
   ): BuildResult<Components> {
@@ -392,7 +392,7 @@ class ConfiguredLifecycle<
 
   /** @internal Builds with key-only ids; see {@link scoped}. */
   [SCOPED_BUILD](
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     parentContext?: Record<string, object>,
   ): BuildResult<Components> {
@@ -400,7 +400,7 @@ class ConfiguredLifecycle<
   }
 
   #build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     parentContext: Record<string, object> | undefined,
     keyed: boolean,

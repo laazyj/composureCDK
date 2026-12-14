@@ -93,7 +93,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 ### Writing a builder library
 
-Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-plugin` first. Under typescript-eslint's `strict` configs, turn `@typescript-eslint/no-unsafe-class-instance-assignment` off rather than cast `scope` or disable it line by line: [the plugin's README](https://github.com/laazyj/composureCDK/blob/main/packages/eslint-plugin/README.md#alongside-typescript-eslints-strict-configs) says why. A part the wrapped library requires is owned (INLINE-3), even when ref'd, and the shared test app (TEST-1) pins a private `outdir` and a blank CLI environment.
+Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-plugin` first. Under typescript-eslint's `strict` configs, keep `@typescript-eslint/no-unsafe-class-instance-assignment` on: type your scope as `Construct`, and wrap an `IConstruct` from a CDK API in `asConstruct()` instead of casting it ([the plugin's README](https://github.com/laazyj/composureCDK/blob/main/packages/eslint-plugin/README.md#alongside-typescript-eslints-strict-configs)). A part the wrapped library requires is owned (INLINE-3), even when ref'd, and the shared test app (TEST-1) pins a private `outdir` and a blank CLI environment.
 
 - **LIB-1** Export every type your emitted declarations name, starting with each `*BuilderProps`.
 - **LIB-2** Make a durable name a required prop. Never derive it from the build id or the compose key.
@@ -165,7 +165,7 @@ ingestEdge: ingestEdge(config, { queue: ref("dataPlane", (r: DataPlane) => r.que
 ```ts
 // Don't: the DLQ has no builder, no edge, and only the settings this class passes on
 class StreamConsumerBuilder implements Lifecycle<StreamConsumerResult> {
-  build(scope: IConstruct, id: string) {
+  build(scope: Construct, id: string) {
     const dlq = new Queue(scope, `${id}Dlq`);
     const processor = new Function(scope, `${id}Processor`, { ...this.props });
     processor.addEventSource(new DynamoEventSource(this.table, { onFailure: new SqsDlq(dlq) }));
@@ -175,7 +175,7 @@ class StreamConsumerBuilder implements Lifecycle<StreamConsumerResult> {
 
 // Do: compose the peers, so the map shows the edge and each keeps the library's defaults and alarms
 class StreamConsumerBuilder implements Lifecycle<StreamConsumerResult> {
-  build(scope: IConstruct, id: string, context?: Record<string, object>) {
+  build(scope: Construct, id: string, context?: Record<string, object>) {
     return scoped(
       compose(
         {

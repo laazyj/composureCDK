@@ -16,7 +16,7 @@ This rule checks the **declaration**. Its call-site counterpart, [`lifecycle-bui
 class TopicBuilderImpl implements Lifecycle<Topic> {
   #props: { masterKey?: Resolvable<IKey> } = {};
 
-  build(scope: IConstruct, id: string): Topic {
+  build(scope: Construct, id: string): Topic {
     // no `context` — resolving `masterKey` here cannot work
   }
 }
@@ -28,7 +28,7 @@ class TopicBuilderImpl implements Lifecycle<Topic> {
 class TopicBuilderImpl implements Lifecycle<Topic> {
   #props: { masterKey?: Resolvable<IKey> } = {};
 
-  build(scope: IConstruct, id: string, context?: BuildContext): Topic {
+  build(scope: Construct, id: string, context?: BuildContext): Topic {
     const masterKey = resolve(this.#props.masterKey, context);
   }
 }

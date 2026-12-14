@@ -12,10 +12,10 @@ This guide covers how to extend a composed system with post-build behaviour — 
 
 ```ts
 type AfterBuildHook<T extends object> = (
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   results: T,
-  componentScopes: { readonly [K in keyof T]: IConstruct },
+  componentScopes: { readonly [K in keyof T]: Construct },
 ) => void;
 ```
 

@@ -71,3 +71,4 @@ ADRs are append-only. To change a decision, write a new ADR that supersedes the 
 - [ADR-0022: Deploy-time dependencies are declared at composition — the `dependsOn()` combinator](0022-deploy-dependencies-at-composition.md)
 - [ADR-0023: A stack strategy is the one way to route components to stacks](0023-stack-strategy-is-the-one-routing-seam.md)
 - [ADR-0024: Logical IDs are pinned at composition — the `overrideLogicalIds()` combinator](0024-pin-logical-ids-at-composition.md)
+- [ADR-0025: A scope that is built into is the `Construct` class](0025-build-scopes-are-construct.md)

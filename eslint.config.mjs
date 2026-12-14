@@ -54,9 +54,9 @@ export default defineConfig(
       },
     },
     rules: {
-      // Off (#957): it reports every `new Bucket(scope, id)` with an
-      // `IConstruct` scope. Why that is safe, and when to revisit, is in
-      // packages/eslint-plugin/README.md#alongside-typescript-eslints-strict-configs.
+      // Off (#957): it reports every `new Bucket(scope, id)` whose scope is
+      // still `IConstruct`. Turn it on once the builders type their scope as
+      // `Construct`, as `Lifecycle.build` does (ADR-0025).
       "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
     },
   },

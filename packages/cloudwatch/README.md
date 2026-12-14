@@ -503,7 +503,7 @@ export interface WidgetBuilderResult {
 }
 
 class WidgetBuilder implements Lifecycle<WithCustomAlarms<WidgetBuilderResult, string>> {
-  build(scope: IConstruct, id: string): WithCustomAlarms<WidgetBuilderResult, string> {
+  build(scope: Construct, id: string): WithCustomAlarms<WidgetBuilderResult, string> {
     // createAlarms' Record<string, Alarm> is assignable as it is.
   }
 }

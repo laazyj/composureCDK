@@ -267,7 +267,7 @@ export function buildApp(app = new App()) {
 ```
 
 - **The `ref` between the two stacks just works.** Within one account and region it becomes a cross-stack reference, and its strength (`@aws-cdk/core:defaultCrossStackReferences`) is your decision: see [Cross-stack references](../stack-management.md#cross-stack-references). Across regions in one account a `ref` works too, with the same choice of strength; across accounts, link by a deterministic name that both sides build with one shared helper (LAYER-10).
-- **Alarm routing is decided once, and reaches every stack** (ALARM-3). With stacks in more than one region, each region needs a target.
+- **Alarm routing is decided once, and reaches every stack** (ALARM-3). With stacks in more than one region, each region needs a target. When the target is a component, the policy names it with a `ref` and still goes on the `App`: see [Actions from a component](../../packages/cloudwatch/README.md#actions-from-a-component).
 
 A deployment framework that supplies its own `Stack` subclass needs this separate stack layer from the start.
 

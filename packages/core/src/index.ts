@@ -19,6 +19,7 @@ export { type Lifecycle } from "./lifecycle.js";
 export { scoped } from "./scoped.js";
 export { wrap } from "./wrap.js";
 export { Ref, ref, combine, resolve, isRef, type Resolvable, type Resolved } from "./ref.js";
+export { resolveFrom } from "./build-context.js";
 export {
   BUILD_SCOPE,
   type StackSource,

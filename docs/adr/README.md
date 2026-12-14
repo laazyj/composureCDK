@@ -77,3 +77,4 @@ One exception is an ADR that never reached `Accepted`: a `Proposed` record can b
 - [ADR-0023: A stack strategy is the one way to route components to stacks](0023-stack-strategy-is-the-one-routing-seam.md)
 - [ADR-0024: Logical IDs are pinned at composition — the `overrideLogicalIds()` combinator](0024-pin-logical-ids-at-composition.md)
 - [ADR-0025: A scope that is built into is the `Construct` class](0025-build-scopes-are-construct.md)
+- [ADR-0026: A policy resolves a `ref` from where it is in the construct tree](0026-policies-resolve-refs-from-the-tree.md)

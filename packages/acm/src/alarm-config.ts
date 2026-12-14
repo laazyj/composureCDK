@@ -27,7 +27,8 @@ export interface CertificateAlarmConfig {
    *
    * Metric: `AWS/CertificateManager DaysToExpiry`, statistic Minimum,
    * period 1 day, dimension `CertificateArn`.
-   * Default threshold: &le; 45 days.
+   *
+   * @default - enabled, threshold &le; 45 days
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#CertificateManager
    */

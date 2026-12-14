@@ -22,13 +22,27 @@ export interface WebAclLogRedaction {
   /**
    * Header names to redact, **in addition to** `authorization` and `cookie`,
    * which are always redacted.
+   *
+   * @default - only `authorization` and `cookie`
    */
   readonly headers?: readonly string[];
-  /** Redact the query string. */
+  /**
+   * Redact the query string.
+   *
+   * @default false
+   */
   readonly queryString?: boolean;
-  /** Redact the URI path. */
+  /**
+   * Redact the URI path.
+   *
+   * @default false
+   */
   readonly uriPath?: boolean;
-  /** Redact the HTTP method. */
+  /**
+   * Redact the HTTP method.
+   *
+   * @default false
+   */
   readonly method?: boolean;
 }
 
@@ -43,6 +57,8 @@ export interface WebAclLoggingConfig {
    * which WAF requires, and the `@composurecdk/logs` retention and removal
    * defaults. The callback's builder resolves `ref`s against the build
    * context. Cannot be combined with {@link destination}.
+   *
+   * @default - an `aws-waf-logs-` log group with `@composurecdk/logs`' defaults
    */
   readonly configure?: (b: ILogGroupBuilder) => ILogGroupBuilder;
 
@@ -53,19 +69,27 @@ export interface WebAclLoggingConfig {
    * `aws-waf-logs-`, a log group ARN must not end in `:*`, an S3 bucket must
    * use SSE-S3 or a customer managed key, and a Firehose stream must be
    * DirectPut. Cannot be combined with {@link configure}.
+   *
+   * @default - a log group the builder creates
    */
   readonly destination?: Resolvable<
     NonNullable<CfnLoggingConfigurationProps["logDestinationConfigs"]>[number]
   >;
 
   /**
-   * Which requests to log. `"non-allow"`, the default, keeps every request
+   * Which requests to log. `"non-allow"` keeps every request
    * WAF blocks, counts, or answers with a CAPTCHA or challenge, and drops the
    * rest. `"all"` keeps everything.
+   *
+   * @default "non-allow"
    */
   readonly filter?: "non-allow" | "all" | WebAclLoggingFilter;
 
-  /** Fields to redact, merged with the defaults. */
+  /**
+   * Fields to redact, merged with the defaults.
+   *
+   * @default - the `authorization` and `cookie` headers only
+   */
   readonly redact?: WebAclLogRedaction;
 }
 

@@ -25,13 +25,15 @@ export interface StreamConsumerAlarmConfig {
    * the consumer cannot keep up, and records it has not read edge towards the
    * end of the stream's retention period.
    *
-   * Default threshold: > 60,000 ms (1 minute), 5 of 5 one-minute periods.
-   * AWS gives no numeric threshold ("depends on the delay that your
-   * application can tolerate"), so 1 minute is this library's starting
-   * point; tune it to the consumer's latency target.
+   * AWS gives no numeric threshold ("depends on the delay that your application
+   * can tolerate"), so this library starts at 1 minute; tune it to the
+   * consumer's latency target.
    *
    * Metric: `AWS/Kinesis SubscribeToShardEvent.MillisBehindLatest`, statistic
    * Average (as AWS recommends), dimensions `StreamName` and `ConsumerName`, period 1 minute.
+   *
+   * @default - enabled, threshold > 60,000 ms (1 minute), 5 of 5 one-minute
+   * periods
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    * @see https://docs.aws.amazon.com/streams/latest/dev/monitoring-with-cloudwatch.html

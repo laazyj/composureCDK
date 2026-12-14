@@ -38,7 +38,9 @@ export interface ModelAlarmConfig {
    * Alarm when requests are throttled. Throttled requests are not counted in
    * `Invocations`, and SDK retries mean a count here was already retried.
    *
-   * Metric: `InvocationThrottles`, statistic Sum. On by default.
+   * Metric: `InvocationThrottles`, statistic Sum.
+   *
+   * @default - enabled, threshold > 0
    *
    * @see https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops02-bp03.html
    */
@@ -47,7 +49,9 @@ export interface ModelAlarmConfig {
   /**
    * Alarm on server-side (5xx) invocation errors.
    *
-   * Metric: `InvocationServerErrors`, statistic Sum. On by default.
+   * Metric: `InvocationServerErrors`, statistic Sum.
+   *
+   * @default - enabled, threshold > 0
    */
   invocationServerErrors?: AlarmConfig | false;
 
@@ -56,7 +60,9 @@ export interface ModelAlarmConfig {
    * from a Region missing from a cross-Region grant and validation errors
    * such as a prompt over the context window.
    *
-   * Metric: `InvocationClientErrors`, statistic Sum. On by default.
+   * Metric: `InvocationClientErrors`, statistic Sum.
+   *
+   * @default - enabled, threshold > 0
    */
   invocationClientErrors?: AlarmConfig | false;
 
@@ -65,7 +71,9 @@ export interface ModelAlarmConfig {
    * the threshold. Latency depends on the model and output length, so there
    * is no default threshold.
    *
-   * Metric: `InvocationLatency`, statistic p90. Opt-in; threshold required.
+   * Metric: `InvocationLatency`, statistic p90.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   invocationLatency?: AlarmConfig | false;
 
@@ -73,7 +81,9 @@ export interface ModelAlarmConfig {
    * Alarm when time to first token, in milliseconds, exceeds the threshold.
    * Emitted for streaming APIs only.
    *
-   * Metric: `TimeToFirstToken`, statistic p90. Opt-in; threshold required.
+   * Metric: `TimeToFirstToken`, statistic p90.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   timeToFirstToken?: AlarmConfig | false;
 
@@ -81,8 +91,9 @@ export interface ModelAlarmConfig {
    * Alarm when estimated tokens-per-minute usage approaches the applied
    * quota. AWS advises against relying on this metric alone for quota use.
    *
-   * Metric: `EstimatedTPMQuotaUsage`, statistic Maximum. Opt-in; `quota`
-   * required.
+   * Metric: `EstimatedTPMQuotaUsage`, statistic Maximum.
+   *
+   * @default - disabled; set `quota` to enable it
    *
    * @see https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genrel01-bp01.html
    */

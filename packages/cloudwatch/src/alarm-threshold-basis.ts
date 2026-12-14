@@ -26,10 +26,12 @@ export interface AlarmThresholdBasisOptions<T> {
   resolve: (value: T) => number;
 
   /**
-   * Predicate deciding whether `value` is an unresolved token. Defaults to
-   * {@link Token.isUnresolved}. Override for wrapper types that carry their own
-   * check rather than being a token directly — notably a CDK `Duration`, whose
-   * token state is exposed via `value.isUnresolved()`.
+   * Predicate deciding whether `value` is an unresolved token. Override for
+   * wrapper types that carry their own check rather than being a token directly
+   * — notably a CDK `Duration`, whose token state is exposed via
+   * `value.isUnresolved()`.
+   *
+   * @default - {@link Token.isUnresolved}
    */
   isUnresolved?: (value: T) => boolean;
 

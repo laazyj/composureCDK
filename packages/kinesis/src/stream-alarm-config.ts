@@ -26,14 +26,16 @@ export interface StreamAlarmConfig {
    * approaching the end of the stream's `retentionPeriod` — records older
    * than the retention period are deleted before they are read.
    *
-   * Default threshold: > 50% of the stream's `retentionPeriod`, in
-   * milliseconds, derived at build time, for 15 of 15 datapoints. When the
-   * retention period is an unresolved token there is nothing to derive
-   * from, so the alarm is skipped with a warning unless a `threshold` is
-   * supplied here. A supplied `threshold` always wins.
+   * The default threshold is derived from the stream's `retentionPeriod` at
+   * build time. When the retention period is an unresolved token there is
+   * nothing to derive from, so the alarm is skipped with a warning unless a
+   * `threshold` is supplied here. A supplied `threshold` always wins.
    *
    * Metric: `AWS/Kinesis GetRecords.IteratorAgeMilliseconds`, statistic
    * Maximum, period 1 minute.
+   *
+   * @default - enabled, threshold > 50% of the stream's `retentionPeriod` in
+   * milliseconds, for 15 of 15 datapoints
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
@@ -45,10 +47,10 @@ export interface StreamAlarmConfig {
    * throttles traffic that more than doubles its previous peak within 15
    * minutes, or that exceeds a shard's per-partition-key limit.
    *
-   * Default threshold: > 0.01, for 5 of 5 datapoints.
-   *
    * Metric: `AWS/Kinesis ReadProvisionedThroughputExceeded`, statistic
    * Average, period 1 minute.
+   *
+   * @default - enabled, threshold > 0.01, for 5 of 5 datapoints
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
@@ -59,10 +61,10 @@ export interface StreamAlarmConfig {
    * exceeding the stream's write throughput. Stays on in on-demand mode, for
    * the same reason as {@link readProvisionedThroughputExceeded}.
    *
-   * Default threshold: > 0.01, for 5 of 5 datapoints.
-   *
    * Metric: `AWS/Kinesis WriteProvisionedThroughputExceeded`, statistic
    * Average, period 1 minute.
+   *
+   * @default - enabled, threshold > 0.01, for 5 of 5 datapoints
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
@@ -72,10 +74,10 @@ export interface StreamAlarmConfig {
    * Alarm when the share of successful `PutRecord` calls drops: producers
    * are failing to write.
    *
-   * Default threshold: < 0.99, for 5 of 5 datapoints.
-   *
    * Metric: `AWS/Kinesis PutRecord.Success`, statistic Average, period
    * 1 minute.
+   *
+   * @default - enabled, threshold < 0.99, for 5 of 5 datapoints
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
@@ -85,10 +87,10 @@ export interface StreamAlarmConfig {
    * Alarm when the share of successful `GetRecords` calls drops: consumers
    * are failing to read.
    *
-   * Default threshold: < 0.99, for 5 of 5 datapoints.
-   *
    * Metric: `AWS/Kinesis GetRecords.Success`, statistic Average, period
    * 1 minute.
+   *
+   * @default - enabled, threshold < 0.99, for 5 of 5 datapoints
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
@@ -98,14 +100,15 @@ export interface StreamAlarmConfig {
    * Alarm when records in `PutRecords` batches are rejected by internal
    * failures.
    *
-   * Disabled by default: occasional internal failures are expected and
-   * retried by the producer, and how many a workload tolerates depends on
-   * its volume, so no generic threshold fits. Enable it explicitly with a
-   * threshold; enabling it without one throws at build. Evaluated over 5 of
+   * No generic threshold fits: occasional internal failures are expected and
+   * retried by the producer, and how many a workload tolerates depends on its
+   * volume. Enabling it without a threshold throws at build. Evaluated over 5 of
    * 5 datapoints unless overridden.
    *
    * Metric: `AWS/Kinesis PutRecords.FailedRecords`, statistic Sum, period
    * 1 minute.
+   *
+   * @default - disabled; set a threshold to enable it
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */

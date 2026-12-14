@@ -54,31 +54,37 @@ export interface WebAclBuilderProps extends Omit<
   "scope" | "defaultAction" | "rules" | "customResponseBodies" | "visibilityConfig" | "tags"
 > {
   /**
-   * `REGIONAL` (the default) for API Gateway, Application Load Balancers,
-   * AppSync, Cognito, App Runner and Verified Access; `CLOUDFRONT` for
-   * CloudFront distributions, which must be deployed in `us-east-1`.
+   * `REGIONAL` for API Gateway, Application Load Balancers, AppSync, Cognito,
+   * App Runner and Verified Access; `CLOUDFRONT` for CloudFront distributions,
+   * which must be deployed in `us-east-1`.
+   *
+   * @default "REGIONAL"
    */
   scope?: WebAclScope;
 
   /**
-   * The name of the web ACL's CloudWatch metrics. Defaults to its `name` when
-   * that is set, and otherwise to a name derived from its construct path, so
-   * two web ACLs never share metrics.
+   * The name of the web ACL's CloudWatch metrics.
+   *
+   * @default - its `name` when that is set, otherwise a name derived from its
+   * construct path, so two web ACLs never share metrics
    */
   metricName?: string;
 
   /**
    * Whether WAF keeps samples of the requests the web ACL and its rules
-   * inspect. Off by default: samples keep every header, and logging's
-   * redaction does not apply to them. Turning it on without a
-   * `dataProtectionConfig` warns.
+   * inspect. Samples keep every header, and logging's redaction does not apply
+   * to them. Turning it on without a `dataProtectionConfig` warns.
+   *
+   * @default false
    */
   sampledRequests?: boolean;
 
   /**
-   * The web ACL's logging. On by default, to a created `aws-waf-logs-`
-   * CloudWatch log group, keeping only the requests WAF does not allow and
-   * redacting the `authorization` and `cookie` headers. `false` turns it off.
+   * The web ACL's logging. `false` turns it off.
+   *
+   * @default - a created `aws-waf-logs-` CloudWatch log group, keeping only the
+   * requests WAF does not allow and redacting the `authorization` and `cookie`
+   * headers
    *
    * @see https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_detect_investigate_events_app_service_logging.html
    */
@@ -91,6 +97,8 @@ export interface WebAclBuilderProps extends Omit<
    *
    * No alarm actions are configured; apply them from the result or with
    * `alarmActionsPolicy`.
+   *
+   * @default - the alarms each rule's `.alarms()` configures
    */
   recommendedAlarms?: WebAclAlarmConfig | false;
 }
@@ -104,9 +112,17 @@ export interface WebAclBuilderResult {
    * CLOUDFRONT web ACL, which a distribution references by `webAclId`.
    */
   associations: CfnWebACLAssociation[];
-  /** The log group WAF writes to. Absent when logging is off or goes to your own destination. */
+  /**
+   * The log group WAF writes to.
+   *
+   * @default - absent when logging is off or goes to your own destination
+   */
   logGroup?: LogGroup;
-  /** The logging configuration. Absent when logging is off. */
+  /**
+   * The logging configuration.
+   *
+   * @default - absent when logging is off
+   */
   logging?: CfnLoggingConfiguration;
   /**
    * The web ACL's metrics, for the ACL, the default action and each rule,

@@ -106,6 +106,8 @@ export interface CloudFrontLogDeliveryBuilderProps {
    * options here: set them on the `CfnDelivery` in the build result,
    * typed by the aws-cdk-lib you have installed.
    *
+   * @default false
+   *
    * @deprecated Set it on the `CfnDelivery` in the build result, like the
    *   delivery's other settings:
    *   `delivery.addPropertyOverride("S3EnableHiveCompatiblePath", true)`.
@@ -128,12 +130,13 @@ export interface CloudFrontLogDeliveryBuilderProps {
  */
 export interface StandardLoggingConfig {
   /**
-   * Configure the delivery builder. It is pre-seeded with the distribution;
-   * with no callback it delivers to an auto-created, ACL-free bucket.
+   * Configure the delivery builder. It is pre-seeded with the distribution.
    *
    * The callback runs before the build, and anything the builder accepts as
    * a `Resolvable` — a destination bucket or log group, say — can be a `ref`
    * to a sibling component. Declare that component as a dependency.
+   *
+   * @default - delivers to an auto-created, ACL-free bucket
    */
   configure?: (b: ICloudFrontLogDeliveryBuilder) => ICloudFrontLogDeliveryBuilder;
 
@@ -143,12 +146,16 @@ export interface StandardLoggingConfig {
    * The distribution builder builds none. Legacy logging stays off, and
    * `includeCookies` is still rendered on the distribution. Cannot be combined
    * with {@link configure}.
+   *
+   * @default false
    */
   external?: boolean;
 
   /**
    * Include cookies in the logs. A distribution-wide setting, so the
    * distribution builder renders it on the distribution, not the delivery.
+   *
+   * @default false
    */
   includeCookies?: boolean;
 }
@@ -156,14 +163,22 @@ export interface StandardLoggingConfig {
 /** The CloudWatch Logs resources that deliver a distribution's standard logs (v2). */
 export interface StandardLogDelivery {
   source: CfnDeliverySource;
-  /** `undefined` when the destination was given by `deliveryDestinationArn`. */
+  /**
+   * The delivery destination the builder created.
+   *
+   * @default - absent when the destination was given by `deliveryDestinationArn`
+   */
   destination?: CfnDeliveryDestination;
   delivery: CfnDelivery;
 }
 
 /** The build output of an {@link ICloudFrontLogDeliveryBuilder}. */
 export interface CloudFrontLogDeliveryBuilderResult extends StandardLogDelivery {
-  /** The bucket the builder created, when the destination is an auto-created one. */
+  /**
+   * The bucket the builder created.
+   *
+   * @default - absent unless the destination is an auto-created bucket
+   */
   bucket?: Bucket;
 }
 

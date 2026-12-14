@@ -19,7 +19,11 @@ import { SRV_RECORD_DEFAULTS } from "./defaults.js";
  * `IHostedZone`, so it keeps tracking the installed `aws-cdk-lib` (ADR-0018).
  */
 export interface SrvRecordBuilderProps extends Omit<SrvRecordProps, "zone"> {
-  /** The hosted zone in which to create the record. */
+  /**
+   * The hosted zone in which to create the record.
+   *
+   * @default - none; `build()` throws without one
+   */
   zone?: Resolvable<NonNullable<SrvRecordProps["zone"]>>;
 }
 

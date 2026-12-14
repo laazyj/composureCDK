@@ -44,7 +44,9 @@ export interface GuardrailAlarmConfig {
    * Alarm when the guardrail intervenes more often than the threshold, e.g.
    * a spike in prompt attacks or a filter set too strictly.
    *
-   * Metric: `InvocationsIntervened`, statistic Sum. Opt-in; threshold required.
+   * Metric: `InvocationsIntervened`, statistic Sum.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   invocationsIntervened?: AlarmConfig | false;
 
@@ -52,7 +54,9 @@ export interface GuardrailAlarmConfig {
    * Alarm when evaluating the guardrail takes longer than the threshold, in
    * milliseconds.
    *
-   * Metric: `InvocationLatency`, statistic p90. Opt-in; threshold required.
+   * Metric: `InvocationLatency`, statistic p90.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   invocationLatency?: AlarmConfig | false;
 }

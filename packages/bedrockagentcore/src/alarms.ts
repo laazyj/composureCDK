@@ -50,7 +50,11 @@ export function toDefinition(
 export interface ThresholdAlarmSpec {
   metricName: string;
   statistic: string;
-  /** Absent for opt-in alarms, whose threshold the caller must supply. */
+  /**
+   * The threshold and evaluation settings the alarm starts from.
+   *
+   * @default - the alarm is opt-in, and the caller supplies its threshold
+   */
   defaults?: AlarmConfigDefaults;
   describe: (threshold: number) => string;
 }
@@ -83,31 +87,39 @@ export interface AgentCoreAlarmConfig {
   /**
    * Alarm on server-side errors.
    *
-   * Metric: `SystemErrors`, statistic Sum. On by default: > 0 in 3 of 5 minutes.
+   * Metric: `SystemErrors`, statistic Sum.
+   *
+   * @default - enabled, > 0 in 3 of 5 minutes
    */
   systemErrors?: AlarmConfig | false;
 
   /**
    * Alarm on throttled requests, a sign the account's quota is exhausted.
    *
-   * Metric: `Throttles`, statistic Sum. On by default: > 0 in 3 of 5 minutes.
+   * Metric: `Throttles`, statistic Sum.
+   *
+   * @default - enabled, > 0 in 3 of 5 minutes
    */
   throttles?: AlarmConfig | false;
 
   /**
-   * Alarm on client errors. On by default for runtime endpoints, where an
-   * exception in the agent's code is counted as a user error: > 0 in 3 of 5
-   * minutes. Opt-in, with a threshold, for gateways.
+   * Alarm on client errors. For a runtime endpoint, an exception in the
+   * agent's code is counted as a user error.
    *
    * Metric: `UserErrors`, statistic Sum.
+   *
+   * @default - enabled for runtime endpoints, > 0 in 3 of 5 minutes; disabled for
+   * gateways until given a threshold
    */
   userErrors?: AlarmConfig | false;
 
   /**
-   * Alarm on p90 latency, in milliseconds. Opt-in: there is no universal
-   * baseline for how long an agent takes.
+   * Alarm on p90 latency, in milliseconds. There is no universal baseline for
+   * how long an agent takes.
    *
-   * Metric: `Latency`, statistic p90. Threshold required.
+   * Metric: `Latency`, statistic p90.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   latency?: AlarmConfig | false;
 }
@@ -175,9 +187,11 @@ export function agentCoreAlarmSpecs(
 /** Controls the recommended alarms for a gateway. */
 export interface GatewayAlarmConfig extends AgentCoreAlarmConfig {
   /**
-   * Alarm on p90 time spent in targets, in milliseconds. Opt-in.
+   * Alarm on p90 time spent in targets, in milliseconds.
    *
-   * Metric: `TargetExecutionTime`, statistic p90. Threshold required.
+   * Metric: `TargetExecutionTime`, statistic p90.
+   *
+   * @default - disabled; set a threshold to enable it
    */
   targetExecutionTime?: AlarmConfig | false;
 }

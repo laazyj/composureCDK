@@ -26,10 +26,11 @@ export interface BucketAlarmConfig {
    * Alarm when S3 returns server-side errors (5xx HTTP status codes).
    *
    * Metric: `AWS/S3 5xxErrors`, statistic Sum, period 5 minutes.
-   * Default threshold: > 0 errors.
    *
    * Only created when the bucket has request metrics configured via
    * {@link BucketProps.metrics}. One alarm per metrics configuration.
+   *
+   * @default - enabled for each request metrics configuration, threshold > 0 errors
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#S3
    */
@@ -39,10 +40,11 @@ export interface BucketAlarmConfig {
    * Alarm when S3 returns client-side errors (4xx HTTP status codes).
    *
    * Metric: `AWS/S3 4xxErrors`, statistic Sum, period 5 minutes.
-   * Default threshold: > 0 errors.
    *
    * Only created when the bucket has request metrics configured via
    * {@link BucketProps.metrics}. One alarm per metrics configuration.
+   *
+   * @default - enabled for each request metrics configuration, threshold > 0 errors
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#S3
    */

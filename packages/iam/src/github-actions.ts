@@ -139,7 +139,11 @@ export interface PrincipalOptions {
    */
   readonly subjects: SubjectFactory[];
 
-  /** Override the audience (`aud`); defaults to `sts.amazonaws.com`. */
+  /**
+   * Override the audience (`aud`).
+   *
+   * @default "sts.amazonaws.com"
+   */
   readonly audience?: string;
 
   /**
@@ -147,6 +151,8 @@ export interface PrincipalOptions {
    * qualified with the GitHub issuer host. See
    * {@link OpenIdConnectPrincipalOptions.conditions}. Restating `aud` or `sub`
    * here with a different value throws rather than loosening the guard.
+   *
+   * @default - no further conditions
    */
   readonly conditions?: OpenIdConnectPrincipalOptions["conditions"];
 }

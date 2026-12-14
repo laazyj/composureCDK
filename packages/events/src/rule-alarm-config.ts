@@ -22,7 +22,8 @@ export interface RuleAlarmConfig {
    * Alarm when EventBridge fails to deliver matched events to a target.
    *
    * Metric: `AWS/Events FailedInvocations`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 failures.
+   *
+   * @default - enabled, threshold > 0 failures
    *
    * @see https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-monitoring-events-best-practices.html
    */
@@ -33,7 +34,8 @@ export interface RuleAlarmConfig {
    * limits or quota).
    *
    * Metric: `AWS/Events ThrottledRules`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 throttles.
+   *
+   * @default - enabled, threshold > 0 throttles
    */
   throttledRules?: AlarmConfig | false;
 
@@ -42,12 +44,13 @@ export interface RuleAlarmConfig {
    * dead-letter queue. The metric only emits data when at least one target
    * has a DLQ attached and EventBridge attempts redrive.
    *
-   * Created by default only when a target added via `addTarget()` has a
-   * `deadLetterQueue`. Provide an {@link AlarmConfig} (`{}` for the defaults)
-   * to create it regardless — e.g. for a DLQ added outside the builder.
+   * Provide an {@link AlarmConfig} (`{}` for the defaults) to create it
+   * regardless — e.g. for a DLQ added outside the builder.
    *
    * Metric: `AWS/Events InvocationsSentToDlq`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 redrives.
+   *
+   * @default - enabled when a target added with `addTarget()` has a
+   * `deadLetterQueue`, threshold > 0 redrives
    *
    * @see https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rule-dlq.html
    */
@@ -58,11 +61,11 @@ export interface RuleAlarmConfig {
    * Indicates a misconfiguration (e.g. missing EventBridge permission on
    * the DLQ) that results in event loss.
    *
-   * Created by default under the same rule as `invocationsSentToDlq`.
-   *
    * Metric: `AWS/Events InvocationsFailedToBeSentToDlq`, statistic Sum,
    * period 1 minute.
-   * Default threshold: > 0 failed redrives.
+   *
+   * @default - enabled under the same rule as `invocationsSentToDlq`, threshold > 0
+   * failed redrives
    */
   invocationsFailedToBeSentToDlq?: AlarmConfig | false;
 }

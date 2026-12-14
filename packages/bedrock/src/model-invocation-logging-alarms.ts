@@ -24,14 +24,17 @@ export interface ModelInvocationLoggingAlarmConfig {
    * Alarm when invocation logs fail to reach the log group.
    *
    * Metric: `ModelInvocationLogsCloudWatchDeliveryFailure`, statistic Sum.
+   *
+   * @default - enabled, threshold > 0
    */
   cloudWatchDeliveryFailure?: AlarmConfig | false;
 
   /**
    * Alarm when large or binary bodies fail to reach the large-data bucket.
-   * Created only when a large-data bucket is configured.
    *
    * Metric: `ModelInvocationLargeDataS3DeliveryFailure`, statistic Sum.
+   *
+   * @default - enabled when a large-data bucket is configured, threshold > 0
    */
   largeDataS3DeliveryFailure?: AlarmConfig | false;
 }

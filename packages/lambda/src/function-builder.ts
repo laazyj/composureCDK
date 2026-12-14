@@ -96,6 +96,8 @@ export interface FunctionBuilderProps extends Omit<
    *
    * Mutually exclusive with {@link IFunctionBuilder.configureRole} and
    * {@link IFunctionBuilder.useCdkAutoRole}.
+   *
+   * @default - a role the builder creates, with an inline `LogsWriter` policy
    */
   role?: Resolvable<NonNullable<FunctionProps["role"]>>;
 
@@ -116,6 +118,8 @@ export interface FunctionBuilderProps extends Omit<
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction —
    * see the table in `@composurecdk/kms`'s README.
    *
+   * @default - an AWS managed key
+   *
    * @see https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html#configuration-envvars-encryption
    */
   environmentEncryption?: Resolvable<NonNullable<FunctionProps["environmentEncryption"]>>;
@@ -132,16 +136,17 @@ export interface FunctionBuilderProps extends Omit<
    *
    * The value type is read from CDK's own prop rather than written as `string`,
    * so it tracks `aws-cdk-lib` (ADR-0018).
+   *
+   * @default - no environment variables
    */
   environment?: Record<string, Resolvable<NonNullable<FunctionProps["environment"]>[string]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds for every applicable metric. Individual alarms can be
-   * customized or disabled. Set to `false` to disable the recommended
-   * alarms; custom alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification
    * methods are user-specific. Access alarms from the build result
@@ -153,6 +158,8 @@ export interface FunctionBuilderProps extends Omit<
    * the event-source alarms (`eventSourceFailedInvocations`,
    * `eventSourceDroppedEvents`) once an event source is attached via
    * {@link IFunctionBuilder.addEventSource}.
+   *
+   * @default - every alarm that applies to the function
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Lambda
    */
@@ -180,14 +187,15 @@ export interface FunctionBuilderResult {
   role: IRole;
 
   /**
-   * The CloudWatch LogGroup created for the function, or `undefined` if
-   * the user provided their own via the `logGroup` property.
+   * The CloudWatch LogGroup created for the function.
    *
    * By default the builder creates a managed LogGroup using
    * {@link createLogGroupBuilder} with well-architected defaults (retention
    * policy, removal policy). This follows AWS CDK guidance to create a
    * `LogGroup` explicitly rather than relying on the auto-created default,
    * which cannot be configured via CDK.
+   *
+   * @default - absent when the user provided their own `logGroup`
    *
    * @see https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda-readme.html
    * @see https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-loggroups.html
@@ -224,8 +232,7 @@ export interface FunctionBuilderResult {
   eventSources: Record<string, IEventSource>;
 
   /**
-   * The custom resource that invokes the function during deployment, or
-   * `undefined` unless {@link IFunctionBuilder.invokeOnDeploy} was called.
+   * The custom resource that invokes the function during deployment.
    *
    * Exposed so a sibling can be ordered against the invocation — e.g.
    * `deploymentTrigger.executeBefore(...)` to gate another resource on the
@@ -233,6 +240,8 @@ export interface FunctionBuilderResult {
    *
    * Optional, unlike the always-present `alarms` / `eventSources` beside it:
    * there is no empty `Trigger` to stand in for the absence of one.
+   *
+   * @default - absent unless {@link IFunctionBuilder.invokeOnDeploy} was called
    */
   deploymentTrigger?: Trigger;
 }

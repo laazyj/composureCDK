@@ -19,11 +19,13 @@ export interface HostedZoneBuilderProps extends Omit<
   "queryLogsLogGroupArn"
 > {
   /**
-   * See {@link QueryLoggingConfig}. Off by default, because Route 53 accepts
-   * query logs only in `us-east-1`. Set to `true` for an auto-managed
-   * CloudWatch log group and a single shared resource policy granting Route 53
-   * write access (the stack must then be in `us-east-1`), or to
-   * `{ logGroupArn }` to bring your own `us-east-1` log group.
+   * See {@link QueryLoggingConfig}. Route 53 accepts query logs only in
+   * `us-east-1`. Set to `true` for an auto-managed CloudWatch log group and a
+   * single shared resource policy granting Route 53 write access (the stack
+   * must then be in `us-east-1`), or to `{ logGroupArn }` to bring your own
+   * `us-east-1` log group.
+   *
+   * @default - no query logging
    */
   queryLogging?: QueryLoggingConfig;
 }
@@ -36,12 +38,13 @@ export interface HostedZoneBuilderResult {
   /** The Route53 public hosted zone construct created by the builder. */
   hostedZone: PublicHostedZone;
   /**
-   * The CloudWatch log group auto-created for DNS query logging, or
-   * `undefined` when query logging was disabled or the user supplied their
-   * own log group ARN. The shared `AWS::Logs::ResourcePolicy` is
-   * intentionally not exposed: it is stack-scoped, shared across every
-   * hosted zone in the stack, and not safe to mutate from a single
-   * builder's result.
+   * The CloudWatch log group auto-created for DNS query logging. The shared
+   * `AWS::Logs::ResourcePolicy` is intentionally not exposed: it is
+   * stack-scoped, shared across every hosted zone in the stack, and not safe to
+   * mutate from a single builder's result.
+   *
+   * @default - absent when query logging is disabled or the user supplied their own
+   * log group ARN
    */
   queryLogGroup?: LogGroup;
 }

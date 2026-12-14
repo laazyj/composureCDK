@@ -23,9 +23,17 @@ import { NS_RECORD_DEFAULTS } from "./defaults.js";
  * `values` stays `string[]`, a primitive with nothing to track.
  */
 export interface NsRecordBuilderProps extends Omit<NsRecordProps, "zone" | "values"> {
-  /** The hosted zone in which to create the record. */
+  /**
+   * The hosted zone in which to create the record.
+   *
+   * @default - none; `build()` throws without one
+   */
   zone?: Resolvable<NonNullable<NsRecordProps["zone"]>>;
-  /** The fully-qualified name-server host names for the delegated subdomain. */
+  /**
+   * The fully-qualified name-server host names for the delegated subdomain.
+   *
+   * @default - none; `build()` throws without one
+   */
   values?: Resolvable<string[]>;
 }
 

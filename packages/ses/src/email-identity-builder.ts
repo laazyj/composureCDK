@@ -41,14 +41,16 @@ export interface EmailIdentityBuilderResult {
    */
   dkim: readonly DkimRecord[];
   /**
-   * DNS records emitted by {@link IEmailIdentityBuilder.publishDkim}. Present
-   * only when `.publishDkim(zone)` was called.
+   * DNS records emitted by {@link IEmailIdentityBuilder.publishDkim}.
+   *
+   * @default - absent unless `.publishDkim(zone)` was called
    */
   dkimRecords?: ZoneRecordsBuilderResult;
   /**
    * The inbound MX record emitted by
-   * {@link IEmailIdentityBuilder.publishInboundMx}. Present only when
-   * `.publishInboundMx(zone)` was called.
+   * {@link IEmailIdentityBuilder.publishInboundMx}.
+   *
+   * @default - absent unless `.publishInboundMx(zone)` was called
    */
   inboundMxRecords?: ZoneRecordsBuilderResult;
 }

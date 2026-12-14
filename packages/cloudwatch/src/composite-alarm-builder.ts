@@ -27,6 +27,8 @@ export interface CompositeAlarmBuilderProps extends Omit<
   /**
    * An alarm whose ALARM state suppresses this composite's actions. Accepts a
    * {@link Ref} so the suppressor can come from another component.
+   *
+   * @default - the composite's actions are not suppressed
    */
   actionsSuppressor?: Resolvable<NonNullable<CompositeAlarmProps["actionsSuppressor"]>>;
 

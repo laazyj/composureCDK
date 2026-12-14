@@ -32,6 +32,8 @@ export interface ModelInvokeGrantOptions {
    * its guardrail at run time; prefer a reference where the guardrail is
    * known at synth.
    *
+   * @default - no guardrail is required
+   *
    * @see https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html
    */
   requireGuardrail?: Resolvable<GuardrailReference | "any">;

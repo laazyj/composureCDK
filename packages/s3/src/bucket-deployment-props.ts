@@ -21,6 +21,8 @@ export interface BucketDeploymentBuilderProps extends Omit<
    * static and resolved sources, build the array inside the ref.
    *
    * The inner type is read from CDK's own prop (ADR-0018).
+   *
+   * @default - none; `build()` throws without at least one source
    */
   sources?: Resolvable<BucketDeploymentProps["sources"]>;
 }

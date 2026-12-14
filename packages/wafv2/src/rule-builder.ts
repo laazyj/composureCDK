@@ -33,27 +33,40 @@ export type WebAclRuleAction = "block" | "allow" | "count" | "captcha" | "challe
  */
 export interface WebAclRuleBuilderProps {
   /**
-   * The rule's priority. WAF evaluates rules from the lowest priority up.
-   * Defaults to ten times the rule's position in `addRule` order, so rules
-   * run in the order they are declared. Must be unique within the web ACL.
+   * The rule's priority. WAF evaluates rules from the lowest priority up. Must
+   * be unique within the web ACL.
+   *
+   * @default - ten times the rule's position in `addRule` order, so rules run in
+   * the order they are declared
    */
   priority?: number;
 
   /**
-   * The name of the rule's CloudWatch metrics. Defaults to the rule's name.
+   * The name of the rule's CloudWatch metrics.
+   *
+   * @default - the rule's name
    */
   metricName?: string;
 
   /**
-   * Whether WAF keeps a sample of the requests this rule matches. Defaults to
-   * the web ACL's `sampledRequests`, which is off.
+   * Whether WAF keeps a sample of the requests this rule matches.
+   *
+   * @default - the web ACL's `sampledRequests`, which defaults to `false`
    */
   sampledRequests?: boolean;
 
-  /** CAPTCHA immunity for this rule, overriding the web ACL's. */
+  /**
+   * CAPTCHA immunity for this rule, overriding the web ACL's.
+   *
+   * @default - the web ACL's CAPTCHA immunity
+   */
   captchaConfig?: CfnWebACL.RuleProperty["captchaConfig"];
 
-  /** Challenge immunity for this rule, overriding the web ACL's. */
+  /**
+   * Challenge immunity for this rule, overriding the web ACL's.
+   *
+   * @default - the web ACL's challenge immunity
+   */
   challengeConfig?: CfnWebACL.RuleProperty["challengeConfig"];
 
   /**
@@ -61,6 +74,9 @@ export interface WebAclRuleBuilderProps {
    * for a rule you wrote that blocks and opt-in for a rule-group rule, and a
    * `DaysToExpiry` alarm for a pinned managed rule group version. `false`
    * disables both.
+   *
+   * @default - a `BlockedRequests` alarm for a rule you wrote that blocks, and a
+   * `DaysToExpiry` alarm for a pinned managed rule group version
    */
   alarms?: WebAclRuleAlarmConfig | false;
 }

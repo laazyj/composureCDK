@@ -49,13 +49,25 @@ export interface OnlineEvaluationBuilderProps extends Omit<
   /** @default - a role with no model access */
   executionRole?: Resolvable<NonNullable<OnlineEvaluationConfigProps["executionRole"]>>;
 
-  /** The evaluators to run, e.g. an evaluator builder result's `selector`. Required. */
+  /**
+   * The evaluators to run, e.g. an evaluator builder result's `selector`.
+   *
+   * @default - none; `build()` throws without one
+   */
   evaluators?: Resolvable<OnlineEvaluationConfigProps["evaluators"][number]>[];
 
-  /** The traces to evaluate. Required. */
+  /**
+   * The traces to evaluate.
+   *
+   * @default - none; `build()` throws without one
+   */
   dataSource?: Resolvable<OnlineEvaluationConfigProps["dataSource"]>;
 
-  /** Opt-in alarms on evaluation scores. */
+  /**
+   * Opt-in alarms on evaluation scores.
+   *
+   * @default - no alarms
+   */
   recommendedAlarms?: OnlineEvaluationAlarmConfig;
 }
 

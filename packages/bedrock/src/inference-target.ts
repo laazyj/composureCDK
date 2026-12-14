@@ -34,6 +34,7 @@ function isModel(target: InferenceTarget): target is IModel {
 /** One IAM statement's resources and conditions for invoking a target. @internal */
 export interface InvocationStatement {
   readonly resourceArns: string[];
+  /** @default - no conditions */
   readonly conditions?: Record<string, Record<string, unknown>>;
 }
 
@@ -161,7 +162,12 @@ export function scopeOf(principal: unknown): IConstruct | undefined {
 
 /** Options for {@link inferenceTarget.fromId}. */
 export interface InferenceTargetIdOptions {
-  /** For a geographic profile id: see {@link GeographicInferenceProfile.routingRegions}. */
+  /**
+   * For a geographic profile id: see
+   * {@link GeographicInferenceProfile.routingRegions}.
+   *
+   * @default - the foundation model in every Region, still only through the profile
+   */
   readonly routingRegions?: readonly string[];
 }
 

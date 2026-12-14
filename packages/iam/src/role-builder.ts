@@ -39,6 +39,8 @@ export interface RoleBuilderProps extends Omit<RoleProps, "assumedBy" | "permiss
    * component (e.g. `ref("oidc", r => r.provider)`) can be supplied at
    * configuration time and resolved during {@link build}.
    *
+   * @default - none; `build()` throws without one
+   *
    * @see https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html
    */
   assumedBy?: Resolvable<NonNullable<RoleProps["assumedBy"]>>;
@@ -49,6 +51,8 @@ export interface RoleBuilderProps extends Omit<RoleProps, "assumedBy" | "permiss
    *
    * Accepts a concrete managed policy or a {@link Resolvable} for
    * cross-component wiring (e.g. `ref("boundary", r => r.policy)`).
+   *
+   * @default - no permissions boundary
    *
    * @see https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html
    */

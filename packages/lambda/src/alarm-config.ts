@@ -49,7 +49,8 @@ export interface FunctionAlarmConfig {
    * Alarm when the function produces invocation errors.
    *
    * Metric: `AWS/Lambda Errors`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 errors.
+   *
+   * @default - enabled, threshold > 0 errors
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Lambda
    */
@@ -59,7 +60,8 @@ export interface FunctionAlarmConfig {
    * Alarm when invocations are throttled.
    *
    * Metric: `AWS/Lambda Throttles`, statistic Sum, period 1 minute.
-   * Default threshold: > 0 throttles.
+   *
+   * @default - enabled, threshold > 0 throttles
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Lambda
    */
@@ -72,7 +74,9 @@ export interface FunctionAlarmConfig {
    * the threshold is derived as a percentage of the timeout value.
    *
    * Metric: `AWS/Lambda Duration`, statistic p99, period 1 minute.
-   * Default: 90% of the function timeout (`thresholdPercent: 0.9`).
+   *
+   * @default - enabled when the function has a `timeout`, at 90% of it
+   * (`thresholdPercent: 0.9`)
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Lambda
    */
@@ -85,7 +89,9 @@ export interface FunctionAlarmConfig {
    * since the threshold is derived as a percentage of the reserved limit.
    *
    * Metric: `AWS/Lambda ConcurrentExecutions`, statistic Maximum, period 1 minute.
-   * Default: 80% of reservedConcurrentExecutions (`thresholdPercent: 0.8`).
+   *
+   * @default - enabled when `reservedConcurrentExecutions` is set, at 80% of it
+   * (`thresholdPercent: 0.8`)
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Lambda
    */
@@ -101,7 +107,10 @@ export interface FunctionAlarmConfig {
    * this config tunes every such alarm.
    *
    * Metric: `AWS/Lambda FailedInvokeEventCount`, statistic Sum, period 1
-   * minute, dimensioned on the event source mapping. Default threshold: > 0.
+   * minute, dimensioned on the event source mapping.
+   *
+   * @default - enabled for each attached event source that emits per-mapping
+   * metrics, threshold > 0
    *
    * @see https://aws.amazon.com/blogs/compute/introducing-new-event-source-mapping-esm-metrics-for-aws-lambda/
    */
@@ -117,7 +126,10 @@ export interface FunctionAlarmConfig {
    * config tunes every such alarm.
    *
    * Metric: `AWS/Lambda DroppedEventCount`, statistic Sum, period 1 minute,
-   * dimensioned on the event source mapping. Default threshold: > 0.
+   * dimensioned on the event source mapping.
+   *
+   * @default - enabled for each attached event source that emits per-mapping
+   * metrics, threshold > 0
    *
    * @see https://aws.amazon.com/blogs/compute/introducing-new-event-source-mapping-esm-metrics-for-aws-lambda/
    */
@@ -139,8 +151,10 @@ export interface FunctionAlarmConfig {
    * Metric: `AWS/Lambda IteratorAge`, statistic Maximum, period 1 minute,
    * dimensioned on `FunctionName`. AWS recommends alarming on this metric for
    * stream consumers but does not prescribe a threshold (it is workload
-   * dependent); the default is a deliberately conservative > 60000 ms (60s) for
-   * 3 consecutive minutes.
+   * dependent), so the default is deliberately conservative.
+   *
+   * @default - enabled when a stream event source is attached, threshold > 60000 ms
+   * (60s) for 3 consecutive minutes
    *
    * @see https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics.html
    */

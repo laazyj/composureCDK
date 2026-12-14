@@ -113,6 +113,9 @@ export interface StateMachineBuilderProps extends Omit<
    * as `Partial` because `destination` is required on CDK's `LogOptions` at
    * this package's floor, which would make a partial override — or
    * `{ level: LogLevel.OFF }` — impossible to express there.
+   *
+   * @default - `STATE_MACHINE_LOG_DEFAULTS` for the state machine's type, to a log
+   * group the builder creates
    */
   logs?: Partial<NonNullable<StateMachineProps["logs"]>>;
 
@@ -126,6 +129,9 @@ export interface StateMachineBuilderProps extends Omit<
    *
    * An ASL document carries no IAM: CDK cannot see which resources its tasks
    * call, so grant them with {@link IStateMachineBuilder.grant}.
+   *
+   * @default - none; set this or call {@link IStateMachineBuilder.definition}, or
+   * `build()` throws
    */
   definitionBody?: Resolvable<NonNullable<StateMachineProps["definitionBody"]>>;
 
@@ -136,6 +142,8 @@ export interface StateMachineBuilderProps extends Omit<
    * Each **value** is independently {@link Resolvable}, so a sibling's ARN can
    * sit beside a literal (e.g.
    * `{ ValidateFn: ref("validate", (r) => r.function.functionArn), Stage: "prod" }`).
+   *
+   * @default - no substitutions
    */
   definitionSubstitutions?: Record<
     string,
@@ -144,28 +152,34 @@ export interface StateMachineBuilderProps extends Omit<
 
   /**
    * The execution role the state machine runs as. Accepts a concrete role or a
-   * {@link Resolvable}. When unset, CDK creates one and adds the policy each
-   * task state needs, plus log delivery and X-Ray.
+   * {@link Resolvable}.
+   *
+   * @default - a role CDK creates, with the policy each task state needs plus log
+   * delivery and X-Ray
    */
   role?: Resolvable<NonNullable<StateMachineProps["role"]>>;
 
   /**
-   * Server-side encryption of the definition and execution history. Step
-   * Functions encrypts with an AWS-owned key by default; pass a
+   * Server-side encryption of the definition and execution history. Pass a
    * `CustomerManagedEncryptionConfiguration` to use your own key —
    * typically mapped from a composed `@composurecdk/kms` key builder.
+   *
+   * @default - an AWS owned key
    *
    * @see https://docs.aws.amazon.com/step-functions/latest/dg/encryption-at-rest.html
    */
   encryptionConfiguration?: Resolvable<NonNullable<StateMachineProps["encryptionConfiguration"]>>;
 
   /**
-   * Configuration for the recommended CloudWatch alarms. Each is on by
-   * default; set one to `false` to disable it, or the whole prop to `false` to
-   * disable them all. Custom alarms added via `addAlarm()` are still created.
+   * Configuration for the recommended CloudWatch alarms. Set one to `false` to
+   * disable it, or the whole prop to `false` to disable them all. Custom alarms
+   * added via `addAlarm()` are still created.
    *
    * No alarm actions are configured — apply them from the build result or
    * with `alarmActionsPolicy`.
+   *
+   * @default - execution-failed and execution-timed-out alarms, and for a Standard
+   * state machine an execution-throttled alarm
    */
   recommendedAlarms?: StateMachineAlarmConfig | false;
 }
@@ -185,8 +199,10 @@ export interface StateMachineBuilderResult {
   role: IRole;
 
   /**
-   * The log group the builder created for execution history, or `undefined`
-   * when the caller supplied a `logs.destination` or turned logging off.
+   * The log group the builder created for execution history.
+   *
+   * @default - absent when the caller supplied a `logs.destination` or turned logging
+   * off
    */
   logGroup?: LogGroup;
 
@@ -199,21 +215,24 @@ export interface StateMachineBuilderResult {
   alarms: AlarmsOf<StateMachineAlarmKey>;
 
   /**
-   * The version published for this deployment's revision, or `undefined`
-   * unless {@link IStateMachineBuilder.publishVersion} was called.
+   * The version published for this deployment's revision.
+   *
+   * @default - absent unless {@link IStateMachineBuilder.publishVersion} was called
    */
   version?: CfnStateMachineVersion;
 
   /**
    * The custom resource that deletes versions beyond the retention limit.
-   * Present with {@link version}.
+   *
+   * @default - absent unless a version is published
    */
   versionPruner?: CustomResource;
 
   /**
    * The log group the stack's version pruner writes to. The pruner is shared
    * by every versioned state machine in the stack, and so is this log group.
-   * Present with {@link version}.
+   *
+   * @default - absent unless a version is published
    */
   versionPrunerLogGroup?: LogGroup;
 

@@ -15,12 +15,18 @@ export interface OutputDefinition<T extends object = object> {
   /** The output value, or a Ref that resolves to one. */
   value: Resolvable<string>;
 
-  /** A description of the output. */
+  /**
+   * A description of the output.
+   *
+   * @default - no description
+   */
   description?: string;
 
   /**
    * The name under which the output is exported for cross-stack references.
    * When set, this creates a CloudFormation Export.
+   *
+   * @default - not exported
    */
   exportName?: string;
 
@@ -32,8 +38,8 @@ export interface OutputDefinition<T extends object = object> {
    * whichever scope that component was built into (useful with
    * {@link ComposedSystem.withStackStrategy | .withStackStrategy()}).
    *
-   * When omitted, the output falls back to the top-level scope passed to
-   * `build()` — the same scope the `AfterBuildHook` receives.
+   * @default - the top-level scope passed to `build()`, the same scope the
+   * `AfterBuildHook` receives
    */
   scope?: IConstruct | (keyof T & string);
 }

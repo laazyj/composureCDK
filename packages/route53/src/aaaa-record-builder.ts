@@ -21,9 +21,17 @@ import { AAAA_RECORD_DEFAULTS } from "./defaults.js";
  * `aws-cdk-lib` (ADR-0018).
  */
 export interface AaaaRecordBuilderProps extends Omit<AaaaRecordProps, "zone" | "target"> {
-  /** The hosted zone in which to create the record. */
+  /**
+   * The hosted zone in which to create the record.
+   *
+   * @default - none; `build()` throws without one
+   */
   zone?: Resolvable<NonNullable<AaaaRecordProps["zone"]>>;
-  /** The record target. */
+  /**
+   * The record target.
+   *
+   * @default - none; `build()` throws without one
+   */
   target?: Resolvable<NonNullable<AaaaRecordProps["target"]>>;
 }
 

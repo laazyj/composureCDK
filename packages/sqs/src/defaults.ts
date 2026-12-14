@@ -18,7 +18,7 @@ export const QUEUE_DEFAULTS: Partial<QueueProps> = {
   /**
    * Encrypt messages at rest with the SQS-managed key (SSE-SQS). This
    * is the safe baseline; bring-your-own KMS encryption is opt-in via
-   * `.encryptionMasterKey(...)` paired with `.encryption(QueueEncryption.KMS)`.
+   * `.encryptionMasterKey(...)`, which switches this to `QueueEncryption.KMS`.
    * CDK already defaults newly-created queues to SSE-SQS — making it
    * explicit here keeps the default discoverable and stable across CDK
    * versions.

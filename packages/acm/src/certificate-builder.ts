@@ -39,6 +39,9 @@ export interface CertificateBuilderProps extends CertificateProps {
    * Mutually exclusive with {@link validationZones} and {@link CertificateProps.validation}.
    * When set, the builder configures
    * {@link CertificateValidation.fromDns | CertificateValidation.fromDns(zone)}.
+   *
+   * @default - no DNS validation records are created for you; CDK validates by
+   * email unless `validationZones` or `validation` is set
    */
   validationZone?: Resolvable<IHostedZone>;
 
@@ -49,20 +52,23 @@ export interface CertificateBuilderProps extends CertificateProps {
    * {@link CertificateValidation.fromDnsMultiZone}.
    *
    * Mutually exclusive with {@link validationZone} and {@link CertificateProps.validation}.
+   *
+   * @default - no multi-zone DNS validation
    */
   validationZones?: Record<string, Resolvable<IHostedZone>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates a recommended `daysToExpiry` alarm
-   * at 45 days. The alarm can be customized or disabled. Set to `false`
-   * to disable the recommended alarms; custom alarms added via
+   * The recommended alarm can be customized or disabled. Set to `false` to
+   * disable the recommended alarms; custom alarms added via
    * `addAlarm()` are still created.
    *
    * No alarm actions are configured by default since notification
    * methods are user-specific. Access alarms from the build result
    * or use an `afterBuild` hook to apply actions.
+   *
+   * @default - a `daysToExpiry` alarm at 45 days
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#CertificateManager
    */

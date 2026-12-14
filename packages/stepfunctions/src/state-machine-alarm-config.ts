@@ -22,9 +22,10 @@ export interface StateMachineAlarmConfig {
    * Alarm when executions fail.
    *
    * Metric: `AWS/States ExecutionsFailed`, statistic Sum, period 1 minute.
-   * Default threshold: > 0. Model an expected outcome — a rejected order —
-   * as a `Catch` that succeeds, and keep `Fail` for faults, or this pages on
-   * business as usual.
+   * Model an expected outcome — a rejected order — as a `Catch` that succeeds,
+   * and keep `Fail` for faults, or this pages on business as usual.
+   *
+   * @default - enabled, threshold > 0
    */
   executionsFailed?: AlarmConfig | false;
 
@@ -33,7 +34,8 @@ export interface StateMachineAlarmConfig {
    * Express's five-minute cap.
    *
    * Metric: `AWS/States ExecutionsTimedOut`, statistic Sum, period 1 minute.
-   * Default threshold: > 0.
+   *
+   * @default - enabled, threshold > 0
    */
   executionsTimedOut?: AlarmConfig | false;
 
@@ -45,8 +47,9 @@ export interface StateMachineAlarmConfig {
    * are not throttled.
    *
    * Metric: `AWS/States ExecutionThrottled`, statistic Sum, period 1 minute.
-   * Default threshold: > 0. Emitted only when throttling occurs, so missing
-   * data is not breaching.
+   * Emitted only when throttling occurs, so missing data is not breaching.
+   *
+   * @default - enabled for a Standard state machine, threshold > 0
    *
    * @see https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/aws-step-functions-2.html
    */

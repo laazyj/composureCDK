@@ -32,15 +32,17 @@ export interface BudgetAlarmBuilderProps {
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * Mirrors {@link BudgetBuilderProps.recommendedAlarms}. Off by default —
-   * pass an {@link BudgetAlarmConfig.estimatedCharges} entry to enable
-   * the account-level billing alarm. Set to `false` to suppress recommended
-   * alarms entirely; custom alarms added via
-   * {@link IBudgetAlarmBuilder.addAlarm} are unaffected.
+   * Mirrors {@link BudgetBuilderProps.recommendedAlarms}. Pass a
+   * {@link BudgetAlarmConfig.estimatedCharges} entry to enable the
+   * account-level billing alarm. Set to `false` to suppress recommended alarms
+   * entirely; custom alarms added via {@link IBudgetAlarmBuilder.addAlarm} are
+   * unaffected.
    *
    * No alarm actions are configured by default. Use `alarmActionsPolicy`
    * (or an `afterBuild` hook) to wire SNS or other actions onto the
    * resulting alarms.
+   *
+   * @default - no alarms until `estimatedCharges` is set
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/monitor_estimated_charges_with_cloudwatch.html
    */

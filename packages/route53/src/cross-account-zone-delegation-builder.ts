@@ -42,6 +42,8 @@ export interface CrossAccountZoneDelegationBuilderProps extends Omit<
    * not carry the `hostedZoneNameServers` attribute the record needs. The
    * builder fails at build time on any of those rather than synthesising a
    * delegation with an empty NS set.
+   *
+   * @default - none; `build()` throws without one
    */
   delegatedZone?: Resolvable<NonNullable<CrossAccountZoneDelegationRecordProps["delegatedZone"]>>;
 
@@ -60,16 +62,19 @@ export interface CrossAccountZoneDelegationBuilderProps extends Omit<
    * CDK types this prop as `iam.IRoleRef`, which the pinned interface was
    * already rejecting (ADR-0018). The `string` arm is the builder's own
    * convenience and has no CDK prop to read from.
+   *
+   * @default - none; `build()` throws without one
    */
   delegationRole?: Resolvable<
     string | NonNullable<CrossAccountZoneDelegationRecordProps["delegationRole"]>
   >;
 
   /**
-   * See {@link DelegationProviderLoggingConfig}. Defaults to an auto-managed
-   * CloudWatch log group for the stack's shared delegation-provider Lambda,
-   * carrying the `@composurecdk/logs` retention and removal defaults. Set to
-   * `false` to leave the provider's logging to the Lambda service.
+   * See {@link DelegationProviderLoggingConfig}. Set to `false` to leave the
+   * provider's logging to the Lambda service.
+   *
+   * @default - a log group the builder creates for the stack's shared
+   * delegation-provider Lambda, with `@composurecdk/logs`' defaults
    */
   providerLogging?: DelegationProviderLoggingConfig;
 }
@@ -91,9 +96,7 @@ export interface CrossAccountZoneDelegationBuilderResult {
   delegationRole: NonNullable<CrossAccountZoneDelegationRecordProps["delegationRole"]>;
 
   /**
-   * The CloudWatch log group the stack's delegation-provider Lambda logs to,
-   * or `undefined` when no record in this stack has enabled provider logging,
-   * or the provider could not be located.
+   * The CloudWatch log group the stack's delegation-provider Lambda logs to.
    *
    * The custom-resource provider is a **stack-level singleton**, so this log
    * group is shared by every delegation record in the stack — the same handle
@@ -101,6 +104,9 @@ export interface CrossAccountZoneDelegationBuilderResult {
    * `providerLogging(false)` after a sibling had already created it (that
    * record warns and logs there anyway). Wire subscription or metric filters
    * onto it by all means; treat mutations as stack-wide.
+   *
+   * @default - absent when no record in this stack has enabled provider logging, or
+   * the provider could not be located
    */
   providerLogGroup?: LogGroup;
 }

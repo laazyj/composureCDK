@@ -28,9 +28,15 @@ export interface StringConstraint {
   readonly name: string;
   /** Anchored full-match pattern used by `validate*`. */
   readonly pattern: RegExp;
-  /** Global negated-character-class pattern used by `sanitize*`; absent for pattern-only constraints. */
+  /**
+   * Global negated-character-class pattern used by `sanitize*`.
+   *
+   * @default - absent for pattern-only constraints
+   */
   readonly sanitizePattern?: RegExp;
+  /** @default - no minimum length */
   readonly minLength?: number;
+  /** @default - no maximum length */
   readonly maxLength?: number;
   /** Human-readable allowed-set, surfaced in validation error messages. */
   readonly allowed: string;

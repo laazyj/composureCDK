@@ -47,6 +47,8 @@ export interface StreamConsumerBuilderProps extends Omit<StreamConsumerProps, "s
    * user-specific. Access alarms from the build result or use an `afterBuild`
    * hook to apply actions.
    *
+   * @default - a `subscribeToShardEventMillisBehindLatest` alarm
+   *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Kinesis
    */
   recommendedAlarms?: StreamConsumerAlarmConfig | false;

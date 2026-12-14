@@ -51,6 +51,8 @@ export interface GatewayBuilderProps extends Omit<GatewayProps, "role" | "kmsKey
   /**
    * Configuration for the recommended alarms. Set to `false` to disable them;
    * alarms added with `addAlarm()` are unaffected.
+   *
+   * @default - system-error and throttle alarms
    */
   recommendedAlarms?: GatewayAlarmConfig | false;
 }

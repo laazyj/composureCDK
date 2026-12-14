@@ -20,6 +20,7 @@ export interface MemoryBuilderProps extends Omit<MemoryProps, "kmsKey" | "execut
    */
   kmsKey?: Resolvable<NonNullable<MemoryProps["kmsKey"]>>;
 
+  /** @default - a new role is created */
   executionRole?: Resolvable<NonNullable<MemoryProps["executionRole"]>>;
 }
 

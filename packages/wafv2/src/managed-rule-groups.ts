@@ -121,14 +121,20 @@ export type ManagedRuleName<G extends string> =
 
 /** Options for {@link IWebAclRuleBuilder.managedRuleGroup}. */
 export interface ManagedRuleGroupOptions<G extends string = string> {
-  /** The group's vendor. Defaults to `AWS`. */
+  /**
+   * The group's vendor.
+   *
+   * @default "AWS"
+   */
   readonly vendorName?: string;
 
   /**
-   * Pins the group to a static version, such as `Version_1.12`. Unpinned, the
-   * group follows the vendor's default version. A pinned version adds a
-   * recommended `DaysToExpiry` alarm, since WAF rejects every update to the web
-   * ACL once it expires. The IP reputation groups have no versions.
+   * Pins the group to a static version, such as `Version_1.12`. A pinned
+   * version adds a recommended `DaysToExpiry` alarm, since WAF rejects every
+   * update to the web ACL once it expires. The IP reputation groups have no
+   * versions.
+   *
+   * @default - unpinned; the group follows the vendor's default version
    *
    * @see https://docs.aws.amazon.com/waf/latest/developerguide/waf-managed-rule-groups-versioning.html
    */
@@ -139,12 +145,16 @@ export interface ManagedRuleGroupOptions<G extends string = string> {
    * as `{ SizeRestrictions_BODY: "count" }`. WAF silently ignores an override
    * whose name matches no rule, so names this package does not know for an AWS
    * group are warned about.
+   *
+   * @default - no overrides
    */
   readonly overrides?: Partial<Record<ManagedRuleName<G>, WebAclRuleAction>>;
 
   /**
    * Configuration some groups need, such as Bot Control's inspection level or
    * ATP's login path. Passed through.
+   *
+   * @default - no group configuration
    */
   readonly managedRuleGroupConfigs?: CfnWebACL.ManagedRuleGroupStatementProperty["managedRuleGroupConfigs"];
 }

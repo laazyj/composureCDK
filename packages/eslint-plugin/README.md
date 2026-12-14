@@ -112,6 +112,8 @@ Each rule has a documentation page with its rationale, examples, deliberate excl
 | [`composurecdk/no-cjs-incompatible-syntax`](docs/rules/no-cjs-incompatible-syntax.md)                     | `dualPublishing` | `import.meta` / top-level `await` in library `src/` — neither emits to CommonJS.                                                          |
 | [`composurecdk/no-realm-bound-instanceof`](docs/rules/no-realm-bound-instanceof.md)                       | `recommended`    | `instanceof` against an imported class — realm-bound, so it silently returns false across the dual-package boundary. **Takes an option.** |
 | [`composurecdk/no-typescript-private-modifier`](docs/rules/no-typescript-private-modifier.md)             | `libraryAuthor`  | The TypeScript `private` modifier — it stays in `keyof T` and leaks through mapped types into the emitted `.d.ts`.                        |
+| [`composurecdk/props-default-doc`](docs/rules/props-default-doc.md)                                       | `internal`       | An optional property of an exported data-type interface with no `@default` tag, as awslint's `props-default-doc` requires in aws-cdk-lib. |
+| [`composurecdk/props-no-undefined-default`](docs/rules/props-no-undefined-default.md)                     | `internal`       | `@default undefined` on a data-type property: it states the value, not the behaviour. Ported from awslint.                                |
 | [`composurecdk/redeclared-prop-must-track-cdk-type`](docs/rules/redeclared-prop-must-track-cdk-type.md)   | `libraryAuthor`  | A prop re-declared out of an `Omit<CdkProps, …>` that pins a CDK interface instead of reading CDK's own prop type.                        |
 
 ## Versioning

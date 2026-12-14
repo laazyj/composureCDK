@@ -30,8 +30,20 @@ export type CodeBasedEvaluatorOptions = Omit<CodeBasedOptions, "lambdaFunction">
  * one of `llmAsAJudge`, `codeBased` or `evaluatorConfig`.
  */
 export interface EvaluatorBuilderProps extends Omit<EvaluatorProps, "evaluatorConfig" | "tags"> {
+  /**
+   * @default - none; set exactly one of `llmAsAJudge`, `codeBased` or
+   * `evaluatorConfig`, or `build()` throws
+   */
   llmAsAJudge?: LlmAsAJudgeEvaluatorOptions;
+  /**
+   * @default - none; set exactly one of `llmAsAJudge`, `codeBased` or
+   * `evaluatorConfig`, or `build()` throws
+   */
   codeBased?: CodeBasedEvaluatorOptions;
+  /**
+   * @default - none; set exactly one of `llmAsAJudge`, `codeBased` or
+   * `evaluatorConfig`, or `build()` throws
+   */
   evaluatorConfig?: EvaluatorProps["evaluatorConfig"];
 }
 
@@ -40,7 +52,12 @@ export interface EvaluatorBuilderResult {
   evaluator: Evaluator;
   /** The evaluator, for an online evaluation's `evaluators`. */
   selector: EvaluatorSelector;
-  /** The model an LLM-as-a-judge evaluator calls, for the online evaluation to grant. */
+  /**
+   * The model an LLM-as-a-judge evaluator calls, for the online evaluation to
+   * grant.
+   *
+   * @default - absent unless the evaluator is an LLM-as-a-judge evaluator
+   */
   judge?: JudgeModel;
 }
 

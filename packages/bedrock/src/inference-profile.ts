@@ -48,10 +48,10 @@ export interface GeographicInferenceProfile {
    * the profile may route to, so once AWS adds one, a grant built from the
    * copy denies every call through the profile.
    *
-   * Omitted, the grant covers the foundation model in every Region, still
-   * only through this profile. List the Regions when the policy must name
-   * each one, for a service control policy or a policy scanner. The source
-   * Region is always granted.
+   * List the Regions when the policy must name each one, for a service control
+   * policy or a policy scanner. The source Region is always granted.
+   *
+   * @default - the foundation model in every Region, still only through this profile
    */
   readonly routingRegions?: readonly string[];
 }

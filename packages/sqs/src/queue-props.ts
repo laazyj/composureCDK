@@ -53,6 +53,9 @@ export interface QueueBuilderExtensionProps {
    * The inner type is read from CDK's own prop rather than named as `IKey`, so
    * it tracks the `kms.IKey` → `kms.IKeyRef` migration in either direction
    * (ADR-0018) — see the table in `@composurecdk/kms`'s README.
+   *
+   * @default - no customer managed key; the queue uses SSE-SQS
+   * (`QueueEncryption.SQS_MANAGED`)
    */
   encryptionMasterKey?: Resolvable<NonNullable<QueueProps["encryptionMasterKey"]>>;
 
@@ -64,21 +67,24 @@ export interface QueueBuilderExtensionProps {
    * a {@link Ref} to a composed dead-letter queue builder, so the DLQ is a
    * component of the system. The inner type is read from CDK's own prop
    * (ADR-0018).
+   *
+   * @default - no dead-letter queue
    */
   deadLetterQueue?: Resolvable<NonNullable<QueueProps["deadLetterQueue"]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds for every applicable metric — which alarms apply depends
-   * on the queue's role (primary vs. dead-letter). Individual alarms can
-   * be customized or disabled. Set to `false` to disable the recommended
-   * alarms; custom alarms added via `addAlarm()` are still created.
+   * Which alarms apply depends on the queue's role (primary vs. dead-letter).
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification
    * methods are user-specific. Access alarms from the build result
    * or use an `afterBuild` hook to apply actions.
+   *
+   * @default - every alarm that applies to the queue's role
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#SQS
    */
@@ -109,7 +115,9 @@ export interface FifoQueueBuilderProps
   /**
    * Physical name of the FIFO queue. Must end in `.fifo` (AWS
    * requirement, enforced by the type and validated at build for
-   * untyped callers). Omit to let CloudFormation generate a valid name.
+   * untyped callers).
+   *
+   * @default - a name CloudFormation generates
    */
   queueName?: FifoQueueName;
 }

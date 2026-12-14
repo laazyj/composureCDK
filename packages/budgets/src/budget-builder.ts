@@ -30,14 +30,15 @@ export interface BudgetLimit {
   /** Numeric limit. */
   amount: number;
   /**
-   * Currency or usage unit. Defaults to
-   * {@link BUDGET_DEFAULTS.limitUnit} when omitted.
+   * Currency or usage unit.
    *
    * For `COST` budgets, must be a recognised AWS Budgets currency
    * (validated at synth — see {@link DEFAULT_BUDGET_CURRENCIES}). The
    * builder also emits a non-fatal warning when this is anything other
    * than `"USD"`, since the account's billing currency isn't visible
    * at synth and a mismatch is rejected at deploy time.
+   *
+   * @default "USD"
    */
   unit?: string;
 }
@@ -46,7 +47,11 @@ export interface BudgetLimit {
  * Configuration properties for the budget builder.
  */
 export interface BudgetBuilderProps {
-  /** Name used for `BudgetName` in the `BudgetData` property. */
+  /**
+   * Name used for `BudgetName` in the `BudgetData` property.
+   *
+   * @default - a name CloudFormation generates
+   */
   budgetName?: string;
   /**
    * One of `COST`, `USAGE`, `RI_UTILIZATION`, `RI_COVERAGE`,
@@ -57,22 +62,31 @@ export interface BudgetBuilderProps {
   budgetType?: string;
   /** @default "MONTHLY" */
   timeUnit?: string;
-  /** Spend limit (required for COST and USAGE budgets). */
+  /**
+   * Spend limit (required for COST and USAGE budgets).
+   *
+   * @default - no limit; `build()` throws for a COST or USAGE budget without one
+   */
   limit?: BudgetLimit;
   /**
    * CloudFormation `CostFilters` map. Keys are filter dimensions
    * (`Service`, `Region`, `LinkedAccount`, `TagKeyValue`, …) and values
    * are arrays of filter values.
+   *
+   * @default - no cost filters
    */
   costFilters?: Record<string, string[]>;
-  /** CloudFormation `CostTypes` passthrough. */
+  /**
+   * CloudFormation `CostTypes` passthrough.
+   *
+   * @default - AWS Budgets' default cost types
+   */
   costTypes?: CfnBudget.CostTypesProperty;
   /**
    * Configuration for the AWS-recommended billing alarm.
    *
-   * Off by default — pass an
-   * {@link BudgetAlarmConfig.estimatedCharges} entry to opt in. Set to
-   * `false` to suppress recommended alarms entirely; custom alarms added
+   * Pass a {@link BudgetAlarmConfig.estimatedCharges} entry to opt in. Set
+   * to `false` to suppress recommended alarms entirely; custom alarms added
    * via {@link IBudgetBuilder.addAlarm} are unaffected.
    *
    * Note: `AWS/Billing EstimatedCharges` is emitted in `us-east-1` only.
@@ -81,6 +95,8 @@ export interface BudgetBuilderProps {
    * For non-`us-east-1` stacks, suppress this builder's alarms with
    * `recommendedAlarms: false` and create alarms in a `us-east-1` stack
    * via {@link createBudgetAlarmBuilder}.
+   *
+   * @default - no alarms until `estimatedCharges` is set
    *
    * @see BudgetAlarmConfig
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/monitor_estimated_charges_with_cloudwatch.html

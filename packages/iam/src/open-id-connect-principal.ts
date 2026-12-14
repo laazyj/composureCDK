@@ -168,10 +168,20 @@ export interface OpenIdConnectPrincipalOptions {
    */
   readonly issuerHost: string;
 
-  /** Exact-match (`StringEquals`) conditions. Shorthand for `conditions.StringEquals`. */
+  /**
+   * Exact-match (`StringEquals`) conditions. Shorthand for
+   * `conditions.StringEquals`.
+   *
+   * @default - no `StringEquals` conditions
+   */
   readonly stringEquals?: ClaimConditions;
 
-  /** Pattern-match (`StringLike`) conditions. Shorthand for `conditions.StringLike`. */
+  /**
+   * Pattern-match (`StringLike`) conditions. Shorthand for
+   * `conditions.StringLike`.
+   *
+   * @default - no `StringLike` conditions
+   */
   readonly stringLike?: ClaimConditions;
 
   /**
@@ -186,6 +196,8 @@ export interface OpenIdConnectPrincipalOptions {
    *
    * A value may reference a token claim with {@link oidcClaim}, which renders
    * the policy variable `${issuerHost:claim}` without hand-typing the host.
+   *
+   * @default - no other conditions
    */
   readonly conditions?: Partial<Record<ConditionOperator, ClaimConditions>>;
 }

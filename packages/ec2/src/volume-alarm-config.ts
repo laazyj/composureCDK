@@ -27,7 +27,9 @@ export interface VolumeAlarmConfig {
    * is not emitted, so the alarm is skipped entirely.
    *
    * Metric: `AWS/EBS BurstBalance`, statistic Average, period 5 minutes.
-   * Default threshold: < 20% over 3 consecutive 5-minute windows.
+   *
+   * @default - enabled for `gp2`, `st1` and `sc1` volumes, threshold < 20% over 3
+   * consecutive 5-minute windows
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EBS
    * @see https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html#gp2-volume-performance

@@ -12,9 +12,17 @@ import { type PolicyTarget, validatePolicyTargetId } from "./target.js";
  * Configuration properties for the service control policy builder.
  */
 export interface ServiceControlPolicyBuilderProps {
-  /** The policy's name, shown in the Organizations console. Required. */
+  /**
+   * The policy's name, shown in the Organizations console.
+   *
+   * @default - none; `build()` throws without one
+   */
   name?: string;
-  /** What the policy is for. */
+  /**
+   * What the policy is for.
+   *
+   * @default - no description
+   */
   description?: string;
 }
 

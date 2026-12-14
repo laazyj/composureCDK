@@ -19,9 +19,15 @@ export interface S3ActionOptions extends Omit<S3Props, "bucket" | "kmsKey" | "to
    * Customer-managed KMS key SES uses to encrypt mail before writing it to the
    * bucket. When supplied, the action grants `ses.amazonaws.com` the encrypt
    * permissions the key needs — encryption at rest works out of the box.
+   *
+   * @default - SES does not encrypt the mail; the bucket's own encryption applies
    */
   readonly kmsKey?: Resolvable<NonNullable<S3Props["kmsKey"]>>;
-  /** SNS topic notified when the mail is delivered to the bucket. */
+  /**
+   * SNS topic notified when the mail is delivered to the bucket.
+   *
+   * @default - no notification
+   */
   readonly topic?: Resolvable<NonNullable<S3Props["topic"]>>;
 }
 

@@ -42,7 +42,8 @@ export interface WebAclRuleAlarmConfig {
    * background noise all day; pass an {@link AlarmConfig} to turn it on.
    * Never created for a rule that does not block.
    *
-   * Default threshold: > 0 blocked requests in one 5-minute period.
+   * @default - enabled for a rule you wrote whose action is Block, threshold > 0
+   * blocked requests in one 5-minute period; disabled for a rule-group rule
    */
   blockedRequests?: AlarmConfig | false;
 
@@ -52,10 +53,10 @@ export interface WebAclRuleAlarmConfig {
    * expires, WAF rejects every update to the web ACL that does not move
    * the group to a current version.
    *
-   * On by default for a managed rule group with a `version`; never created
-   * otherwise.
+   * Never created for a managed rule group without a `version`.
    *
-   * Default threshold: < 30 days.
+   * @default - enabled for a managed rule group with a `version`, threshold < 30
+   * days
    *
    * @see https://docs.aws.amazon.com/waf/latest/developerguide/waf-managed-rule-groups-versioning-expiration.html
    */

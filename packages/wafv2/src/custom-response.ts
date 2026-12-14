@@ -10,7 +10,9 @@ export type CustomResponseBody = { json: unknown } | { text: string } | { html: 
 /** A custom response for a Block action: status, optional body and headers. */
 export interface CustomResponse {
   readonly status: number;
+  /** @default - no body */
   readonly body?: CustomResponseBody;
+  /** @default - no headers */
   readonly headers?: Record<string, string>;
 }
 

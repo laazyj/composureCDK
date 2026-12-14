@@ -22,6 +22,7 @@ export interface KeyValueStoreBuilderProps extends Omit<KeyValueStoreProps, "sou
    * editing it after the first deploy does not change the store's data. See
    * the package README for how to change it.
    *
+   * @default - no data is imported; the store starts empty
    * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/kvs-with-functions-create.html
    */
   source?: Resolvable<NonNullable<KeyValueStoreProps["source"]>>;

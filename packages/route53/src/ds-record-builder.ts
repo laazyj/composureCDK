@@ -19,7 +19,11 @@ import { DS_RECORD_DEFAULTS } from "./defaults.js";
  * `IHostedZone`, so it keeps tracking the installed `aws-cdk-lib` (ADR-0018).
  */
 export interface DsRecordBuilderProps extends Omit<DsRecordProps, "zone"> {
-  /** The hosted zone in which to create the record. */
+  /**
+   * The hosted zone in which to create the record.
+   *
+   * @default - none; `build()` throws without one
+   */
   zone?: Resolvable<NonNullable<DsRecordProps["zone"]>>;
 }
 

@@ -18,15 +18,23 @@ import {
 
 /** Which request and response modalities are logged. */
 export interface ModelInvocationLoggingModalities {
+  /** @default true */
   textDataDeliveryEnabled?: boolean;
+  /** @default true */
   imageDataDeliveryEnabled?: boolean;
+  /** @default true */
   embeddingDataDeliveryEnabled?: boolean;
+  /** @default true */
   videoDataDeliveryEnabled?: boolean;
 }
 
 /** Configuration properties for {@link createModelInvocationLoggingBuilder}. */
 export interface ModelInvocationLoggingBuilderProps extends ModelInvocationLoggingModalities {
-  /** The log group the builder creates, from `@composurecdk/logs`' defaults. */
+  /**
+   * The log group the builder creates.
+   *
+   * @default - a log group with `@composurecdk/logs`' defaults
+   */
   logGroup?: {
     /** Customises the log group sub-builder. */
     configure?: (builder: ILogGroupBuilder) => ILogGroupBuilder;
@@ -34,17 +42,26 @@ export interface ModelInvocationLoggingBuilderProps extends ModelInvocationLoggi
 
   /**
    * Receives bodies over 100 KB and binary data, such as images, which
-   * CloudWatch Logs cannot hold; without it, those bodies are not logged. The
-   * builder adds the bucket and key policy statements Bedrock needs to write.
+   * CloudWatch Logs cannot hold. The builder adds the bucket and key policy
+   * statements Bedrock needs to write.
+   *
+   * @default - no bucket, so bodies over 100 KB and binary data are not logged
    */
   largeDataBucket?: Resolvable<IBucket>;
 
-  /** Key prefix within {@link largeDataBucket}. */
+  /**
+   * Key prefix within {@link largeDataBucket}.
+   *
+   * @default - the bucket root
+   */
   largeDataKeyPrefix?: string;
 
   /**
    * Configuration for the recommended delivery-failure alarms. Set to
    * `false` to disable them.
+   *
+   * @default - delivery-failure alarms for the log group and, when one is
+   * configured, the large-data bucket
    */
   recommendedAlarms?: ModelInvocationLoggingAlarmConfig | false;
 }

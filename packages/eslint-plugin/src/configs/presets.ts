@@ -61,4 +61,6 @@ export const internalRules: Linter.RulesRecord = {
   "composurecdk/duration-prop-type": "error",
   "composurecdk/error-name-matches-class": "error",
   "composurecdk/no-cdk-api-above-floor": "error",
+  "composurecdk/props-default-doc": "error",
+  "composurecdk/props-no-undefined-default": "error",
 };

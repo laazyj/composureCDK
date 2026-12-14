@@ -27,7 +27,8 @@ export interface NeptuneClusterAlarmConfig {
    * signal of a saturated writer or undersized instance.
    *
    * Metric: `AWS/Neptune CPUUtilization`, statistic Average, period 1 minute.
-   * Default threshold: >= 80%.
+   *
+   * @default - enabled, threshold >= 80%
    *
    * @see https://docs.aws.amazon.com/neptune/latest/userguide/cloudwatch-monitoring-instances.html
    */
@@ -37,7 +38,9 @@ export interface NeptuneClusterAlarmConfig {
    * Alarm when requests are queuing faster than the engine can execute them.
    *
    * Metric: `AWS/Neptune MainRequestQueuePendingRequests`, statistic Average,
-   * period 1 minute. Default threshold: > 100 pending requests.
+   * period 1 minute.
+   *
+   * @default - enabled, threshold > 100 pending requests
    *
    * @see https://docs.aws.amazon.com/neptune/latest/userguide/best-practices-general-metrics.html
    */
@@ -48,7 +51,9 @@ export interface NeptuneClusterAlarmConfig {
    * no longer fits in memory and query latency is dominated by I/O.
    *
    * Metric: `AWS/Neptune BufferCacheHitRatio`, statistic Average, period 1
-   * minute. Default threshold: < 99.9%.
+   * minute.
+   *
+   * @default - enabled, threshold < 99.9%
    *
    * @see https://docs.aws.amazon.com/neptune/latest/userguide/best-practices-general-metrics.html
    */
@@ -60,7 +65,9 @@ export interface NeptuneClusterAlarmConfig {
    * single-instance cluster (`TreatMissingData.NOT_BREACHING`).
    *
    * Metric: `AWS/Neptune ClusterReplicaLag`, statistic Average, period 1
-   * minute. Default threshold: > 30000 ms.
+   * minute.
+   *
+   * @default - enabled, threshold > 30000 ms
    *
    * @see https://docs.aws.amazon.com/neptune/latest/userguide/cw-metrics.html
    */
@@ -68,13 +75,13 @@ export interface NeptuneClusterAlarmConfig {
 
   /**
    * Alarm when a serverless cluster sustains capacity near its configured
-   * ceiling, indicating the max NCU setting is too low or query load is
-   * running away. Only created when the cluster is serverless (i.e.
-   * `serverlessScalingConfiguration` is set); the default threshold is
-   * derived as 90% of the configured `maxCapacity`.
+   * ceiling, indicating the max NCU setting is too low or query load is running
+   * away. A cluster is serverless when `serverlessScalingConfiguration` is set.
    *
    * Metric: `AWS/Neptune ServerlessDatabaseCapacity`, statistic Average,
    * period 1 minute.
+   *
+   * @default - enabled for a serverless cluster, at 90% of its `maxCapacity`
    *
    * @see https://docs.aws.amazon.com/neptune/latest/userguide/neptune-serverless-capacity-scaling.html
    */

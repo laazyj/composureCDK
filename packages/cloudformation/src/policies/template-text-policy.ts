@@ -96,6 +96,8 @@ export interface TemplateTextPolicyConfig {
    * with CDK L1 (camelCase) property names. A dot-separated path reaches a
    * field inside an object-valued property. Merged over the built-in registry.
    *
+   * @default - the built-in registry only
+   *
    * @example
    * ```ts
    * { fields: { "AWS::Custom::Widget": ["notes", "widgetConfig.comment"] } }

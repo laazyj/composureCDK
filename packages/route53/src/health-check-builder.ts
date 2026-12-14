@@ -22,9 +22,8 @@ export interface HealthCheckBuilderProps extends HealthCheckProps {
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates a recommended `healthCheckStatus`
-   * alarm matching AWS guidance (`HealthCheckStatus < 1` for one minute,
-   * `treatMissingData: breaching`). The alarm can be customised or
+   * The recommended alarm follows AWS guidance (`HealthCheckStatus < 1` for
+   * one minute, `treatMissingData: breaching`) and can be customised or
    * disabled. Set to `false` to disable all alarms.
    *
    * No alarm actions are configured by default since notification methods
@@ -37,6 +36,8 @@ export interface HealthCheckBuilderProps extends HealthCheckProps {
    * stacks, suppress this builder's alarms with `recommendedAlarms: false`
    * and create alarms in a `us-east-1` stack via
    * {@link createHealthCheckAlarmBuilder}.
+   *
+   * @default - a `healthCheckStatus` alarm
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Route53
    */

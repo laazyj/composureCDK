@@ -28,7 +28,8 @@ export interface TableAlarmConfig {
    *
    * Metric: `AWS/DynamoDB SystemErrors` (summed per-operation via a math
    * expression), statistic Sum, period 1 minute.
-   * Default threshold: > 0.
+   *
+   * @default - enabled, threshold > 0
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#DynamoDB
    */
@@ -41,7 +42,8 @@ export interface TableAlarmConfig {
    * under-provisioned read capacity.
    *
    * Metric: `AWS/DynamoDB ReadThrottleEvents`, statistic Sum, period 1 minute.
-   * Default threshold: > 0.
+   *
+   * @default - enabled, threshold > 0
    *
    * @see https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/metrics-dimensions.html
    */
@@ -53,7 +55,8 @@ export interface TableAlarmConfig {
    * rate.
    *
    * Metric: `AWS/DynamoDB WriteThrottleEvents`, statistic Sum, period 1 minute.
-   * Default threshold: > 0.
+   *
+   * @default - enabled, threshold > 0
    *
    * @see https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/metrics-dimensions.html
    */

@@ -41,6 +41,8 @@ export interface SpecRestApiBuilderProps
    * sibling resources — {@link inlineSpecDefinition} assembles the whole thing
    * in one call.
    *
+   * @default - none; `build()` throws if it is not set
+   *
    * @example
    * ```ts
    * // Concrete — the spec needs nothing from its siblings

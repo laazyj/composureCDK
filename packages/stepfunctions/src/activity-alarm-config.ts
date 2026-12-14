@@ -16,18 +16,27 @@ export interface ActivityAlarmConfig {
    */
   enabled?: boolean;
 
-  /** Alarm when a worker reports a task failed. Metric: `AWS/States ActivitiesFailed`. */
+  /**
+   * Alarm when a worker reports a task failed. Metric:
+   * `AWS/States ActivitiesFailed`.
+   *
+   * @default - enabled, threshold > 0
+   */
   activitiesFailed?: AlarmConfig | false;
 
   /**
    * Alarm when a task times out before a worker completes it — often no worker
    * is polling. Metric: `AWS/States ActivitiesTimedOut`.
+   *
+   * @default - enabled, threshold > 0
    */
   activitiesTimedOut?: AlarmConfig | false;
 
   /**
    * Alarm when a worker stops sending heartbeats for a task it took — usually
    * a worker that crashed mid-task. Metric: `AWS/States ActivitiesHeartbeatTimedOut`.
+   *
+   * @default - enabled, threshold > 0
    */
   activitiesHeartbeatTimedOut?: AlarmConfig | false;
 }

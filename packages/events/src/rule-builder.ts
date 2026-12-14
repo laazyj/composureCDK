@@ -31,13 +31,13 @@ import { createRuleAlarms } from "./rule-alarms.js";
 export interface RuleBuilderProps extends Omit<RuleProps, "targets" | "eventBus" | "eventPattern"> {
   /**
    * The event bus the rule listens on. Accepts a concrete bus or a
-   * {@link Ref} to another component's output. When omitted, the rule
-   * attaches to the account default bus, matching CDK's `RuleProps.eventBus`
-   * default.
+   * {@link Ref} to another component's output.
    *
    * The inner type is read from CDK's own prop rather than named as
    * `IEventBus`, so it tracks the `events.IEventBus` → `events.IEventBusRef`
    * migration in either direction — see the note in this package's README.
+   *
+   * @default - the account's default event bus
    */
   eventBus?: Resolvable<NonNullable<RuleProps["eventBus"]>>;
 
@@ -45,20 +45,23 @@ export interface RuleBuilderProps extends Omit<RuleProps, "targets" | "eventBus"
    * The event pattern the rule matches. Accepts a concrete pattern or a
    * {@link Ref} that builds one from another component's output — for
    * example, matching "Object Created" for a sibling bucket by name.
+   *
+   * @default - no event pattern
    */
   eventPattern?: Resolvable<NonNullable<RuleProps["eventPattern"]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
    *
-   * By default, the builder creates recommended alarms with sensible
-   * thresholds for every applicable metric. Individual alarms can be
-   * customized or disabled. Set to `false` to disable the recommended
-   * alarms; custom alarms added via `addAlarm()` are still created.
+   * Individual alarms can be customized or disabled. Set to `false` to disable
+   * the recommended alarms; custom alarms added via `addAlarm()` are still
+   * created.
    *
    * No alarm actions are configured by default since notification methods
    * are user-specific. Access alarms from the build result or apply them
    * via the {@link alarmActionsPolicy} from `@composurecdk/cloudwatch`.
+   *
+   * @default - every alarm that applies to the rule
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EventBridge
    */

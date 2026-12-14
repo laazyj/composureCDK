@@ -10,7 +10,11 @@ import { combine, type Ref, type Resolvable } from "@composurecdk/core";
  * `ITopic`, so it keeps tracking the installed `aws-cdk-lib` (ADR-0018).
  */
 export interface LambdaActionOptions extends Omit<LambdaProps, "function" | "topic"> {
-  /** SNS topic notified when the function is invoked. */
+  /**
+   * SNS topic notified when the function is invoked.
+   *
+   * @default - no notification
+   */
   readonly topic?: Resolvable<NonNullable<LambdaProps["topic"]>>;
 }
 

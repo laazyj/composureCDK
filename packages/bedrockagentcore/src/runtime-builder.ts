@@ -38,17 +38,27 @@ export interface RuntimeBuilderProps extends Omit<
   RuntimeProps,
   "executionRole" | "environmentVariables" | "tags"
 > {
+  /** @default - a new role is created */
   executionRole?: Resolvable<NonNullable<RuntimeProps["executionRole"]>>;
 
+  /** @default - no environment variables */
   environmentVariables?: Record<
     string,
     Resolvable<NonNullable<RuntimeProps["environmentVariables"]>[string]>
   >;
 
-  /** Runs the runtime in this VPC. Mutually exclusive with `networkConfiguration`. */
+  /**
+   * Runs the runtime in this VPC. Mutually exclusive with `networkConfiguration`.
+   *
+   * @default - none; set `vpc` or `networkConfiguration`, or `build()` throws
+   */
   vpc?: Resolvable<VpcConfigProps["vpc"]>;
 
-  /** The subnets to use with {@link vpc}. */
+  /**
+   * The subnets to use with {@link vpc}.
+   *
+   * @default - the VPC's default subnet selection
+   */
   vpcSubnets?: VpcConfigProps["vpcSubnets"];
 
   /**
@@ -60,6 +70,8 @@ export interface RuntimeBuilderProps extends Omit<
   /**
    * Configuration for the recommended alarms, created for each endpoint. Set
    * to `false` to disable them; alarms added with `addAlarm()` are unaffected.
+   *
+   * @default - system-error, throttle and user-error alarms for each endpoint
    */
   recommendedAlarms?: AgentCoreAlarmConfig | false;
 }
@@ -67,7 +79,11 @@ export interface RuntimeBuilderProps extends Omit<
 /** The build output of an {@link IRuntimeBuilder}. */
 export interface RuntimeBuilderResult extends RuntimeEndpointObservability {
   runtime: Runtime;
-  /** The security group created for a VPC runtime given none. */
+  /**
+   * The security group the builder created for a VPC runtime.
+   *
+   * @default - absent unless the runtime is in a VPC and given no security groups
+   */
   securityGroup?: SecurityGroup;
   /** Endpoints added with `addEndpoint()`, keyed by endpoint name. */
   endpoints: Record<string, RuntimeEndpointBuilderResult>;

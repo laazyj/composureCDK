@@ -21,7 +21,8 @@ export interface RestApiAlarmConfig {
    * (4XX HTTP status codes).
    *
    * Metric: `AWS/ApiGateway 4XXError`, statistic Average, period 1 minute.
-   * Default threshold: > 0.05 (5% of requests).
+   *
+   * @default - enabled, threshold > 0.05 (5% of requests)
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#ApiGateway
    */
@@ -32,7 +33,8 @@ export interface RestApiAlarmConfig {
    * (5XX HTTP status codes).
    *
    * Metric: `AWS/ApiGateway 5XXError`, statistic Average, period 1 minute.
-   * Default threshold: > 0.05 (5% of requests).
+   *
+   * @default - enabled, threshold > 0.05 (5% of requests)
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#ApiGateway
    */
@@ -42,7 +44,8 @@ export interface RestApiAlarmConfig {
    * Alarm when API latency is elevated.
    *
    * Metric: `AWS/ApiGateway Latency`, statistic p90, period 1 minute.
-   * Default threshold: >= 2500ms.
+   *
+   * @default - enabled, threshold >= 2500ms
    *
    * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#ApiGateway
    */

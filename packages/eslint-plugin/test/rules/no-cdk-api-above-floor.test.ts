@@ -134,6 +134,21 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       `,
     },
     {
+      name: "bootstrapQualifier at a floor that already has it",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        const q = Stack.of(scope).synthesizer.bootstrapQualifier;
+      `,
+      options: [{ floor: "2.54.0" }],
+    },
+    {
+      name: "bootstrapQualifier on something that is not an aws-cdk-lib import",
+      code: `
+        import { config } from "./config.js";
+        const q = config.bootstrapQualifier;
+      `,
+    },
+    {
       name: "the core Annotations, which is not the assertions helper",
       code: `
         import { Annotations } from "aws-cdk-lib";
@@ -290,6 +305,15 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       `,
       options: [{ floor: "2.92.0" }],
       errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "bootstrapQualifier through the Stack.of call, below 2.54.0",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        const q = Stack.of(scope).synthesizer.bootstrapQualifier;
+      `,
+      options: [{ floor: "2.53.0" }],
+      errors: [{ message: /in aws-cdk-lib 2\.54\.0, above the floor of 2\.53\.0 —/ }],
     },
     {
       name: "a named import of Annotations from aws-cdk-lib/assertions",

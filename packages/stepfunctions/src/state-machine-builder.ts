@@ -10,7 +10,7 @@ import {
   type StateMachineProps,
   StateMachineType,
 } from "aws-cdk-lib/aws-stepfunctions";
-import { Construct, type IConstruct } from "constructs";
+import { Construct } from "constructs";
 import {
   combine,
   COPY_STATE,
@@ -334,7 +334,7 @@ class StateMachineBuilder implements Lifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<StateMachineBuilderResult, string> {
@@ -451,7 +451,7 @@ class StateMachineBuilder implements Lifecycle<
   }
 
   #buildVersioning(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     stateMachine: StateMachine,
     context: Record<string, object>,

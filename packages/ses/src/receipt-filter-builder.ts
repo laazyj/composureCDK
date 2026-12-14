@@ -4,7 +4,7 @@ import {
   ReceiptFilter,
   type ReceiptFilterProps,
 } from "aws-cdk-lib/aws-ses";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { Builder, type IBuilder, type Lifecycle } from "@composurecdk/core";
 import { warnIfNotReceivingRegion } from "./region-support.js";
 
@@ -27,7 +27,7 @@ export type IReceiptFilterBuilder = IBuilder<ReceiptFilterBuilderProps, ReceiptF
 class ReceiptFilterBuilder implements Lifecycle<ReceiptFilterBuilderResult> {
   props: Partial<ReceiptFilterBuilderProps> = {};
 
-  build(scope: IConstruct, id: string): ReceiptFilterBuilderResult {
+  build(scope: Construct, id: string): ReceiptFilterBuilderResult {
     warnIfNotReceivingRegion(scope);
     return { receiptFilter: new ReceiptFilter(scope, id, { ...this.props }) };
   }
@@ -61,7 +61,7 @@ export type IAllowListReceiptFilterBuilder = IBuilder<
 class AllowListReceiptFilterBuilder implements Lifecycle<AllowListReceiptFilterBuilderResult> {
   props: Partial<AllowListReceiptFilterBuilderProps> = {};
 
-  build(scope: IConstruct, id: string): AllowListReceiptFilterBuilderResult {
+  build(scope: Construct, id: string): AllowListReceiptFilterBuilderResult {
     warnIfNotReceivingRegion(scope);
     const { ips } = this.props;
     if (ips === undefined) {

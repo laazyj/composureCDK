@@ -1,5 +1,5 @@
 import { SrvRecord, type SrvRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -44,7 +44,7 @@ export type ISrvRecordBuilder = IBuilder<SrvRecordBuilderProps, SrvRecordBuilder
 class SrvRecordBuilder implements Lifecycle<SrvRecordBuilderResult> {
   props: Partial<SrvRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): SrvRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): SrvRecordBuilderResult {
     const { zone, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(

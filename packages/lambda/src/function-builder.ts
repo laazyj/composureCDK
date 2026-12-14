@@ -6,7 +6,7 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import type { LogGroup } from "aws-cdk-lib/aws-logs";
 import type { Trigger } from "aws-cdk-lib/triggers";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   combine,
   COPY_STATE,
@@ -469,7 +469,7 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<FunctionBuilderResult, string> {
@@ -579,7 +579,7 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
   }
 
   #buildDefaultRole(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object>,
     logGroup: FunctionProps["logGroup"],

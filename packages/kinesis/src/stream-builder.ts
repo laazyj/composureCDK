@@ -1,7 +1,7 @@
 import { type PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { type IStream, Stream, StreamEncryption, type StreamProps } from "aws-cdk-lib/aws-kinesis";
 import { type IKey } from "aws-cdk-lib/aws-kms";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -162,7 +162,7 @@ class StreamBuilder implements Lifecycle<WithCustomAlarms<StreamBuilderResult, s
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<StreamBuilderResult, string> {

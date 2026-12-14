@@ -1,6 +1,6 @@
 import { Stack } from "aws-cdk-lib";
 import { type RecordSetOptions } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Resolvable } from "@composurecdk/core";
 import { MX, type ZoneRecordsBuilderResult, zoneRecords } from "@composurecdk/route53/zone";
 import { DEFAULT_INBOUND_MX_PRIORITY } from "./defaults.js";
@@ -30,7 +30,7 @@ export interface InboundMxOptions {
  * @see https://docs.aws.amazon.com/ses/latest/dg/receiving-email-mx-record.html
  */
 export function publishInboundMx(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   domain: string,
   zone: Resolvable<NonNullable<RecordSetOptions["zone"]>>,

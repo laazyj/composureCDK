@@ -13,7 +13,7 @@ import {
   type TopicPolicy,
   type TopicProps,
 } from "aws-cdk-lib/aws-sns";
-import { type IConstruct } from "constructs";
+import { type Construct, type IConstruct } from "constructs";
 import {
   COPY_STATE,
   type Lifecycle,
@@ -259,7 +259,7 @@ class TopicBuilder implements Lifecycle<WithCustomAlarms<TopicBuilderResult, str
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<TopicBuilderResult, string> {

@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator } from "aws-cdk-lib/aws-cloudwatch";
 import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { CertificateAlarmConfig } from "./alarm-config.js";
@@ -50,7 +50,7 @@ export function resolveCertificateAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#CertificateManager
  */
 export function createCertificateAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   certificate: ICertificate,
   config: CertificateAlarmConfig | false | undefined,

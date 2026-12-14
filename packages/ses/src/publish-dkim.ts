@@ -1,6 +1,6 @@
 import { type RecordSetOptions } from "aws-cdk-lib/aws-route53";
 import { type EmailIdentity } from "aws-cdk-lib/aws-ses";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Resolvable } from "@composurecdk/core";
 import { CNAME, TXT, type ZoneRecordsBuilderResult, zoneRecords } from "@composurecdk/route53/zone";
 
@@ -32,7 +32,7 @@ export type PublishDkimSpec =
  * @see https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy-managing.html
  */
 export function publishDkimRecords(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   identity: EmailIdentity,
   spec: PublishDkimSpec,

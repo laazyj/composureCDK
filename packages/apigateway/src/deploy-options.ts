@@ -5,7 +5,7 @@ import {
 } from "aws-cdk-lib/aws-apigateway";
 import { ArnFormat } from "aws-cdk-lib";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
 
 /**
@@ -60,7 +60,7 @@ function accessLogDestinationFor(logGroup: LogGroup): IAccessLogDestination {
  * @internal
  */
 export function resolveDeployOptions(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   accessLogging: AccessLoggingConfig | undefined,
   defaults: StageOptions,

@@ -1,5 +1,5 @@
 import { MxRecord, type MxRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -44,7 +44,7 @@ export type IMxRecordBuilder = IBuilder<MxRecordBuilderProps, MxRecordBuilder>;
 class MxRecordBuilder implements Lifecycle<MxRecordBuilderResult> {
   props: Partial<MxRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): MxRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): MxRecordBuilderResult {
     const { zone, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(`MxRecordBuilder "${id}" requires a zone. Call .zone() with an IHostedZone.`);

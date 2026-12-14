@@ -1,5 +1,5 @@
 import { HealthCheck, type HealthCheckProps, type IHealthCheck } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -113,7 +113,7 @@ class HealthCheckBuilder implements Lifecycle<WithCustomAlarms<HealthCheckBuilde
     target.#customAlarms.push(...this.#customAlarms);
   }
 
-  build(scope: IConstruct, id: string): WithCustomAlarms<HealthCheckBuilderResult, string> {
+  build(scope: Construct, id: string): WithCustomAlarms<HealthCheckBuilderResult, string> {
     const { recommendedAlarms, ...rest } = this.props;
 
     if (!rest.type) {

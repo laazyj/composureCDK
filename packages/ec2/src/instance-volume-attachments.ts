@@ -7,7 +7,7 @@ import {
   type IVolume,
   type SelectedSubnets,
 } from "aws-cdk-lib/aws-ec2";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { resolve, type Resolvable, sanitizeConstructId } from "@composurecdk/core";
 import {
   type AlarmDefinition,
@@ -158,7 +158,7 @@ function resolveVolumeAttachmentAlarmDefinitions(
  *   so they can be flat-merged into the instance's `alarms` record.
  */
 export function createVolumeAttachments(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   instance: Instance,
   instanceProps: InstanceProps,

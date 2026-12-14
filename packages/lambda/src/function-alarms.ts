@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import type { Function as LambdaFunction, FunctionProps } from "aws-cdk-lib/aws-lambda";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition, ResolvedAlarmConfig } from "@composurecdk/cloudwatch";
 import {
   AlarmDefinitionBuilder,
@@ -260,7 +260,7 @@ function eventSourceMetric(eventSourceMappingId: string, metricName: string): Me
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#Lambda
  */
 export function createFunctionAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   fn: LambdaFunction,
   config: FunctionAlarmConfig | false | undefined,

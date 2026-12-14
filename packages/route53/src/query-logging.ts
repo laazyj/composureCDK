@@ -1,7 +1,7 @@
 import { Annotations, Aws, CfnResource, Reference, Stack, Token, Tokenization } from "aws-cdk-lib";
 import { Effect, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { CfnResourcePolicy, type LogGroup, ResourcePolicy } from "aws-cdk-lib/aws-logs";
-import type { IConstruct } from "constructs";
+import type { Construct, IConstruct } from "constructs";
 import { resolve, type Resolvable } from "@composurecdk/core";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
 import {
@@ -87,7 +87,7 @@ interface ResolvedQueryLogging {
  * @internal
  */
 export function resolveQueryLogging(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   zoneName: string,
   config: QueryLoggingConfig | undefined,

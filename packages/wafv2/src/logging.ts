@@ -5,7 +5,7 @@ import {
   type CfnLoggingConfigurationProps,
   type CfnWebACL,
 } from "aws-cdk-lib/aws-wafv2";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { resolve, type Resolvable } from "@composurecdk/core";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
 import {
@@ -116,7 +116,7 @@ function checkLogGroupName(owner: string, name: string | undefined): void {
  * Creates the WAF log group and returns it with the ARN WAF accepts for it.
  */
 function createLogGroup(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   owner: string,
   webAcl: CfnWebACL,
@@ -146,7 +146,7 @@ function createLogGroup(
  * @internal
  */
 export function configureLogging(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   owner: string,
   webAcl: CfnWebACL,

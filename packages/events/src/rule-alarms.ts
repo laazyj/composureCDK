@@ -1,7 +1,7 @@
 import { Duration, Stack } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric } from "aws-cdk-lib/aws-cloudwatch";
 import { type IRule } from "aws-cdk-lib/aws-events";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { RuleAlarmConfig } from "./rule-alarm-config.js";
@@ -122,7 +122,7 @@ export function resolveRuleAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EventBridge
  */
 export function createRuleAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   rule: IRule,
   config: RuleAlarmConfig | false | undefined,

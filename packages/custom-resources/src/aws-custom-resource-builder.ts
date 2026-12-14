@@ -4,7 +4,7 @@ import {
   AwsCustomResourcePolicy,
   type AwsCustomResourceProps,
 } from "aws-cdk-lib/custom-resources";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   addDependencies,
   Builder,
@@ -162,7 +162,7 @@ class AwsCustomResourceBuilder implements Lifecycle<AwsCustomResourceBuilderResu
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): AwsCustomResourceBuilderResult {

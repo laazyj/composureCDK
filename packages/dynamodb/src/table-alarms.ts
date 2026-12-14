@@ -7,7 +7,7 @@ import {
   Stats,
 } from "aws-cdk-lib/aws-cloudwatch";
 import { type ITable, Operation } from "aws-cdk-lib/aws-dynamodb";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { TableAlarmConfig } from "./table-alarm-config.js";
@@ -132,7 +132,7 @@ export function resolveTableAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#DynamoDB
  */
 export function createTableAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   table: ITable,
   config: TableAlarmConfig | false | undefined,

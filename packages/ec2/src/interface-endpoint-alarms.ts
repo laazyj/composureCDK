@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import { type InterfaceVpcEndpoint } from "aws-cdk-lib/aws-ec2";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { InterfaceEndpointAlarmConfig } from "./interface-endpoint-alarm-config.js";
@@ -59,7 +59,7 @@ function resolveEndpointAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#PrivateLinkEndpoints
  */
 export function createInterfaceEndpointAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   endpoint: InterfaceVpcEndpoint,
   config: InterfaceEndpointAlarmConfig | false | undefined,

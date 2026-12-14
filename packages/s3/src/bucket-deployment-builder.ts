@@ -1,6 +1,6 @@
 import { BucketDeployment, type BucketDeploymentProps } from "aws-cdk-lib/aws-s3-deployment";
 import type { LogGroup } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { createLogGroupBuilder } from "@composurecdk/logs";
@@ -104,7 +104,7 @@ class BucketDeploymentBuilder implements Lifecycle<BucketDeploymentBuilderResult
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): BucketDeploymentBuilderResult {

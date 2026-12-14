@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import type { RestApiBase } from "aws-cdk-lib/aws-apigateway";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { RestApiAlarmConfig } from "./alarm-config.js";
@@ -90,7 +90,7 @@ export function resolveRestApiAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#ApiGateway
  */
 export function createRestApiAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   api: RestApiBase,
   config: RestApiAlarmConfig | false | undefined,

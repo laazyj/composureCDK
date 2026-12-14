@@ -7,7 +7,7 @@ import {
 } from "aws-cdk-lib/aws-bedrockagentcore";
 import { Peer, Port, type SecurityGroup } from "aws-cdk-lib/aws-ec2";
 import type { IGrantable } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import {
   combine,
   COPY_STATE,
@@ -132,7 +132,7 @@ class RuntimeBuilder implements Lifecycle<WithCustomAlarms<RuntimeBuilderResult,
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<RuntimeBuilderResult, string> {

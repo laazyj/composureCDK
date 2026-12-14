@@ -5,7 +5,7 @@ import {
   Role,
   type RoleProps,
 } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import {
   COPY_STATE,
   type Grant,
@@ -168,7 +168,7 @@ class RoleBuilder implements Lifecycle<RoleBuilderResult> {
     this.#grants.copyInto(target.#grants);
   }
 
-  build(scope: IConstruct, id: string, context: Record<string, object> = {}): RoleBuilderResult {
+  build(scope: Construct, id: string, context: Record<string, object> = {}): RoleBuilderResult {
     const {
       permissionsBoundary,
       assumedBy,

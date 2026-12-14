@@ -7,7 +7,7 @@ import {
   type GatewayTarget,
 } from "aws-cdk-lib/aws-bedrockagentcore";
 import { type IRole, ServicePrincipal } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import {
   COPY_STATE,
   type Lifecycle,
@@ -142,7 +142,7 @@ class GatewayBuilder implements Lifecycle<WithCustomAlarms<GatewayBuilderResult,
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<GatewayBuilderResult, string> {
@@ -198,7 +198,7 @@ function gatewayMetrics(gateway: Gateway): AgentCoreMetricSource {
 
 /** A service role the service can assume only on behalf of this gateway. */
 function buildServiceRole(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   context: Record<string, object>,
   gatewayName: () => string,

@@ -8,7 +8,7 @@ import {
   type IBucket,
   ObjectOwnership,
 } from "aws-cdk-lib/aws-s3";
-import { Construct, type IConstruct } from "constructs";
+import { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -202,7 +202,7 @@ class BucketBuilder implements Lifecycle<WithCustomAlarms<BucketBuilderResult, s
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<BucketBuilderResult, string> {
@@ -268,7 +268,7 @@ class BucketBuilder implements Lifecycle<WithCustomAlarms<BucketBuilderResult, s
 }
 
 function resolveAccessLogs(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   cfg: ServerAccessLogsConfig | undefined,
   context?: Record<string, object>,

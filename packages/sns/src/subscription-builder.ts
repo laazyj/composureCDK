@@ -1,5 +1,5 @@
 import { type ITopic, type ITopicSubscription, type Subscription } from "aws-cdk-lib/aws-sns";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -86,7 +86,7 @@ class SubscriptionBuilder implements Lifecycle<SubscriptionBuilderResult> {
   props: Partial<SubscriptionBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): SubscriptionBuilderResult {

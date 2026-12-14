@@ -140,7 +140,7 @@ function isLogGroup(node: IConstruct): node is LogGroup {
  * machine's L1 directly, not through an aspect, since the tag is a grant.
  */
 export function pruneStateMachineVersions(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   stateMachine: StateMachine,
   versionArn: string,

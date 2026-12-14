@@ -6,7 +6,7 @@ import {
   type MetricOptions,
   TreatMissingData,
 } from "aws-cdk-lib/aws-cloudwatch";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import {
   type AlarmConfig,
   type AlarmConfigDefaults,
@@ -244,7 +244,7 @@ export function resolveAgentCoreAlarms<K extends string>(
 
 /** Creates the recommended and custom alarms on `metrics`. */
 export function buildAgentCoreAlarms<K extends string>(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   metrics: AgentCoreMetricSource,
   specs: Record<K, ThresholdAlarmSpec>,

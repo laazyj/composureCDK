@@ -1,7 +1,7 @@
 import { type CustomResource } from "aws-cdk-lib";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
 import { type ReceiptRule, ReceiptRuleSet, type ReceiptRuleSetProps } from "aws-cdk-lib/aws-ses";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   COPY_STATE,
@@ -95,7 +95,7 @@ class ReceiptRuleSetBuilder implements Lifecycle<ReceiptRuleSetBuilderResult> {
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): ReceiptRuleSetBuilderResult {

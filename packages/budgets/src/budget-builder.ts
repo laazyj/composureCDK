@@ -1,6 +1,6 @@
 import { CfnBudget, type CfnBudgetProps } from "aws-cdk-lib/aws-budgets";
 import type { ITopic, TopicPolicy } from "aws-cdk-lib/aws-sns";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { Builder, COPY_STATE, type IBuilder, type Lifecycle } from "@composurecdk/core";
 import {
   type AlarmConfigurer,
@@ -265,7 +265,7 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<BudgetBuilderResult, string> {

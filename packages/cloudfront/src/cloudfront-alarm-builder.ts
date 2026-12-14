@@ -1,7 +1,7 @@
 import { type Distribution } from "aws-cdk-lib/aws-cloudfront";
 import { type Alarm } from "aws-cdk-lib/aws-cloudwatch";
 import { Annotations, Stack, Token } from "aws-cdk-lib";
-import { type IConstruct } from "constructs";
+import { type Construct, type IConstruct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
@@ -107,7 +107,7 @@ function warnIfNotUsEast1(scope: IConstruct): void {
  * @internal
  */
 export function buildCloudFrontAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   target: Pick<DistributionBuilderResult, "distribution" | "functions">,
   options: {
@@ -195,7 +195,7 @@ class CloudFrontAlarmBuilder implements Lifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<CloudFrontAlarmBuilderResult, string> {

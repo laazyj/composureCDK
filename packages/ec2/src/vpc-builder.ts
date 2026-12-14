@@ -8,7 +8,7 @@ import {
 } from "aws-cdk-lib/aws-ec2";
 import { PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type Lifecycle } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { createLogGroupBuilder, type ILogGroupBuilder } from "@composurecdk/logs";
@@ -120,7 +120,7 @@ class VpcBuilder implements Lifecycle<WithSubnetGroups<VpcBuilderResult, string>
   props: Partial<VpcBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithSubnetGroups<VpcBuilderResult, string> {
@@ -228,7 +228,7 @@ function conditionCdkRoleTrust(flowLog: FlowLog): void {
 }
 
 function resolveFlowLogs(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   cfg: FlowLogsConfig | undefined,
   context?: Record<string, object>,

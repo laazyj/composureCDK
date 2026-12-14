@@ -6,7 +6,7 @@ import {
   type FunctionEventType,
   FunctionRuntime,
 } from "aws-cdk-lib/aws-cloudfront";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { resolve } from "@composurecdk/core";
 import {
   behaviorFunctionKeyPrefix,
@@ -27,7 +27,7 @@ import type {
  */
 export interface ResolveBehaviorsInput {
   /** The construct scope under which functions and behaviors are created. */
-  scope: IConstruct;
+  scope: Construct;
 
   /** The distribution's construct id — used as a prefix for Function ids. */
   id: string;

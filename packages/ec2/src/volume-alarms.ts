@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import { EbsDeviceVolumeType, type IVolume, type Volume } from "aws-cdk-lib/aws-ec2";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { VolumeAlarmConfig } from "./volume-alarm-config.js";
@@ -93,7 +93,7 @@ export function resolveVolumeAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#EBS
  */
 export function createVolumeAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   volume: Volume,
   config: VolumeAlarmConfig | false | undefined,

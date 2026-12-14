@@ -8,7 +8,7 @@ import {
   type EmailIdentityProps,
   Identity,
 } from "aws-cdk-lib/aws-ses";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   COPY_STATE,
@@ -179,7 +179,7 @@ class EmailIdentityBuilder implements Lifecycle<EmailIdentityBuilderResult> {
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): EmailIdentityBuilderResult {

@@ -1,5 +1,5 @@
 import { CnameRecord, type CnameRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -45,7 +45,7 @@ export type ICnameRecordBuilder = IBuilder<CnameRecordBuilderProps, CnameRecordB
 class CnameRecordBuilder implements Lifecycle<CnameRecordBuilderResult> {
   props: Partial<CnameRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): CnameRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): CnameRecordBuilderResult {
     const { zone, domainName, recordName, ...rest } = this.props;
     if (!zone) {
       throw new Error(

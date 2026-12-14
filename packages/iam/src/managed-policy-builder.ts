@@ -1,5 +1,5 @@
 import { ManagedPolicy, type ManagedPolicyProps, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { Builder, COPY_STATE, type IBuilder, type Lifecycle } from "@composurecdk/core";
 import { isStatementBuilder, type StatementBuilder } from "./statement-builder.js";
 
@@ -62,7 +62,7 @@ class ManagedPolicyBuilder implements Lifecycle<ManagedPolicyBuilderResult> {
     target.#extraStatements.push(...this.#extraStatements);
   }
 
-  build(scope: IConstruct, id: string): ManagedPolicyBuilderResult {
+  build(scope: Construct, id: string): ManagedPolicyBuilderResult {
     const resolvedExtras = this.#extraStatements.map((s) =>
       isStatementBuilder(s) ? s.build() : s,
     );

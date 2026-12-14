@@ -1,6 +1,6 @@
 import { CfnPolicy } from "aws-cdk-lib/aws-organizations";
 import { PolicyDocument, type PolicyStatement } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, type Resolvable, resolve } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { isStatementBuilder, type StatementBuilder } from "@composurecdk/iam";
@@ -120,7 +120,7 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): ServiceControlPolicyBuilderResult {

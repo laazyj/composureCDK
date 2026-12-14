@@ -2,7 +2,7 @@ import {
   CfnApplicationInferenceProfile,
   type CfnApplicationInferenceProfileProps,
 } from "aws-cdk-lib/aws-bedrock";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import type { ApplicationInferenceProfile } from "./inference-profile.js";
@@ -38,7 +38,7 @@ class ApplicationInferenceProfileBuilder implements Lifecycle<ApplicationInferen
   props: Partial<ApplicationInferenceProfileBuilderProps> = {};
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): ApplicationInferenceProfileBuilderResult {

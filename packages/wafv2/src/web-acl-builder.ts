@@ -6,7 +6,7 @@ import {
   type CfnWebACLAssociation,
   type CfnWebACLProps,
 } from "aws-cdk-lib/aws-wafv2";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -224,7 +224,7 @@ class WebAclBuilder implements Lifecycle<WithCustomAlarms<WebAclBuilderResult, s
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<WebAclBuilderResult, string> {

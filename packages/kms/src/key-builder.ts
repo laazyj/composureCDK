@@ -1,6 +1,6 @@
 import { type PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { type Alias, type IKey, Key, KeySpec, type KeyProps } from "aws-cdk-lib/aws-kms";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -140,7 +140,7 @@ class KeyBuilder implements Lifecycle<WithCustomAlarms<KeyBuilderResult, string>
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context?: Record<string, object>,
   ): WithCustomAlarms<KeyBuilderResult, string> {

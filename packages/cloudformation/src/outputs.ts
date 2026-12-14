@@ -1,5 +1,5 @@
 import { CfnOutput } from "aws-cdk-lib";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import { type AfterBuildHook, type Resolvable, resolve } from "@composurecdk/core";
 
 /**
@@ -25,7 +25,7 @@ export interface OutputDefinition<T extends object = object> {
   exportName?: string;
 
   /**
-   * The scope to attach this output to. Either an `IConstruct` (typically a
+   * The scope to attach this output to. Either a `Construct` (typically a
    * Stack reference held by the caller — useful with
    * {@link ComposedSystem.withStacks | .withStacks()}) or the string key of
    * a component in the composed system, in which case the output lands in
@@ -35,7 +35,7 @@ export interface OutputDefinition<T extends object = object> {
    * When omitted, the output falls back to the top-level scope passed to
    * `build()` — the same scope the `AfterBuildHook` receives.
    */
-  scope?: IConstruct | (keyof T & string);
+  scope?: Construct | (keyof T & string);
 }
 
 /**
@@ -49,7 +49,7 @@ export type OutputDefinitions<T extends object = object> = Record<string, Output
  *
  * Each output definition's `value` can be a concrete string or a {@link Ref}
  * that is resolved against the build results. An optional `scope` routes
- * individual outputs to specific stacks — either as a direct `IConstruct`
+ * individual outputs to specific stacks — either as a direct `Construct`
  * or as a component key string (statically typed against the composed
  * system's component keys).
  *
@@ -90,10 +90,10 @@ export type OutputDefinitions<T extends object = object> = Record<string, Output
 export function outputs<T extends object = object>(defs: OutputDefinitions<T>): AfterBuildHook<T> {
   return (scope, _id, results, componentScopes) => {
     const resultAsContext = results as Record<string, object>;
-    const scopesByKey = componentScopes as Record<string, IConstruct | undefined>;
+    const scopesByKey = componentScopes as Record<string, Construct | undefined>;
 
     for (const [name, def] of Object.entries(defs)) {
-      let target: IConstruct;
+      let target: Construct;
       if (typeof def.scope === "string") {
         const resolved = scopesByKey[def.scope];
         if (resolved === undefined) {

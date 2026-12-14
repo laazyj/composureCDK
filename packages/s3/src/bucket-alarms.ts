@@ -1,7 +1,7 @@
 import { Duration } from "aws-cdk-lib";
 import { type Alarm, ComparisonOperator, Metric, Stats } from "aws-cdk-lib/aws-cloudwatch";
 import type { Bucket, BucketMetrics } from "aws-cdk-lib/aws-s3";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { AlarmDefinitionBuilder, createAlarms, resolveAlarmConfig } from "@composurecdk/cloudwatch";
 import type { AlarmDefinition } from "@composurecdk/cloudwatch";
 import type { BucketAlarmConfig } from "./alarm-config.js";
@@ -97,7 +97,7 @@ export function resolveBucketAlarmDefinitions(
  * @see https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#S3
  */
 export function createBucketAlarms(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   bucket: Bucket,
   config: BucketAlarmConfig | false | undefined,

@@ -1,5 +1,5 @@
 import { TxtRecord, type TxtRecordProps } from "aws-cdk-lib/aws-route53";
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 import {
   Builder,
   type IBuilder,
@@ -42,7 +42,7 @@ export type ITxtRecordBuilder = IBuilder<TxtRecordBuilderProps, TxtRecordBuilder
 class TxtRecordBuilder implements Lifecycle<TxtRecordBuilderResult> {
   props: Partial<TxtRecordBuilderProps> = {};
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): TxtRecordBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): TxtRecordBuilderResult {
     const { zone, values, ...rest } = this.props;
     if (!zone) {
       throw new Error(

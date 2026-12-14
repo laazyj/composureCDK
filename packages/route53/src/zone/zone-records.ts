@@ -5,7 +5,7 @@ import {
   type RecordSet,
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
-import { Construct, type IConstruct } from "constructs";
+import { Construct } from "constructs";
 import { constructId, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type AaaaRecordBuilderResult, createAaaaRecordBuilder } from "../aaaa-record-builder.js";
 import { type ARecordBuilderResult, createARecordBuilder } from "../a-record-builder.js";
@@ -127,7 +127,7 @@ class ZoneRecordsBuilder implements IZoneRecordsBuilder {
     return this;
   }
 
-  build(scope: IConstruct, id: string, context?: Record<string, object>): ZoneRecordsBuilderResult {
+  build(scope: Construct, id: string, context?: Record<string, object>): ZoneRecordsBuilderResult {
     if (!this.#zone) {
       throw new Error(`zoneRecords "${id}" requires a zone. Call .zone() with an IHostedZone.`);
     }
@@ -391,7 +391,7 @@ function applyCommon<B extends HasCommonRecordOptions<B>>(
 }
 
 function buildA(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: ARecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -409,7 +409,7 @@ function buildA(
 }
 
 function buildAaaa(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: AaaaRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -427,7 +427,7 @@ function buildAaaa(
 }
 
 function buildCname(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: CnameRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -449,7 +449,7 @@ function buildCname(
 }
 
 function buildTxt(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: TxtRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -465,7 +465,7 @@ function buildTxt(
 }
 
 function buildMx(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: MxRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -483,7 +483,7 @@ function buildMx(
 }
 
 function buildSrv(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: SrvRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -506,7 +506,7 @@ function buildSrv(
 }
 
 function buildCaa(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: CaaRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -524,7 +524,7 @@ function buildCaa(
 }
 
 function buildNs(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: NsRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -542,7 +542,7 @@ function buildNs(
 }
 
 function buildDs(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: DsRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -558,7 +558,7 @@ function buildDs(
 }
 
 function buildHttps(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: HttpsRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -574,7 +574,7 @@ function buildHttps(
 }
 
 function buildSvcb(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   specs: SvcbRecordSpec[],
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -590,7 +590,7 @@ function buildSvcb(
 }
 
 function buildAliasA(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   spec: AliasRecordSpec,
   zone: NonNullable<RecordSetOptions["zone"]>,
@@ -605,7 +605,7 @@ function buildAliasA(
 }
 
 function buildAliasAaaa(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   spec: AliasRecordSpec,
   zone: NonNullable<RecordSetOptions["zone"]>,

@@ -1,6 +1,6 @@
 import { Stack } from "aws-cdk-lib";
 import { CfnGuardrail, type CfnGuardrailProps, CfnGuardrailVersion } from "aws-cdk-lib/aws-bedrock";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
@@ -100,7 +100,7 @@ class GuardrailBuilder implements Lifecycle<WithCustomAlarms<GuardrailBuilderRes
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<GuardrailBuilderResult, string> {

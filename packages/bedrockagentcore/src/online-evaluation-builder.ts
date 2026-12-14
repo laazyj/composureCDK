@@ -14,7 +14,7 @@ import {
   PolicyStatement,
   ServicePrincipal,
 } from "aws-cdk-lib/aws-iam";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import {
   COPY_STATE,
   type Grant,
@@ -119,7 +119,7 @@ class OnlineEvaluationBuilder implements Lifecycle<
   }
 
   build(
-    scope: IConstruct,
+    scope: Construct,
     id: string,
     context: Record<string, object> = {},
   ): WithCustomAlarms<OnlineEvaluationBuilderResult, string> {
@@ -167,7 +167,7 @@ class OnlineEvaluationBuilder implements Lifecycle<
 
 /** CDK's execution role, less its model access. */
 function buildExecutionRole(
-  scope: IConstruct,
+  scope: Construct,
   id: string,
   context: Record<string, object>,
   dataSource: DataSourceConfig,

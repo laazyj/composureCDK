@@ -1,4 +1,4 @@
-import { Construct, type IConstruct } from "constructs";
+import { Construct } from "constructs";
 import { SCOPED_BUILD } from "./build-id.js";
 import { type ComposedSystem, type ConfiguredSystem } from "./compose.js";
 import { type Lifecycle } from "./lifecycle.js";
@@ -41,7 +41,7 @@ export function scoped<C extends Record<string, Lifecycle>>(
   const scopedBuild = (
     system as {
       [SCOPED_BUILD]?: (
-        scope: IConstruct,
+        scope: Construct,
         id: string,
         context?: Record<string, object>,
       ) => ReturnType<ComposedSystem<C>["build"]>;

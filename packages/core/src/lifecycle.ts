@@ -1,4 +1,4 @@
-import { type IConstruct } from "constructs";
+import { type Construct } from "constructs";
 
 /**
  * Base type for the dependency context passed to a component's {@link Lifecycle.build} method.
@@ -22,5 +22,5 @@ export interface Lifecycle<
   T extends object = object,
   Context extends LifecycleComponentBase = LifecycleComponentBase,
 > {
-  build(scope: IConstruct, id: string, context?: Context): T;
+  build(scope: Construct, id: string, context?: Context): T;
 }

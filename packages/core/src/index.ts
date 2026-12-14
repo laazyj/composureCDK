@@ -1,3 +1,4 @@
+export { asConstruct } from "./as-construct.js";
 export { at } from "./build-id.js";
 export { Builder, COPY_STATE, type IBuilder } from "./builder.js";
 export { constructId, sanitizeConstructId } from "./construct-id.js";

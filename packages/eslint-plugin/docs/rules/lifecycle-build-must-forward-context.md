@@ -15,7 +15,7 @@ Checking the call site catches both failure modes at once: to satisfy the rule a
 ## ❌ Incorrect
 
 ```ts
-function resolveAccessLogs(scope: IConstruct, props: Props): Bucket {
+function resolveAccessLogs(scope: Construct, props: Props): Bucket {
   return props.logBucket.build(scope, "LogBucket");
 }
 ```
@@ -23,7 +23,7 @@ function resolveAccessLogs(scope: IConstruct, props: Props): Bucket {
 ## ✅ Correct
 
 ```ts
-function resolveAccessLogs(scope: IConstruct, props: Props, context?: BuildContext): Bucket {
+function resolveAccessLogs(scope: Construct, props: Props, context?: BuildContext): Bucket {
   return props.logBucket.build(scope, "LogBucket", context);
 }
 ```

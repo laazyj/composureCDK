@@ -1,4 +1,4 @@
-import { Construct, type IConstruct } from "constructs";
+import { Construct } from "constructs";
 import { buildIdOf } from "./build-id.js";
 import { type Lifecycle } from "./lifecycle.js";
 
@@ -25,8 +25,7 @@ export const BUILD_SCOPE: unique symbol = Symbol.for("composurecdk.buildScope");
  *   strategy derives;
  * - {@link BUILD_SCOPE}, the scope passed to `build()`.
  */
-export type StackSource =
-  IConstruct | Lifecycle<{ readonly stack: IConstruct }> | typeof BUILD_SCOPE;
+export type StackSource = Construct | Lifecycle<{ readonly stack: Construct }> | typeof BUILD_SCOPE;
 
 /**
  * Decides which scope (typically a Stack) each component of a composed system
@@ -63,10 +62,10 @@ export interface StackStrategy<K extends string = string> {
    * @returns The scope for every key.
    */
   readonly place: (
-    scope: IConstruct,
+    scope: Construct,
     systemId: string,
     keys: readonly K[],
-  ) => Readonly<Record<K, IConstruct>>;
+  ) => Readonly<Record<K, Construct>>;
 }
 
 /**
@@ -137,8 +136,8 @@ export function groupedStacks<G extends string, K extends string>(
     // when its group has no source: compose() then reports every problem in
     // one StackPlacementError.
     place: (scope, systemId) => {
-      const stacks = new Map<G, IConstruct>();
-      const result: Partial<Record<K, IConstruct>> = {};
+      const stacks = new Map<G, Construct>();
+      const result: Partial<Record<K, Construct>> = {};
       for (const [key, group] of Object.entries(placement) as [K, G | undefined][]) {
         if (group === undefined) continue;
         let stack = stacks.get(group);
@@ -150,13 +149,13 @@ export function groupedStacks<G extends string, K extends string>(
         }
         result[key] = stack;
       }
-      return result as Readonly<Record<K, IConstruct>>;
+      return result as Readonly<Record<K, Construct>>;
     },
   };
 }
 
 /** Returns the scope a {@link StackSource} stands for, building it if needed. */
-function resolveSource(source: StackSource, scope: IConstruct, id: string): IConstruct {
+function resolveSource(source: StackSource, scope: Construct, id: string): Construct {
   if (source === BUILD_SCOPE) return scope;
   if (isLifecycle(source)) {
     // The stack is the container components are built into, so it is built
@@ -169,7 +168,7 @@ function resolveSource(source: StackSource, scope: IConstruct, id: string): ICon
 
 function isLifecycle(
   source: Exclude<StackSource, typeof BUILD_SCOPE>,
-): source is Lifecycle<{ readonly stack: IConstruct }> {
+): source is Lifecycle<{ readonly stack: Construct }> {
   return (
     !Construct.isConstruct(source) && typeof (source as Partial<Lifecycle>).build === "function"
   );

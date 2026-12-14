@@ -16,11 +16,11 @@ An additional problem shapes the design: **CDK construct configuration is verbos
 
 ```typescript
 interface Lifecycle<T, Context> {
-  build(scope: IConstruct, id: string, context: Context): T;
+  build(scope: Construct, id: string, context: Context): T;
 }
 ```
 
-- **`scope`** — The CDK construct scope. Resources created during `build` are attached here.
+- **`scope`** — The CDK construct scope, typed as the `Construct` class ([ADR-0025](adr/0025-build-scopes-are-construct.md)). Resources created during `build` are attached here.
 - **`id`** — A unique identifier within the scope.
 - **`context`** — The resolved outputs of this component's dependencies, keyed by component name.
 - **`T`** — The type this component returns when built. Typically an object containing the CDK constructs and values the component produces (e.g., `{ function: lambda.Function }`).
@@ -186,7 +186,7 @@ interface FunctionBuilderResult {
 class FunctionBuilder implements Lifecycle<FunctionBuilderResult> {
   props: Partial<FunctionBuilderProps> = {};
 
-  build(scope: IConstruct, id: string): FunctionBuilderResult {
+  build(scope: Construct, id: string): FunctionBuilderResult {
     return {
       function: new lambda.Function(scope, id, this.props as FunctionBuilderProps),
     };
@@ -419,7 +419,7 @@ class MyBuilder implements Lifecycle<MyResult> {
     return this;
   }
 
-  build(scope: IConstruct, id: string, context: Record<string, object>): MyResult {
+  build(scope: Construct, id: string, context: Record<string, object>): MyResult {
     const concreteIntegration = this.integration ? resolve(this.integration, context) : undefined;
     // ... use concreteIntegration to create CDK constructs
   }

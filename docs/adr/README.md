@@ -43,7 +43,12 @@ What are we doing? Be specific — rules, patterns, or mechanisms.
 What becomes easier, what becomes harder, and what the reader should do differently as a result.
 ```
 
-ADRs are append-only. To change a decision, write a new ADR that supersedes the old one and update the old one's `Status` to `Superseded by ADR-NNNN`. The exception is an ADR that never reached `Accepted`: a `Proposed` record can be withdrawn by deleting it, since nothing was decided for a later one to supersede.
+ADRs are append-only: once `Accepted`, a record's text is not rewritten. Only its `Status` line is edited, plus at most a short forward pointer on a line that is now wrong. A change is recorded in one of two ways:
+
+- **Supersede** when the change reverses the decision. Write a new ADR that supersedes the old one and update the old one's `Status` to `Superseded by ADR-NNNN`.
+- **Amend** when the decision stands but part of the record no longer holds, such as a deferred item that shipped differently than expected, or a change of scope. If the amendment is significant by the test above, write it as a new ADR and set the old one's `Status` to `Accepted (<section> amended by ADR-NNNN)`, as in [ADR-0002](0002-policies.md). Otherwise append a section `## Amendment (YYYY-MM-DD): <title>` to the ADR, saying what changed and why and linking the issue or PR, and set its `Status` to `Accepted (<what> amended YYYY-MM-DD — see [Amendment](#amendment-yyyy-mm-dd-title))`, as in [ADR-0017](0017-template-text-policy.md).
+
+One exception is an ADR that never reached `Accepted`: a `Proposed` record can be withdrawn by deleting it, since nothing was decided for a later one to supersede.
 
 ## Index
 

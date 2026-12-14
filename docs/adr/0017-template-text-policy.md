@@ -1,6 +1,6 @@
 # ADR 0017: Template-text validity as an opt-in Aspect, not builder enforcement
 
-- **Status:** Accepted
+- **Status:** Accepted (nested paths amended 2026-12-13 — see [Amendment](#amendment-2026-12-13-nested-field-paths))
 - **Date:** 2026-08-01
 
 ## Context
@@ -39,7 +39,7 @@ Two facts shaped the response.
 - The catalogue gains a cross-cutting entry (`constraints.validate.templateText` / `constraints.sanitize.templateText`) alongside tags, which is the existing precedent for a constraint that is not per-resource.
 - Coverage is honest but partial, and the README says so: values resolving to a CloudFormation intrinsic, values written via `addPropertyOverride`, nested property paths, and unregistered resource types are all outside it. A guard whose gaps are undocumented gets over-trusted.
 - Because the policy is opt-in, the library's own shipped defaults are not protected by it. They are protected by being ASCII, verified by the synth-time test over the example stacks added in [#351](https://github.com/laazyj/composureCDK/pull/351).
-- Nested paths (`DistributionConfig.Comment`, `HostedZoneConfig.Comment`) need a resolve on read and an `addPropertyOverride` on write. They are deferred rather than approximated.
+- Nested paths (`DistributionConfig.Comment`, `HostedZoneConfig.Comment`) need a resolve on read and an `addPropertyOverride` on write. They are deferred rather than approximated. (Since shipped differently: see [Amendment](#amendment-2026-12-13-nested-field-paths).)
 - The seeded registry is 15 resource types against the several hundred that declare a free-text property. It is a starting point sized to what has been reasoned about, not a claim of completeness — see the name-predicate alternative below.
 - `warn` mode degrades to the 2.0-era `Annotations.addWarning` when `addWarningV2` is absent. This package's floor is `aws-cdk-lib` 2.1.0, the lowest in the repo because every other package peer-depends on it, and `addWarningV2` only arrived in 2.93.0 (ADR-0008); raising the floor for one optional mode would drag the whole library up with it.
 - A future policy that is genuinely pan-domain — one that must import service packages — still follows ADR-0002 §5 unchanged.
@@ -53,3 +53,16 @@ Two facts shaped the response.
 - **Deriving the registry from a CloudFormation spec.** Rejected: no spec ships at runtime — `@aws-cdk/` provides only `cloud-assembly-schema` and asset packages — so deriving means vendoring a spec, a codegen script, and a staleness gate, for a list that changes slowly.
 - **Detecting free-text fields by name predicate** (`/[Dd]escription$/`, `displayName`, `comment`) against each L1's accessor names, instead of an allowlist. Rejected for v1, but it is the strongest alternative and the likeliest successor: `aws-cdk-lib` declares such a property on roughly 550 `Cfn*Props` interfaces against the 15 seeded here, and it would need no codegen. It is deferred because a predicate decides _for_ the consumer which properties are prose — the failure mode of a false positive is a synth error on a legal value, which is worse than the silent gap it replaces — and because the seed list is the honest scope of what has been reasoned about. `config.fields` is the escape hatch until then, and `TEMPLATE_TEXT_FIELDS` is deliberately not exported so the registry's shape can change without a breaking release.
 - **Making the policy on by default.** Rejected: it is a breaking change to working deployments, and the failure it prevents is a noisy diff, not an outage. The consumer decides.
+
+## Amendment (2026-12-13): nested field paths
+
+[#922](https://github.com/laazyj/composureCDK/issues/922) asked for the nested fields deferred above, and [#995](https://github.com/laazyj/composureCDK/pull/995) shipped them without `addPropertyOverride`.
+
+**A registry entry may be a dot-separated path in CDK L1 names** (`distributionConfig.comment`). The policy steps only through plain objects, so a token or array container is skipped, the intrinsic-valued-leaf rule applied one level up. In `sanitize` mode it assigns through the top-level L1 property, copying each object on the path: the config object an L1 holds is often one the caller still owns, or shares between resources.
+
+**Why not `addPropertyOverride`:**
+
+- It is spelled in CloudFormation names (`DistributionConfig.Comment`), which cannot be reliably derived from the camelCase L1 names the registry reads, so the policy would read a field in one spelling and write it in another.
+- An override written by the policy would sit beside the consumer's own overrides, with no defined rule for which wins.
+
+Nested entries join the seed list by the same rule as before: where a builder in this library sets them. The remaining gaps are listed in the [package README](../../packages/cloudformation/README.md#what-it-does-not-cover).

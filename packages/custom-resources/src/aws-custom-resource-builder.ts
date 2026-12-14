@@ -40,7 +40,7 @@ export interface AwsCustomResourceBuilderResult {
   /**
    * The `AwsCustomResource` construct. Read-style response values are reached
    * through it, e.g.
-   * `ref<AwsCustomResourceBuilderResult>("cr", r => r.customResource.getResponseField("Path"))`.
+   * `ref("cr", (r: AwsCustomResourceBuilderResult) => r.customResource.getResponseField("Path"))`.
    */
   customResource: AwsCustomResource;
 }

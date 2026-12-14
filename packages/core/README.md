@@ -152,7 +152,7 @@ ref<FunctionBuilderResult>("handler")
   .map((fn) => new LambdaIntegration(fn));
 
 // Shorthand with inline transform
-ref<FunctionBuilderResult>("handler", (r) => new LambdaIntegration(r.function));
+ref("handler", (r: FunctionBuilderResult) => new LambdaIntegration(r.function));
 ```
 
 ## Deploy-time dependencies

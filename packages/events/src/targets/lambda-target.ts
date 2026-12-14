@@ -19,7 +19,7 @@ import { isRef, type Resolvable } from "@composurecdk/core";
  * ```ts
  * .addTarget(
  *   "stopper",
- *   ref<StopperBundle>("stopperBundle", b =>
+ *   ref("stopperBundle", (b: StopperBundle) =>
  *     lambdaTarget(b.fn, { deadLetterQueue: b.dlq }),
  *   ),
  * )

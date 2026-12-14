@@ -74,5 +74,5 @@ The default is exported as `AWS_CUSTOM_RESOURCE_DEFAULTS` for visibility and tes
 The build result exposes the underlying construct as `{ customResource }`, so read-style values are reachable via the standard ref machinery:
 
 ```ts
-ref<AwsCustomResourceBuilderResult>("cr", (r) => r.customResource.getResponseField("Item.Id.S"));
+ref("cr", (r: AwsCustomResourceBuilderResult) => r.customResource.getResponseField("Item.Id.S"));
 ```

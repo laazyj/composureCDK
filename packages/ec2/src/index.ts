@@ -38,6 +38,7 @@ export {
   type VpcBuilderResult,
 } from "./vpc-builder.js";
 export { VPC_DEFAULTS } from "./vpc-defaults.js";
+export { type BuiltSubnet, type BuiltSubnetGroup, type WithSubnetGroups } from "./vpc-subnets.js";
 
 export {
   createSecurityGroupBuilder,

@@ -71,6 +71,7 @@ export function resolveTableAlarmDefinitions(
       // metricSystemErrorsForOperations sums SystemErrors across the given
       // operations into a single MathExpression — the per-operation dimension
       // means there is no single plain Metric for "errors on this table".
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a MathExpression, as above
       metric: table.metricSystemErrorsForOperations({
         period: METRIC_PERIOD,
         operations: SYSTEM_ERROR_OPERATIONS,

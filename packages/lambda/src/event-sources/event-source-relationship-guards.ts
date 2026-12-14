@@ -83,6 +83,7 @@ export const EVENT_SOURCE_RELATIONSHIP_GUARDS: Record<
  * getter.
  */
 function sqsQueue(bound: IEventSource): IQueue {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- only reached for the `"sqs"` kind; see above
   return (bound as SqsEventSource).queue;
 }
 

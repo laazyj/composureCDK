@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Duration, Tags } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { Alarm, AlarmRule, AlarmState, CompositeAlarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { combine, compose, ref, type Lifecycle } from "@composurecdk/core";
 import { alarmLabelsOf } from "../src/alarm-labels.js";
@@ -10,7 +10,7 @@ import { alarmName } from "../src/alarm-name.js";
 import { createCompositeAlarmBuilder } from "../src/composite-alarm-builder.js";
 import { alarmNamePolicy } from "../src/policies/alarm-name-policy.js";
 
-function alarm(scope: IConstruct, id: string): Alarm {
+function alarm(scope: Construct, id: string): Alarm {
   return new Alarm(scope, id, {
     metric: new Metric({ namespace: "Test", metricName: id }),
     threshold: 1,

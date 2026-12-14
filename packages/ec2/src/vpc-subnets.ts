@@ -1,6 +1,7 @@
 import { CfnResource, Stack } from "aws-cdk-lib";
+import { type IConstruct } from "constructs";
 import {
-  type CfnSubnet,
+  CfnSubnet,
   type ISubnet,
   Subnet,
   type SubnetConfiguration,
@@ -106,13 +107,17 @@ function normaliseSubnetType(type: SubnetType): SubnetType {
   return type === SubnetType.PRIVATE_WITH_NAT ? SubnetType.PRIVATE_WITH_EGRESS : type;
 }
 
+/**
+ * `CfnSubnet.isCfnSubnet`, which needs aws-cdk-lib 2.231.0: the L1 check it
+ * makes, on the range this package supports.
+ */
+function isCfnSubnet(x: IConstruct | undefined): x is CfnSubnet {
+  return CfnResource.isCfnResource(x) && x.cfnResourceType === CfnSubnet.CFN_RESOURCE_TYPE_NAME;
+}
+
 function toBuiltSubnet(group: string, subnetType: SubnetType, subnet: ISubnet): BuiltSubnet {
   const cfnSubnet = subnet.node.defaultChild;
-  if (
-    !Subnet.isVpcSubnet(subnet) ||
-    !CfnResource.isCfnResource(cfnSubnet) ||
-    cfnSubnet.cfnResourceType !== "AWS::EC2::Subnet"
-  ) {
+  if (!Subnet.isVpcSubnet(subnet) || !isCfnSubnet(cfnSubnet)) {
     throw new Error(
       `VpcBuilder: expected "${subnet.node.path}" to be a Subnet backed by an ` +
         "AWS::EC2::Subnet. aws-cdk-lib has changed how it builds a VPC's subnets.",
@@ -120,7 +125,7 @@ function toBuiltSubnet(group: string, subnetType: SubnetType, subnet: ISubnet): 
   }
   return {
     subnet,
-    cfnSubnet: cfnSubnet as CfnSubnet,
+    cfnSubnet,
     groupName: group,
     subnetType,
     availabilityZone: subnet.availabilityZone,

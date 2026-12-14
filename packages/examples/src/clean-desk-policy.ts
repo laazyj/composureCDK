@@ -24,6 +24,7 @@ import {
   AwsCustomResourcePolicy,
   PhysicalResourceId,
 } from "aws-cdk-lib/custom-resources";
+import { asConstruct } from "@composurecdk/core";
 import { type IConstruct } from "constructs";
 
 /**
@@ -225,7 +226,7 @@ class DisableSourceLoggingOnDeleteAspect implements IAspect {
 
     if (node.node.tryFindChild(DISABLE_LOGGING_CR_ID)) return;
 
-    const disableLoggingCr = new AwsCustomResource(node, DISABLE_LOGGING_CR_ID, {
+    const disableLoggingCr = new AwsCustomResource(asConstruct(node), DISABLE_LOGGING_CR_ID, {
       resourceType: "Custom::DisableBucketLogging",
       onDelete: {
         service: "S3",
@@ -311,7 +312,7 @@ class FunctionLogGroupAspect implements IAspect {
     const scope = node.node.scope;
     if (!scope || scope.node.tryFindChild(FUNCTION_LOG_GROUP_ID)) return;
 
-    const logGroup = new LogGroup(scope, FUNCTION_LOG_GROUP_ID, {
+    const logGroup = new LogGroup(asConstruct(scope), FUNCTION_LOG_GROUP_ID, {
       retention: RetentionDays.ONE_WEEK,
       removalPolicy: RemovalPolicy.DESTROY,
     });

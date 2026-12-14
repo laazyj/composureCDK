@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IConstruct } from "constructs";
+import type { Construct } from "constructs";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Topic } from "aws-cdk-lib/aws-sns";
 import { buildFixture } from "../src/build-fixture.js";
@@ -19,7 +19,7 @@ function createFakeBuilder() {
       versioned = value;
       return this;
     },
-    build(scope: IConstruct, id: string, context?: Record<string, object>): FakeResult {
+    build(scope: Construct, id: string, context?: Record<string, object>): FakeResult {
       return { bucket: new Bucket(scope, id, { versioned }), context, versioned };
     },
   };

@@ -159,8 +159,9 @@ export class Ref<T> {
  *   .get("function")
  *   .map(fn => new LambdaIntegration(fn))
  *
- * // With transform — concise single-call form
- * ref<FunctionBuilderResult>("handler", r => new LambdaIntegration(r.function))
+ * // With transform — concise single-call form. Annotate the callback;
+ * // `ref<FunctionBuilderResult>("handler", r => …)` does not compile.
+ * ref("handler", (r: FunctionBuilderResult) => new LambdaIntegration(r.function))
  * ```
  * @see {@link https://github.com/laazyj/composureCDK/blob/main/packages/core/docs/agent-rules.md | Agent rules (VOCAB-3)}
  */

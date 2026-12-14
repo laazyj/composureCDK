@@ -637,7 +637,7 @@ class DistributionBuilder implements Lifecycle<
  * @example
  * ```ts
  * const cdn = createDistributionBuilder()
- *   .origin(ref<BucketBuilderResult>("site", (r) =>
+ *   .origin(ref("site", (r: BucketBuilderResult) =>
  *     S3BucketOrigin.withOriginAccessControl(r.bucket)))
  *   .defaultBehavior({
  *     functions: [{

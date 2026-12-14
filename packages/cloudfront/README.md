@@ -29,7 +29,7 @@ import { compose, ref } from "@composurecdk/core";
 import type { BucketBuilderResult } from "@composurecdk/s3";
 
 const cdn = createDistributionBuilder().origin(
-  ref<BucketBuilderResult>("site", (r) => S3BucketOrigin.withOriginAccessControl(r.bucket)),
+  ref("site", (r: BucketBuilderResult) => S3BucketOrigin.withOriginAccessControl(r.bucket)),
 );
 
 compose({ site: createBucketBuilder(), cdn }, { site: [], cdn: ["site"] }).build(stack, "Website");
@@ -45,7 +45,7 @@ compose(
     waf: createWebAclBuilder().scope("CLOUDFRONT"),
     cdn: createDistributionBuilder()
       .origin(/* … */)
-      .webAclId(ref<WebAclBuilderResult>("waf", (r) => r.webAcl.attrArn)),
+      .webAclId(ref("waf", (r: WebAclBuilderResult) => r.webAcl.attrArn)),
   },
   { waf: [], cdn: ["waf"] },
 ).build(usEast1Stack, "Website");
@@ -366,7 +366,7 @@ Grant the distribution `s3:ListBucket` on its origin so that a missing key retur
 
 ```ts
 createDistributionBuilder().origin(
-  ref<BucketBuilderResult>("site", (r) =>
+  ref("site", (r: BucketBuilderResult) =>
     S3BucketOrigin.withOriginAccessControl(r.bucket, {
       originAccessLevels: [AccessLevel.READ, AccessLevel.LIST],
     }),

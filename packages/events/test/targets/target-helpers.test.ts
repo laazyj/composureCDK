@@ -266,6 +266,7 @@ describe("target helpers", () => {
     it("degrades to addWarning below aws-cdk-lib 2.93.0, this package's floor being 2.85.0", () => {
       // The fallback is unreachable on a current aws-cdk-lib without removing
       // addWarningV2; same shim test as @composurecdk/cloudformation's.
+      /* eslint-disable composurecdk/no-cdk-api-above-floor -- removes the member from the prototype to force the shim's fallback; never calls it */
       const proto = CdkAnnotations.prototype as unknown as Record<string, unknown>;
       const original = proto.addWarningV2;
       const addWarning = vi.spyOn(CdkAnnotations.prototype, "addWarning");
@@ -281,6 +282,7 @@ describe("target helpers", () => {
         proto.addWarningV2 = original;
         addWarning.mockRestore();
       }
+      /* eslint-enable composurecdk/no-cdk-api-above-floor -- prototype restored */
     });
 
     it("throws when bound to a rule with no AWS::Events::Rule resource", () => {

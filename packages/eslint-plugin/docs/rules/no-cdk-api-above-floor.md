@@ -68,12 +68,30 @@ Add an entry whenever an API turns out to postdate a floor. Adding one makes the
 
 - Computed bracket access — `CfnAlarm["isCfnAlarm"](x)`.
 - `import = require()` bindings.
-- An instance member reached through a variable — `const a = Annotations.of(x); a.addWarningV2(…)`. The rule follows the chain through `Annotations.of(x)` back to the import, but not through an assignment. That same blind spot is what lets the feature-detecting fallback through, which is correct.
+- An instance member reached through more than one variable, or through a `let`, `var`, destructured binding or parameter — `const s = Stack.of(x); const syn = s.synthesizer; syn.bootstrapQualifier`, `const { synthesizer } = Stack.of(x)`. The rule follows one `const` (see [How it works](#how-it-works)).
+- A static member reached through an alias of its class — `const C = CfnAlarm; C.isCfnAlarm(x)`.
+- Feature detection by early exit — `if (typeof a.addWarningV2 !== "function") return; a.addWarningV2(…)` is reported; put the read inside the guarded branch instead.
 - A re-export — `export { Annotations } from "aws-cdk-lib/assertions"`.
 
 ## How it works
 
-A banned **member** is matched by the accessed member name rather than the owning class identifier, so it holds regardless of how the class is imported or aliased — `CfnAlarm.isCfnAlarm`, `cw.CfnAlarm.isCfnAlarm`, `cdk.aws_cloudwatch.CfnAlarm.isCfnAlarm` all match. An instance member (`addWarningV2`) is traced back through the call that produced the instance, `Annotations.of(x)`.
+A banned **member** is matched by the accessed member name rather than the owning class identifier, so it holds regardless of how the class is imported or aliased — `CfnAlarm.isCfnAlarm`, `cw.CfnAlarm.isCfnAlarm`, `cdk.aws_cloudwatch.CfnAlarm.isCfnAlarm` all match. An instance member (`addWarningV2`) is traced back through the call that produced the instance, `Annotations.of(x)`, and through one `const` holding it: in `const annotations = Annotations.of(x); annotations.addWarningV2(…)`, the rule reads the `const`'s initialiser and traces that back to the import. A `let` or `var` is not followed, since it may have been reassigned.
+
+A read that is **feature detection** is not reported, whatever it is reached through: the operand of `typeof`, or a read inside the branch a `typeof <the same read> === "function"` test guards — an `if` or `?:` consequent, or the right of `&&` — in the same function. Both are safe on a CDK without the member. The guard is matched by the receiver's source text and the member name. It covers the runtime only: the floor's typecheck still rejects the read unless the receiver's type declares the member as optional, as `@composurecdk/cloudformation`'s template-text policy does:
+
+```ts
+interface WarningAnnotations {
+  addWarningV2?: (id: string, message: string) => void;
+  addWarning: (message: string) => void;
+}
+
+const annotations = Annotations.of(node) as unknown as WarningAnnotations;
+if (typeof annotations.addWarningV2 === "function") {
+  annotations.addWarningV2(id, message);
+} else {
+  annotations.addWarning(message);
+}
+```
 
 A banned **export** is matched where it is imported by name (type-only imports included — the floor's typecheck rejects those too) and where it is read off a namespace for its module: `import * as assertions from "aws-cdk-lib/assertions"`, the root's `assertions` re-export, or `cdk.assertions`.
 

@@ -124,8 +124,9 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       options: [{ floor: "2.93.0" }],
     },
     {
-      // The portable shim: feature-detect on a value the rule cannot trace to
-      // the import, which is exactly what makes it safe below 2.93.0.
+      // The portable shim: the read runs only where the member exists, which
+      // is what makes it safe below 2.93.0 although the local traces back to
+      // the import.
       name: "addWarningV2 feature-detected on a local",
       code: `
         import { Annotations } from "aws-cdk-lib";
@@ -146,6 +147,64 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       code: `
         import { config } from "./config.js";
         const q = config.bootstrapQualifier;
+      `,
+    },
+    {
+      // @composurecdk/cloudformation's template-text policy, verbatim in shape.
+      name: "addWarningV2 feature-detected on a cast local, in a block with a fallback",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        function warn(node, message) {
+          const annotations = Annotations.of(node) as unknown as WarningAnnotations;
+          if (typeof annotations.addWarningV2 === "function") {
+            annotations.addWarningV2("id", message);
+            return;
+          }
+          annotations.addWarning(message);
+        }
+      `,
+    },
+    {
+      name: "addWarningV2 feature-detected on the call chain itself",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        if (typeof Annotations.of(node).addWarningV2 === "function") {
+          Annotations.of(node).addWarningV2("id", "m");
+        }
+      `,
+    },
+    {
+      name: "addWarningV2 feature-detected in a ternary, as one conjunct of the test",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        const warned = enabled && typeof a.addWarningV2 == "function" ? a.addWarningV2("id", "m") : a.addWarning("m");
+      `,
+    },
+    {
+      name: "addWarningV2 feature-detected with &&, the literal first",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        "function" === typeof a.addWarningV2 && a.addWarningV2("id", "m");
+      `,
+    },
+    {
+      name: "a const whose initialiser is not an aws-cdk-lib import",
+      code: `
+        import { Annotations } from "./my-annotations.js";
+        const a = Annotations.of(node);
+        a.addWarningV2("id", "m");
+      `,
+    },
+    {
+      // A `let` may be reassigned, so its initialiser says nothing about its value.
+      name: "a let is not followed",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        let a = Annotations.of(node);
+        a = shim;
+        a.addWarningV2("id", "m");
       `,
     },
     {
@@ -314,6 +373,86 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       `,
       options: [{ floor: "2.53.0" }],
       errors: [{ message: /in aws-cdk-lib 2\.54\.0, above the floor of 2\.53\.0 —/ }],
+    },
+    {
+      name: "addWarningV2 on a const bound to the Annotations.of call",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const annotations = Annotations.of(scope);
+        annotations.addWarningV2("id", "message");
+      `,
+      options: [{ floor: "2.92.0" }],
+      errors: [{ message: /in aws-cdk-lib 2\.93\.0, above the floor of 2\.92\.0 —/ }],
+    },
+    {
+      // The form that slipped past the rule in #998.
+      name: "bootstrapQualifier on a const bound to Stack.of, below 2.54.0",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        const stack = Stack.of(scope);
+        const q = stack.synthesizer.bootstrapQualifier;
+      `,
+      options: [{ floor: "2.53.0" }],
+      errors: [{ message: /in aws-cdk-lib 2\.54\.0, above the floor of 2\.53\.0 —/ }],
+    },
+    {
+      name: "a const in an outer scope, cast, off the whole-library namespace",
+      code: `
+        import * as cdk from "aws-cdk-lib";
+        const annotations = cdk.Annotations.of(app) as unknown as Shim;
+        function warn() {
+          annotations.addWarningV2("id", "message");
+        }
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "a guard that tests a different member",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        if (typeof a.addWarning === "function") a.addWarningV2("id", "m");
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "a guard that tests a different receiver",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        const b = Annotations.of(other);
+        if (typeof a.addWarningV2 === "function") b.addWarningV2("id", "m");
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "a guard that is not a function test",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        if (typeof a.addWarningV2 === "undefined") a.addWarningV2("id", "m");
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "a read in the else branch of the guard",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        if (typeof a.addWarningV2 === "function") a.addWarning("m");
+        else a.addWarningV2("id", "m");
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      // The callback runs later, so the guard says nothing about the value then.
+      name: "a guard around a function that reads the member",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        if (typeof a.addWarningV2 === "function") later(() => a.addWarningV2("id", "m"));
+      `,
+      errors: [{ messageId: "aboveFloor" }],
     },
     {
       name: "a named import of Annotations from aws-cdk-lib/assertions",

@@ -1,5 +1,11 @@
 import type { Scope } from "eslint";
-import type { Identifier, ImportDeclaration, ImportSpecifier, MemberExpression } from "estree";
+import type {
+  Expression,
+  Identifier,
+  ImportDeclaration,
+  ImportSpecifier,
+  MemberExpression,
+} from "estree";
 
 /**
  * Loose shape used to walk MemberExpression + TS-wrapper nodes uniformly.
@@ -76,22 +82,49 @@ export interface ImportBinding {
  * wins, matching what the runtime would do.
  */
 export function importBindingOf(scope: Scope.Scope, name: string): ImportBinding | undefined {
+  // `.at(0)` (not `[0]`) — defs can be empty at runtime for predefined
+  // globals (e.g. `console`), even though `Variable.defs: Definition[]` says
+  // otherwise; `.at` gives us the honest `Definition | undefined`.
+  const def = variableOf(scope, name)?.defs.at(0);
+  if (def?.type !== "ImportBinding") return undefined;
+  // `def.parent` is typed as `ImportDeclaration` but at runtime
+  // typescript-eslint also reports `ImportBinding` for `import x =
+  // require(...)`, whose parent is a `TSImportEqualsDeclaration` with no
+  // `.source`. Widen and check the discriminator before reading `source`.
+  const parent = def.parent as { type: string; source?: { value?: unknown } };
+  if (parent.type !== "ImportDeclaration") return undefined;
+  const source = parent.source?.value;
+  return typeof source === "string" ? { source, specifier: def.node } : undefined;
+}
+
+/** The value a `const` binding was initialised with, and the scope it was declared in. */
+export interface ConstBinding {
+  init: Expression;
+  scope: Scope.Scope;
+}
+
+/**
+ * The initialiser of the `const` that `name` is bound by — `Stack.of(x)` for
+ * `stack` in `const stack = Stack.of(x)` — or `undefined` when it resolves to
+ * anything else: a `let` or `var` (which may be reassigned), a destructured
+ * name, a parameter, an import.
+ *
+ * Resolves through the scope chain as {@link importBindingOf} does.
+ */
+export function constBindingOf(scope: Scope.Scope, name: string): ConstBinding | undefined {
+  const variable = variableOf(scope, name);
+  if (variable === undefined) return undefined;
+  const def = variable.defs.at(0);
+  if (def?.type !== "Variable" || def.parent.kind !== "const") return undefined;
+  const { id, init } = def.node;
+  return id.type === "Identifier" && init != null ? { init, scope: variable.scope } : undefined;
+}
+
+/** The variable `name` resolves to from `scope`, walking outward so a shadowing local wins. */
+function variableOf(scope: Scope.Scope, name: string): Scope.Variable | undefined {
   for (let current: Scope.Scope | null = scope; current !== null; current = current.upper) {
     const variable = current.set.get(name);
-    if (variable === undefined) continue;
-    // `.at(0)` (not `[0]`) — defs can be empty at runtime for predefined
-    // globals (e.g. `console`), even though `Variable.defs: Definition[]` says
-    // otherwise; `.at` gives us the honest `Definition | undefined`.
-    const def = variable.defs.at(0);
-    if (def?.type !== "ImportBinding") return undefined;
-    // `def.parent` is typed as `ImportDeclaration` but at runtime
-    // typescript-eslint also reports `ImportBinding` for `import x =
-    // require(...)`, whose parent is a `TSImportEqualsDeclaration` with no
-    // `.source`. Widen and check the discriminator before reading `source`.
-    const parent = def.parent as { type: string; source?: { value?: unknown } };
-    if (parent.type !== "ImportDeclaration") return undefined;
-    const source = parent.source?.value;
-    return typeof source === "string" ? { source, specifier: def.node } : undefined;
+    if (variable !== undefined) return variable;
   }
   return undefined;
 }

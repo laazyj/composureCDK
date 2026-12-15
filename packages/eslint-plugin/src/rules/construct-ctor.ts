@@ -1,5 +1,6 @@
-import type { Rule } from "eslint";
+import type { Rule, Scope } from "eslint";
 import type { Node } from "estree";
+import { namesExport, splitName } from "./lib/imports.js";
 
 /**
  * Loose shapes for the typescript-eslint nodes and fields estree does not model.
@@ -7,8 +8,19 @@ import type { Node } from "estree";
  */
 interface TypeNode {
   type: string;
-  typeName?: { type: string; name?: string; right?: { name: string } };
+  typeName?: Reference;
   typeArguments?: unknown;
+}
+
+/** A name as written in a type or an `extends` clause. */
+interface Reference {
+  type: string;
+  [key: string]: unknown;
+}
+
+/** A constructor's function, which sits under its method and the class body. */
+interface Constructor {
+  parent: { parent: { parent: { superClass: Reference } } };
 }
 
 interface WithParams {
@@ -26,12 +38,17 @@ function annotationOf(param: Node): TypeNode | undefined {
     ?.typeAnnotation;
 }
 
-/** `Construct`, or a qualified `constructs.Construct`, with no type arguments. */
-function isConstruct(type: TypeNode): boolean {
-  const name = type.typeName;
-  if (type.type !== "TSTypeReference" || !name || type.typeArguments) return false;
-  if (name.type === "Identifier") return name.name === "Construct";
-  return name.type === "TSQualifiedName" && name.right?.name === "Construct";
+/** The modules `Construct` is exported from. */
+const CONSTRUCTS_SOURCES = new Set(["constructs"]);
+
+/**
+ * True when `ref` is the `Construct` class `constructs` exports: imported under
+ * any alias, or read off a namespace or default import. Anything else named
+ * `Construct` is some other type.
+ */
+function isConstructsConstruct(scope: Scope.Scope, ref: Reference): boolean {
+  const parts = splitName(ref);
+  return parts !== undefined && namesExport(scope, parts, CONSTRUCTS_SOURCES, "Construct");
 }
 
 const isString = (type: TypeNode): boolean => type.type === "TSStringKeyword";
@@ -52,10 +69,10 @@ export const rule: Rule.RuleModule = {
     schema: [],
     messages: {
       buildScope:
-        "`build()` declares its scope as `{{type}}`; declare it as `Construct`. That is what " +
+        "`build()` declares its scope as `{{type}}`; declare it as `Construct` from `constructs`. That is what " +
         "`Lifecycle.build` receives, and what CDK requires of the scope a construct is created in.",
       ctorScope:
-        "A construct's constructor takes its scope as `Construct`, as CDK requires of its own " +
+        "A construct's constructor takes its scope as `Construct` from `constructs`, as CDK requires of its own " +
         "constructs; this one declares `{{type}}`.",
       ctorId:
         "A construct's constructor takes its id as `string`, as CDK requires of its own " +
@@ -63,6 +80,15 @@ export const rule: Rule.RuleModule = {
     },
   },
   create(ctx) {
+    const scopeOf = (node: unknown): Scope.Scope => ctx.sourceCode.getScope(node as Node);
+
+    /** `Construct`, imported from `constructs`, with no type arguments. */
+    const isConstruct = (type: TypeNode): boolean =>
+      type.type === "TSTypeReference" &&
+      type.typeName !== undefined &&
+      !type.typeArguments &&
+      isConstructsConstruct(scopeOf(type), type.typeName);
+
     /** Reports `param`'s annotation, when it has one that `accepts` rejects. */
     function check(
       param: Node | undefined,
@@ -99,10 +125,12 @@ export const rule: Rule.RuleModule = {
         check(scope, isConstruct, "buildScope");
       },
 
-      /** The constructor of a non-abstract class written `extends Construct`. */
-      [":matches(ClassDeclaration, ClassExpression)[abstract!=true]:matches([superClass.name='Construct'], [superClass.property.name='Construct']) > ClassBody > MethodDefinition[kind='constructor'] > FunctionExpression"](
+      /** The constructor of a non-abstract class that directly extends `Construct`. */
+      [":matches(ClassDeclaration, ClassExpression)[abstract!=true][superClass] > ClassBody > MethodDefinition[kind='constructor'] > FunctionExpression"](
         node: Node,
       ) {
+        const { superClass } = (node as unknown as Constructor).parent.parent.parent;
+        if (!isConstructsConstruct(scopeOf(superClass), superClass)) return;
         const [scope, id] = (node as unknown as WithParams).params as (Node | undefined)[];
         check(scope, isConstruct, "ctorScope");
         check(id, isString, "ctorId");

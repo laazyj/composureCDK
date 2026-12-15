@@ -1,3 +1,4 @@
+import { type Resolvable, resolveFrom } from "@composurecdk/core";
 import { Aspects, Stack } from "aws-cdk-lib";
 import type { CfnAlarm, CfnCompositeAlarm, IAlarm, IAlarmAction } from "aws-cdk-lib/aws-cloudwatch";
 import { type IConstruct } from "constructs";
@@ -24,14 +25,22 @@ export type { AlarmMatchContext, AlarmMatcher } from "./policy-matcher.js";
 export type AlarmActions =
   readonly IAlarmAction[] | ((ctx: AlarmMatchContext) => readonly IAlarmAction[] | undefined);
 
-/** A set of actions, one {@link AlarmActions} per alarm state. All are optional. */
+/**
+ * A set of actions, one {@link AlarmActions} per alarm state. All are optional.
+ *
+ * Each can be a `ref` to a component of a composed system, such as an alarm
+ * topic, that resolves to {@link AlarmActions}. The policy resolves it from
+ * each alarm during synthesis, against the systems built into the alarm's
+ * scope or a scope above it (`resolveFrom` in `@composurecdk/core`), so the
+ * policy can be installed before the system builds.
+ */
 export interface AlarmActionSet {
   /** @default - no alarm actions */
-  alarmActions?: AlarmActions;
+  alarmActions?: Resolvable<AlarmActions>;
   /** @default - no OK actions */
-  okActions?: AlarmActions;
+  okActions?: Resolvable<AlarmActions>;
   /** @default - no insufficient-data actions */
-  insufficientDataActions?: AlarmActions;
+  insufficientDataActions?: Resolvable<AlarmActions>;
 }
 
 /** A rule: a matcher (or matchers) plus an action set, with optional scoping flags. */
@@ -95,9 +104,10 @@ function isAlreadyConfigured(cfn: CfnAlarm | CfnCompositeAlarm): boolean {
 }
 
 function actionsFor(
-  actions: AlarmActions | undefined,
+  value: Resolvable<AlarmActions> | undefined,
   ctx: AlarmMatchContext,
 ): readonly IAlarmAction[] {
+  const actions = value === undefined ? undefined : resolveFrom(ctx.alarm ?? ctx.cfn, value);
   return (typeof actions === "function" ? actions(ctx) : actions) ?? [];
 }
 
@@ -143,7 +153,8 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  * to wrap this call in `afterBuild` — the Aspect runs after the construct
  * tree is finalised, not at call time. The only temporal constraint is that
  * any `IAlarmAction` instances in `config` (e.g. `new SnsAction(topic)`)
- * must reference constructs that already exist when the policy is called.
+ * must reference constructs that already exist when the policy is called, or
+ * be given as a `ref`: see {@link AlarmActionSet}.
  *
  * Detection uses the version-portable `isCfnAlarm` / `isCfnCompositeAlarm`
  * guards (`CfnResource.isCfnResource` + `cfnResourceType`, so they work below
@@ -163,6 +174,9 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  * at synthesis, so the actions it returns need only exist by then: see
  * {@link AlarmActions}.
  *
+ * A `ref` can resolve to that function, so one policy on the `App` can route
+ * each region's alarms to that region's topic where the topics are components.
+ *
  * @example
  * ```ts
  * alarmActionsPolicy(app, {
@@ -171,6 +185,11 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  *     { match: "Errors", alarmActions: [new SnsAction(pagerTopic)] },
  *     { match: (ctx) => ctx.labels.class === "caller", alarmActions: [new SnsAction(lowTopic)] },
  *   ],
+ * });
+ *
+ * // The topic is a component of the system built into `app`.
+ * alarmActionsPolicy(app, {
+ *   defaults: { alarmActions: ref("alerts", (r: TopicBuilderResult) => [new SnsAction(r.topic)]) },
  * });
  * ```
  */
@@ -196,7 +215,7 @@ export function alarmActionsPolicy(scope: IConstruct, config: AlarmActionsPolicy
     const replaceDefaults = matched.some((r) => r.replaceDefaults === true);
 
     const sets = [...(defaults !== undefined && !replaceDefaults ? [defaults] : []), ...matched];
-    const collect = (pick: (set: AlarmActionSet) => AlarmActions | undefined) =>
+    const collect = (pick: (set: AlarmActionSet) => Resolvable<AlarmActions> | undefined) =>
       dedupe(sets.flatMap((set) => actionsFor(pick(set), ctx)));
 
     const uniqueAlarm = collect((set) => set.alarmActions);

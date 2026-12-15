@@ -51,7 +51,7 @@ alarmActionsPolicy(app, {
 });
 ```
 
-The policy is a CDK [Aspect](https://docs.aws.amazon.com/cdk/v2/guide/aspects.html), so it works in any CDK app and runs during synthesis. You can call it before or after the alarms it targets are created, and it does not need to be wrapped in `afterBuild`. The one constraint: any `IAlarmAction` in the config (e.g. `new SnsAction(topic)`) must reference constructs that already exist when you call it.
+The policy is a CDK [Aspect](https://docs.aws.amazon.com/cdk/v2/guide/aspects.html), so it works in any CDK app and runs during synthesis. You can call it before or after the alarms it targets are created, and it does not need to be wrapped in `afterBuild`. The one constraint: any `IAlarmAction` in the config (e.g. `new SnsAction(topic)`) must reference constructs that already exist when you call it. When the topic is a component of your composed system, give a [`ref` to it](#actions-from-a-component) instead.
 
 Express per-alarm routing as rules. A matcher can be a substring (tested against both the alarm's `id` and `path`), a `RegExp` (tested against `path`), or a predicate that receives the full match context, including the alarm's [labels](#alarm-labels). A rule's actions are added to the `defaults`; set `replaceDefaults: true` on a rule to drop the defaults for the alarms it matches.
 
@@ -89,24 +89,84 @@ Any action field, in `defaults` or in a rule, takes a function. The policy calls
 
 `Stack.of(ctx.cfn).account` and `.region` are unresolved tokens in a stack with no `env`. Give the stacks you route on an explicit `env`. Where the call site already has each stack, [per-scope routing](#per-scope-routing-different-topics-for-different-stacks) is simpler.
 
-#### Per-scope routing: different topics for different stacks
+#### Actions from a component
 
-Rules route by _alarm identity_ (id, path, predicate). To route by _scope_ instead, for example one SNS topic for everything in `us-east-1` and another for the primary region, call `alarmActionsPolicy` once per target scope. If the composed system builds the topics itself, make each call in the app layer, passing the topic from `build()`'s result. The policy is an Aspect, so it still reaches every alarm at synth.
+When the topic is a component of your composed system, it does not exist until the system builds. Give a `ref` to it in place of the actions, and install the policy in the app layer as usual, before the system builds. Any action field, in `defaults` or a rule, takes one. The policy resolves it from each alarm during synthesis, against the systems built into the alarm's scope or a scope above it ([`resolveFrom`](https://github.com/laazyj/composureCDK/blob/main/packages/core/README.md#resolving-a-ref-from-the-construct-tree-resolvefrom)).
 
 ```ts
-const system = compose(
-  { usEast1Alerts: createTopicBuilder(), siteAlerts: createTopicBuilder() },
-  {/* … */},
-)
-  .withStacks({ usEast1Alerts: usEast1AlertsStack, siteAlerts: siteStack })
-  .build(app, "MySystem");
+import { compose, ref } from "@composurecdk/core";
+import { createTopicBuilder, type TopicBuilderResult } from "@composurecdk/sns";
 
-alarmActionsPolicy(usEast1AlertsStack, {
-  defaults: { alarmActions: [new SnsAction(system.usEast1Alerts.topic)] },
+alarmActionsPolicy(app, {
+  defaults: { alarmActions: ref("alerts", (r: TopicBuilderResult) => [new SnsAction(r.topic)]) },
 });
-alarmActionsPolicy(siteStack, {
-  defaults: { alarmActions: [new SnsAction(system.siteAlerts.topic)] },
+
+compose({ alerts: createTopicBuilder(), site: siteBuilder() }, { alerts: [], site: [] })
+  .withStacks({ alerts: siteStack, site: siteStack })
+  .build(app, "MySystem");
+```
+
+The ref resolves once for every alarm that sees the same system, so every alarm gets the same `SnsAction`, and a ref shared by `defaults` and a rule adds it once. Synthesis fails, naming the alarm, if no system built above an alarm has the component, or if two systems built into the same scope both have one with that key. Build a nested system with `scoped()` if it shares a key with its parent.
+
+#### Per-region routing: a topic in each region
+
+An alarm can only notify a topic in its own region, so an app with alarms in more than one region needs a topic in each. CloudFront and Route 53 health-check metrics are only in `us-east-1`, for example. A ref can resolve to the [function form](#actions-chosen-per-alarm), which chooses a topic from the alarm's region. One policy on the `App` then routes every region's alarms, with the topics as components. `combine` gathers the topics into one ref:
+
+```ts
+import { combine, ref } from "@composurecdk/core";
+
+alarmActionsPolicy(app, {
+  defaults: {
+    alarmActions: combine(
+      {
+        site: ref<TopicBuilderResult>("siteAlerts"),
+        global: ref<TopicBuilderResult>("globalAlerts"),
+      },
+      ({ site, global }) => {
+        const byRegion = new Map([
+          [SITE_REGION, new SnsAction(site.topic)],
+          ["us-east-1", new SnsAction(global.topic)],
+        ]);
+        return (ctx: AlarmMatchContext) => {
+          const region = Stack.of(ctx.cfn).region;
+          const action = byRegion.get(region);
+          if (!action) throw new Error(`No alarm topic for ${region}, for ${ctx.path}`);
+          return [action];
+        };
+      },
+    ),
+  },
 });
+
+compose(
+  {
+    siteAlerts: createTopicBuilder(),
+    globalAlerts: createTopicBuilder(),
+    site: siteBuilder(),
+    distribution: distributionBuilder(),
+  },
+  { siteAlerts: [], globalAlerts: [], site: [], distribution: ["site"] },
+)
+  .withStacks({
+    siteAlerts: siteStack,
+    site: siteStack,
+    globalAlerts: usEast1Stack,
+    distribution: usEast1Stack,
+  })
+  .build(app, "MySystem");
+```
+
+Give the stacks an explicit `env`, so `Stack.of(ctx.cfn).region` is a region and not a token. Throwing for a region with no topic fails synthesis, rather than leaving its alarms routed nowhere.
+
+#### Per-scope routing: different topics for different stacks
+
+Where the stack layer already has each stack and its topic, call `alarmActionsPolicy` once per scope instead. A topic that already exists, such as a lookup, needs no ref.
+
+```ts
+for (const stack of [siteStack, usEast1Stack]) {
+  const alerts = Topic.fromTopicArn(stack, "Alerts", alertsArn(stack));
+  alarmActionsPolicy(stack, { defaults: { alarmActions: [new SnsAction(alerts)] } });
+}
 ```
 
 #### Limitation: L2 alarms only

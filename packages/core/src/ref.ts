@@ -11,6 +11,14 @@ import { seeRule } from "./agent-rules.js";
 export const REF_BRAND = Symbol.for("composurecdk.ref");
 
 /**
+ * @internal Set on the error a {@link Ref.to} throws when its component is not
+ * in the context, to the component's key. Lets `resolveFrom` tell a missing
+ * component from an error thrown by a ref's own transform, and replace the
+ * build-time advice with its own. `Symbol.for`, for the reason {@link REF_BRAND} is.
+ */
+export const COMPONENT_NOT_FOUND = Symbol.for("composurecdk.ref.componentNotFound");
+
+/**
  * A lazy reference to a value produced by another component at build time.
  *
  * `Ref` enables declarative cross-component wiring: a builder can capture a
@@ -56,7 +64,7 @@ export class Ref<T> {
   static to<T extends object>(component: string): Ref<T> {
     return new Ref<T>((context) => {
       if (!(component in context)) {
-        throw new Error(
+        const error = new Error(
           `Ref to "${component}" cannot be resolved: component not found in context. ` +
             `Ensure "${component}" is declared as a dependency.` +
             // The context being empty is the signature of a builder that built
@@ -71,6 +79,7 @@ export class Ref<T> {
                 `composurecdk/lifecycle-build-must-forward-context lint rule catches this).`
               : seeRule("DECL-3")),
         );
+        throw Object.assign(error, { [COMPONENT_NOT_FOUND]: component });
       }
       return context[component] as T;
     });

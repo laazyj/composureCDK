@@ -70,7 +70,7 @@ Take the expected account from committed configuration or explicit context, such
 
 Use the library's [policies](../architecture.md#policies) first. Where none exists, write one in the same shape, so it reaches the resources builders create internally. Once the app enforces something, don't configure it again per builder. Tests that build their own `App` don't get these policies unless they install them, so make that an explicit choice. Alarm routing is ALARM-3's.
 
-`core` · `established` · gap: [#908](https://github.com/laazyj/composureCDK/issues/908) · see: [Policies](../architecture.md#policies), [ADR-0002](../adr/0002-policies.md)
+`core` · `established` · see: [Policies](../architecture.md#policies), [ADR-0002](../adr/0002-policies.md), [ADR-0026](../adr/0026-policies-resolve-refs-from-the-tree.md)
 
 ### LAYER-6: A stack is a deployment unit: it carries an environment, not architecture
 
@@ -399,9 +399,9 @@ Leave out what changes: remediation steps, runbook links and owners.
 
 ### ALARM-3: Decide where alarms go once, for the whole system, and in every region that has alarms
 
-Until then, alarms change state and notify no one. An alarm can only notify a topic in its own region. Route alarms with `alarmActionsPolicy` on the `App`, or on every stack in each region that has alarms when the topic differs by region. When the topic is a component, install the policy in the app layer, passing the topic from `build()`'s result, since the policy can't yet take a `ref`. As an Aspect, it still reaches every alarm at synth. However alarms are routed, pin it with a test that every alarm in every stack has actions (TEST-9).
+Until then, alarms change state and notify no one. An alarm can only notify a topic in its own region. Route alarms with one `alarmActionsPolicy` on the `App`, or, when each region's topic is a lookup the stack layer makes, on every stack in each region that has alarms. When the topic is a component, name it with a `ref`: the policy resolves it from each alarm at synth, so it is still installed before the system builds. When the topic differs by region, let the actions choose by `Stack.of(ctx.cfn).region`, from a `ref` that `combine`s each region's topic. However alarms are routed, pin it with a test that every alarm in every stack has actions (TEST-9).
 
-`core` · `established` · gap: [#908](https://github.com/laazyj/composureCDK/issues/908)
+`core` · `established` · see: [Actions from a component](../../packages/cloudwatch/README.md#actions-from-a-component), [Per-region routing](../../packages/cloudwatch/README.md#per-region-routing-a-topic-in-each-region)
 
 ### ALARM-4: Account-scoped components live once per account and region, in a stack that lives as long as the account
 

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { combine, compose, type Lifecycle, ref as componentRef } from "@composurecdk/core";
 import { App, Duration, Stack } from "aws-cdk-lib";
 import {
   Alarm,
@@ -12,8 +13,9 @@ import {
 } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Bucket } from "aws-cdk-lib/aws-s3";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { type ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Template } from "aws-cdk-lib/assertions";
+import type { Construct } from "constructs";
 import { labelAlarm } from "../src/alarm-labels.js";
 import {
   type AlarmMatchContext,
@@ -25,7 +27,7 @@ function makeMetric(): Metric {
   return new Metric({ namespace: "Test", metricName: "Count", period: Duration.minutes(1) });
 }
 
-function makeAlarm(scope: Stack, id: string): Alarm {
+function makeAlarm(scope: Construct, id: string): Alarm {
   return new Alarm(scope, id, {
     metric: makeMetric(),
     threshold: 1,
@@ -51,6 +53,20 @@ function getActions(
 function getAlarmActions(template: Template, alarmLogicalIdPrefix: string): unknown[] {
   return getActions(template, "AWS::CloudWatch::Alarm", alarmLogicalIdPrefix);
 }
+
+interface TopicResult {
+  readonly topic: ITopic;
+}
+
+/** A topic as a component of a composed system. */
+const topicComponent = (): Lifecycle<TopicResult> => ({
+  build: (scope, id) => ({ topic: new Topic(scope, id) }),
+});
+
+/** An alarm as a component of a composed system. */
+const alarmComponent = (): Lifecycle<{ alarm: Alarm }> => ({
+  build: (scope, id) => ({ alarm: makeAlarm(scope, id) }),
+});
 
 /** Matches a `Ref` to the resource whose logical id starts with `logicalIdPrefix`. */
 function ref(logicalIdPrefix: string): { Ref: string } {
@@ -458,6 +474,110 @@ describe("alarmActionsPolicy", () => {
         ]);
       }
       expect(getAlarmActions(template, "A")).toHaveLength(0);
+    });
+  });
+
+  describe("actions from a component", () => {
+    it("routes every alarm to a topic the system builds, from a policy installed before it", () => {
+      const app = new App();
+      const data = new Stack(app, "Data");
+      const edge = new Stack(app, "Edge");
+
+      alarmActionsPolicy(app, {
+        defaults: {
+          alarmActions: componentRef("alerts", (r: TopicResult) => [new SnsAction(r.topic)]),
+        },
+      });
+      compose(
+        { alerts: topicComponent(), store: alarmComponent(), api: alarmComponent() },
+        { alerts: [], store: [], api: [] },
+      )
+        .withStacks({ alerts: data, store: data, api: edge })
+        .build(app, "System");
+
+      expect(getAlarmActions(Template.fromStack(data), "Systemstore")).toEqual([
+        ref("Systemalerts"),
+      ]);
+      expect(getAlarmActions(Template.fromStack(edge), "Systemapi")).toHaveLength(1);
+    });
+
+    it("routes each region's alarms to that region's topic, from one policy on the App", () => {
+      const app = new App();
+      const env = (region: string) => ({ account: "111111111111", region });
+      const site = new Stack(app, "Site", { env: env("eu-west-2") });
+      const global = new Stack(app, "Global", { env: env("us-east-1") });
+
+      alarmActionsPolicy(app, {
+        defaults: {
+          alarmActions: combine(
+            {
+              site: componentRef<TopicResult>("siteAlerts"),
+              global: componentRef<TopicResult>("globalAlerts"),
+            },
+            ({ site, global }) => {
+              const byRegion = new Map([
+                ["eu-west-2", new SnsAction(site.topic)],
+                ["us-east-1", new SnsAction(global.topic)],
+              ]);
+              return (ctx: AlarmMatchContext) => {
+                const action = byRegion.get(Stack.of(ctx.cfn).region);
+                return action && [action];
+              };
+            },
+          ),
+        },
+      });
+      compose(
+        {
+          siteAlerts: topicComponent(),
+          globalAlerts: topicComponent(),
+          bucket: alarmComponent(),
+          distribution: alarmComponent(),
+        },
+        { siteAlerts: [], globalAlerts: [], bucket: [], distribution: [] },
+      )
+        .withStacks({ siteAlerts: site, bucket: site, globalAlerts: global, distribution: global })
+        .build(app, "System");
+
+      expect(getAlarmActions(Template.fromStack(site), "Systembucket")).toEqual([
+        ref("SystemsiteAlerts"),
+      ]);
+      expect(getAlarmActions(Template.fromStack(global), "Systemdistribution")).toEqual([
+        ref("SystemglobalAlerts"),
+      ]);
+    });
+
+    it("adds an action once when the defaults and a rule share a ref", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      const alerts = componentRef("alerts", (r: TopicResult) => [new SnsAction(r.topic)]);
+
+      alarmActionsPolicy(app, {
+        defaults: { alarmActions: alerts },
+        rules: [{ match: "errors", alarmActions: alerts }],
+      });
+      compose(
+        { alerts: topicComponent(), errors: alarmComponent() },
+        { alerts: [], errors: [] },
+      ).build(stack, "System");
+
+      expect(getAlarmActions(Template.fromStack(stack), "Systemerrors")).toHaveLength(1);
+    });
+
+    it("fails synthesis for an alarm outside every composed system", () => {
+      const app = new App();
+      const stack = new Stack(app, "TestStack");
+      makeAlarm(stack, "Errors");
+
+      alarmActionsPolicy(app, {
+        defaults: {
+          alarmActions: componentRef("alerts", (r: TopicResult) => [new SnsAction(r.topic)]),
+        },
+      });
+
+      expect(() => Template.fromStack(stack)).toThrow(
+        "Cannot resolve a ref from TestStack/Errors: no composed system was built into it",
+      );
     });
   });
 

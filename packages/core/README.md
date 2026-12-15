@@ -179,6 +179,32 @@ ref<FunctionBuilderResult>("handler")
 ref("handler", (r: FunctionBuilderResult) => new LambdaIntegration(r.function));
 ```
 
+### Resolving a ref from the construct tree: `resolveFrom`
+
+A builder resolves its refs inside `build()`. A [policy](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#policies) is installed before the system builds, and its Aspect visits constructs at synthesis, so it resolves a ref with `resolveFrom(construct, value)` instead. `compose()` records each system's results on the scope passed to `build()`, and on each scope its stack strategy placed a component in. `resolveFrom` resolves against the results recorded on `construct` and the constructs above it.
+
+```ts
+import { resolveFrom, type Resolvable } from "@composurecdk/core";
+
+export function myPolicy(scope: IConstruct, target: Resolvable<ITopic>): void {
+  Aspects.of(scope).add({
+    visit(node) {
+      if (isCfnAlarm(node)) {
+        const topic = resolveFrom(node, target);
+        // …
+      }
+    },
+  });
+}
+```
+
+- A concrete value is returned as it is, so `Resolvable<T>` in place of `T` is backward compatible.
+- The nearest system's component wins. A key that two systems built into the same construct is ambiguous there, and resolving it throws. A nested system that is not `scoped()` builds into its parent's scope, so a key it shares with its parent is ambiguous too.
+- An Aspect visits many constructs, so resolving the same ref from constructs that see the same results returns the same value, and its transform runs once. A ref that builds `new SnsAction(topic)` gives one action, not one per alarm.
+- It throws when no system that has the component was built into the construct or above it, and names the components it could see. An error from the ref's own transform passes through unchanged.
+
+See [ADR-0026](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0026-policies-resolve-refs-from-the-tree.md).
+
 ## Deploy-time dependencies
 
 `compose()` decides the order components _build_; CloudFormation decides the order resources _deploy_, and it only orders B after A when B's template references A. Where no such reference exists — an SDK call whose parameters are hardcoded strings, a Lambda invoked during deployment, a certificate validated in a zone another resource delegates — the dependency has to be declared. Composing a system, use `dependsOn`; writing a builder, use `addDependencies`.

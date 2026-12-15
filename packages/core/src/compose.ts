@@ -1,5 +1,6 @@
 import { Graph, alg, json } from "@dagrejs/graphlib";
 import { type Construct } from "constructs";
+import { recordBuildContext } from "./build-context.js";
 import { buildIdOf, buildSegmentOf, SCOPED_BUILD } from "./build-id.js";
 import { CyclicDependencyError } from "./cyclic-dependency-error.js";
 import { DuplicateConstructIdError } from "./duplicate-construct-id-error.js";
@@ -343,6 +344,9 @@ class ComposedLifecycle<
 
       results[key] = component.build(componentScope, componentId, context);
     }
+
+    // So a policy's ref can find these results from the constructs it visits at synth.
+    recordBuildContext([scope, ...Object.values(componentScopes)], results);
 
     return {
       results: results as BuildResult<Components>,

@@ -461,11 +461,20 @@ Policies are backed by CDK `Aspects` or `PropertyInjectors`, never manual `node.
 
 Matching constructs are detected with version-portable jsii guards (`CfnResource.isCfnResource(x) && x.cfnResourceType === Cfn*.CFN_RESOURCE_TYPE_NAME`), not `instanceof` — which fails across the bundled ESM/CJS copies of CDK. A Policy takes no `compose` dependency, so it works in any CDK app; a composed system can still install one from an `afterBuild` hook.
 
+A Policy can take a `Resolvable` where its configuration names something a composed system builds, such as an alarm topic. `compose()` records each system's results on the scopes it builds into, and the policy's Aspect resolves the `ref` with `resolveFrom(node, value)` from each construct it visits, so the policy is still installed before the system builds ([ADR-0026](adr/0026-policies-resolve-refs-from-the-tree.md)).
+
 ```typescript
 // Install once on any scope — an App, a Stack, or the scope passed to build().
 alarmActionsPolicy(app, {
   defaults: { alarmActions: [new SnsAction(standardTopic)] },
-  rules: [{ match: "Errors", alarmActions: [new SnsAction(pagerTopic)] }],
+  rules: [
+    { match: "Errors", alarmActions: [new SnsAction(pagerTopic)] },
+    // A topic the system builds, named before it exists.
+    {
+      match: "Latency",
+      alarmActions: ref("alerts", (r: TopicBuilderResult) => [new SnsAction(r.topic)]),
+    },
+  ],
 });
 ```
 
@@ -474,7 +483,7 @@ alarmActionsPolicy(app, {
 - **Single-domain policies live in their package** under `src/policies/`, co-located with the detection logic and types they rely on (e.g. `alarmActionsPolicy` in `@composurecdk/cloudwatch`). Pan-domain policies that span services stay in `packages/examples/` until ≥ 2 of them justify a dedicated `@composurecdk/policies` package — unless the policy is keyed by CloudFormation resource-type _string_ and so imports no service package at all, in which case it lives in `@composurecdk/cloudformation` (e.g. `templateTextPolicy`). See [ADR-0017](adr/0017-template-text-policy.md).
 - **Named with a `<noun>Policy` suffix** to signal a scope-wide side effect applied at setup, distinct from builders and factories.
 
-See [ADR-0002](adr/0002-policies.md).
+See [ADR-0002](adr/0002-policies.md) and [ADR-0026](adr/0026-policies-resolve-refs-from-the-tree.md).
 
 ## Public API
 

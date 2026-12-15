@@ -1,4 +1,4 @@
-import { RemovalPolicy } from "aws-cdk-lib";
+import { type Duration, RemovalPolicy } from "aws-cdk-lib";
 import { S3_SERVER_ACCESS_LOGS_USE_BUCKET_POLICY } from "aws-cdk-lib/cx-api";
 import { type PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -6,6 +6,7 @@ import {
   BucketEncryption,
   type BucketProps,
   type IBucket,
+  type LifecycleRule,
   ObjectOwnership,
 } from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
@@ -69,6 +70,20 @@ export interface BucketBuilderProps extends Omit<
    * @default `{ prefix: "logs/" }`
    */
   serverAccessLogs?: ServerAccessLogsConfig;
+
+  /**
+   * How long an incomplete multipart upload may run before S3 aborts it and
+   * deletes its parts, or `false` to add no such rule.
+   *
+   * The builder adds this as a lifecycle rule ahead of `lifecycleRules`, so
+   * replacing `lifecycleRules` does not remove it. If one of those rules
+   * already sets `abortIncompleteMultipartUploadAfter`, the builder adds
+   * nothing.
+   *
+   * @default Duration.days(7)
+   * @see https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html
+   */
+  abortIncompleteMultipartUploads?: Duration | false;
 
   /**
    * The KMS key used for server-side encryption (SSE-KMS).
@@ -231,11 +246,16 @@ class BucketBuilder implements Lifecycle<WithCustomAlarms<BucketBuilderResult, s
 
     const {
       serverAccessLogs,
+      abortIncompleteMultipartUploads,
       recommendedAlarms: alarmConfig,
       encryptionKey,
       ...bucketProps
     } = this.props;
-    const { serverAccessLogs: defaultServerAccessLogs, ...cdkDefaults } = BUCKET_DEFAULTS;
+    const {
+      serverAccessLogs: defaultServerAccessLogs,
+      abortIncompleteMultipartUploads: defaultAbortIncompleteMultipartUploads,
+      ...cdkDefaults
+    } = BUCKET_DEFAULTS;
     const cfg = serverAccessLogs ?? defaultServerAccessLogs;
 
     const { accessLogsBucket, accessLogProps } = resolveAccessLogs(
@@ -253,7 +273,13 @@ class BucketBuilder implements Lifecycle<WithCustomAlarms<BucketBuilderResult, s
       ...autoDeleteProps(bucketProps, BUCKET_DEFAULTS),
     } as BucketProps;
 
-    const bucket = new Bucket(bucketScope, bucketId, mergedProps);
+    const bucket = new Bucket(bucketScope, bucketId, {
+      ...mergedProps,
+      lifecycleRules: withAbortIncompleteMultipartUploads(
+        abortIncompleteMultipartUploads ?? defaultAbortIncompleteMultipartUploads,
+        mergedProps.lifecycleRules,
+      ),
+    });
     retainPolicyWithBucket(bucket);
 
     for (const statement of this.#policyStatements) {
@@ -343,6 +369,30 @@ function encryptionKeyProps(
     encryptionKey: resolve(encryptionKey, context),
     ...(userEncryption === undefined ? { encryption: BucketEncryption.KMS } : {}),
   };
+}
+
+/**
+ * Puts the abort-incomplete-multipart-uploads rule ahead of the bucket's
+ * lifecycle rules, unless it is disabled or one of those rules already aborts
+ * incomplete uploads. Deferring to such a rule respects the user's choice, and
+ * avoids two rules with the same id when they copied the rule by hand: S3
+ * rejects a lifecycle configuration whose rule ids are not unique.
+ */
+function withAbortIncompleteMultipartUploads(
+  after: Duration | false | undefined,
+  rules: LifecycleRule[] = [],
+): LifecycleRule[] {
+  if (after === undefined || after === false) return rules;
+  if (rules.some((rule) => rule.abortIncompleteMultipartUploadAfter !== undefined)) return rules;
+
+  const days = after.toDays();
+  return [
+    {
+      id: `AbortIncompleteMultipartUploadAfter${String(days)}Day${days === 1 ? "" : "s"}`,
+      abortIncompleteMultipartUploadAfter: after,
+    },
+    ...rules,
+  ];
 }
 
 /**

@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@aws-sdk/client-fixture": ["./sdk-stub.mjs"] }
+  }
+}

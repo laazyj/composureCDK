@@ -30,6 +30,10 @@ export default defineConfig(
       // Hand-written ESM/CJS consumption fixtures — each is deliberately a
       // specific module system and is exercised by spawning `node`, not linted.
       "packages/module-compat/test/fixtures/",
+      // Handlers the NodejsFunctionBuilder suite bundles with esbuild. One
+      // imports a stand-in `@aws-sdk/*` client that only the fixture's own
+      // tsconfig `paths` resolve, at bundle time, so no project can type it.
+      "packages/lambda/test/fixtures/nodejs/*.mjs",
     ],
   },
   eslint.configs.recommended,

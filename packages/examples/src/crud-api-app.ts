@@ -5,30 +5,24 @@ import {
   type MethodOptions,
 } from "aws-cdk-lib/aws-apigateway";
 import { AttributeType } from "aws-cdk-lib/aws-dynamodb";
-import { Code, Runtime } from "aws-cdk-lib/aws-lambda";
+import { Runtime } from "aws-cdk-lib/aws-lambda";
 import { compose, combine, ref } from "@composurecdk/core";
 import { createRestApiBuilder, type RestApiBuilderResult } from "@composurecdk/apigateway";
-import { createFunctionBuilder } from "@composurecdk/lambda";
+import { createNodejsFunctionBuilder } from "@composurecdk/lambda";
 import { createTableBuilder, tableGrants, type TableBuilderResult } from "@composurecdk/dynamodb";
 import { createServiceRoleBuilder, type RoleBuilderResult } from "@composurecdk/iam";
 import { createKeyBuilder, type KeyBuilderResult } from "@composurecdk/kms";
 import { createWebAclBuilder } from "@composurecdk/wafv2";
 import { exampleApp } from "./app-context.js";
+import { CLIENT_ID_HEADER } from "./crud-api/client-id-header.js";
+
+export { CLIENT_ID_HEADER };
 
 /** Every method here returns a bare `200` — no error mapping. A production
  * API would add `selectionPattern` integration responses (e.g. matching
  * DynamoDB's `ConditionalCheckFailedException`) to translate backend
  * failures into 4xx/5xx status codes. */
 const OK: MethodOptions = { methodResponses: [{ statusCode: "200" }] };
-
-/**
- * The header each client integration identifies itself with. The web ACL
- * rejects a request without it and rate-limits each value separately. It
- * identifies a caller, it does not authenticate one: a client could send
- * another's ID. An API with IAM auth would limit on `x-amz-security-token`
- * instead, one limit per STS session; see the `@composurecdk/wafv2` README.
- */
-export const CLIENT_ID_HEADER = "x-client-id";
 
 const THROTTLED = { json: { message: "Too many requests; slow down and retry." } };
 
@@ -135,38 +129,15 @@ const DELETE_OPERATION = gadgetIntegration(
 );
 
 /**
- * Seeds the catalogue through the API the stack just deployed, as part of
- * shipping it. Inline like every other example handler — `examples` is
- * private, so there is no asset-shipping constraint, and inline keeps the
- * behaviour readable next to the stack that runs it.
+ * The catalogue seeder's source: a TypeScript module that
+ * `createNodejsFunctionBuilder` bundles at synth time.
  *
- * It **throws** on a non-2xx. That is the whole contract of
- * `.invokeOnDeploy()`: returning an error object here would be a successful
- * invocation as far as Lambda is concerned, and the deployment would go green
- * with an unseeded catalogue.
+ * Relative, so resolved against the working directory, which is this package
+ * for `cdk` and the tests alike — as the static website's asset path is. An
+ * app usually builds the path from `import.meta.url` instead, but this one
+ * runs from `dist/`, where the `.ts` source is not.
  */
-const SEED_CATALOGUE_HANDLER = `
-const SEED = [
-  { name: "widget", description: "reference gadget seeded at deploy time" },
-  { name: "sprocket", description: "reference gadget seeded at deploy time" },
-];
-
-exports.handler = async () => {
-  const url = process.env.API_URL + "gadgets";
-  for (const gadget of SEED) {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "${CLIENT_ID_HEADER}": "catalogue-seed" },
-      body: JSON.stringify(gadget),
-    });
-    if (!response.ok) {
-      throw new Error(
-        "Seeding " + gadget.name + " failed: " + response.status + " " + (await response.text()),
-      );
-    }
-  }
-};
-`;
+const SEED_CATALOGUE_ENTRY = "src/crud-api/seed-catalogue.ts";
 
 /**
  * A minimal CRUD REST API backed directly by DynamoDB — no Lambda in the
@@ -252,10 +223,9 @@ export function createCrudApiApp(app = exampleApp()) {
             ),
         ),
 
-      seedCatalogue: createFunctionBuilder()
+      seedCatalogue: createNodejsFunctionBuilder()
+        .entry(SEED_CATALOGUE_ENTRY)
         .runtime(Runtime.NODEJS_22_X)
-        .handler("index.handler")
-        .code(Code.fromInline(SEED_CATALOGUE_HANDLER))
         .timeout(Duration.seconds(30))
         // `api.url` does not exist until the API is built, so the value is a
         // `ref` resolved at build time while `LOG_LEVEL` stays literal.

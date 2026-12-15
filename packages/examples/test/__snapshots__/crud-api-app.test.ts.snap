@@ -824,28 +824,10 @@ exports[`crud-api-app > matches the expected synthesised template 1`] = `
       ],
       "Properties": {
         "Code": {
-          "ZipFile": "
-const SEED = [
-  { name: "widget", description: "reference gadget seeded at deploy time" },
-  { name: "sprocket", description: "reference gadget seeded at deploy time" },
-];
-
-exports.handler = async () => {
-  const url = process.env.API_URL + "gadgets";
-  for (const gadget of SEED) {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-client-id": "catalogue-seed" },
-      body: JSON.stringify(gadget),
-    });
-    if (!response.ok) {
-      throw new Error(
-        "Seeding " + gadget.name + " failed: " + response.status + " " + (await response.text()),
-      );
-    }
-  }
-};
-",
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "<asset-hash>.zip",
         },
         "Environment": {
           "Variables": {
@@ -897,7 +879,7 @@ exports.handler = async () => {
       },
       "Type": "AWS::Lambda::Function",
     },
-    "CrudApiAppseedCatalogueCurrentVersionAAB7FB9Da89bf714d06b026ae203bfa4b2d1864f": {
+    "CrudApiAppseedCatalogueCurrentVersionAAB7FB9D147df6f5901cbce1a458fa38ed3c323e": {
       "Metadata": {
         "aws:cdk:do-not-refactor": true,
       },
@@ -934,7 +916,7 @@ exports.handler = async () => {
       "Properties": {
         "ExecuteOnHandlerChange": true,
         "HandlerArn": {
-          "Ref": "CrudApiAppseedCatalogueCurrentVersionAAB7FB9Da89bf714d06b026ae203bfa4b2d1864f",
+          "Ref": "CrudApiAppseedCatalogueCurrentVersionAAB7FB9D147df6f5901cbce1a458fa38ed3c323e",
         },
         "InvocationType": "RequestResponse",
         "ServiceToken": {

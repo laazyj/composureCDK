@@ -4,7 +4,7 @@
 
 Lambda builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
-This package provides a fluent builder for AWS Lambda functions with secure, AWS-recommended defaults. It wraps the CDK [Function](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda.Function.html) construct — refer to the CDK documentation for the full set of configurable properties.
+This package provides fluent builders for AWS Lambda functions with secure, AWS-recommended defaults. `createFunctionBuilder` wraps the CDK [Function](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda.Function.html) construct, and [`createNodejsFunctionBuilder`](#nodejs-function-builder-typescript-handlers) wraps [NodejsFunction](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda_nodejs.NodejsFunction.html), which bundles a TypeScript or JavaScript handler at synth time. Refer to the CDK documentation for the full set of configurable properties.
 
 ## Function Builder
 
@@ -49,6 +49,73 @@ const handler = createFunctionBuilder()
   .tracing(Tracing.PASS_THROUGH)
   .loggingFormat(LoggingFormat.TEXT)
   .build(stack, "MyFunction");
+```
+
+## Node.js Function Builder: TypeScript handlers
+
+`createNodejsFunctionBuilder` builds CDK's [NodejsFunction](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda_nodejs-readme.html). You point it at a TypeScript or JavaScript entry file, and esbuild bundles it when the app is synthesised. The handler is a real module: typed, linted, unit-tested, and able to import npm packages. There is no separate build step to run before `cdk synth`, and no stale `dist/` that can ship by mistake.
+
+```ts
+import { fileURLToPath } from "node:url";
+import { Runtime } from "aws-cdk-lib/aws-lambda";
+import { createNodejsFunctionBuilder } from "@composurecdk/lambda";
+
+const handler = createNodejsFunctionBuilder()
+  .entry(fileURLToPath(new URL("./handlers/orders.ts", import.meta.url)))
+  .runtime(Runtime.NODEJS_22_X)
+  .timeout(Duration.seconds(30))
+  .build(stack, "Orders");
+```
+
+Every [NodejsFunctionProps](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda_nodejs.NodejsFunctionProps.html) property except `code` is available as a fluent setter, including `bundling` for esbuild's options. Everything else in this README applies unchanged: environment variables, the execution role, alarms, event sources, grants and `.invokeOnDeploy()`. `result.function` is a `NodejsFunction`, which is a `Function`, so it goes anywhere an `IFunction` does.
+
+### `entry` and `runtime` are required
+
+`build()` throws if either is missing, even though CDK's types make both optional:
+
+- **`entry`.** Left out, `NodejsFunction` derives the entry from the file that constructs it, which here is this library, not your code. A relative `entry` is resolved against the process's **working directory**, not the file that names it. Build an absolute path from the calling module's location, as above, or `path.join(__dirname, …)` in CommonJS.
+- **`runtime`.** `NodejsFunction`'s default depends on the `@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion` feature flag, and without it is the deprecated Node.js 16 runtime. A default pinned in this library would age into deprecation as well. The Node.js version also changes how a handler behaves (Node.js 24 drops callback-style handlers), so the choice is yours.
+
+`code` is not offered: setting it makes `NodejsFunction` skip bundling, which leaves a plain `Function`. Use `createFunctionBuilder` for code built elsewhere.
+
+### Defaults
+
+`createNodejsFunctionBuilder` applies `FUNCTION_DEFAULTS`, plus one bundling default:
+
+| Property                | Default | Rationale                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bundling.bundleAwsSDK` | `true`  | The runtime's copy of the AWS SDK is updated on AWS's schedule, so relying on it can change a function's behaviour without a deployment. [Lambda's best practices](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html) recommend packaging your own dependencies. esbuild tree-shakes the SDK down to the clients you import. |
+
+`bundling` is merged per key, so `.bundling({ minify: true })` keeps the SDK bundled. The defaults are exported as `NODEJS_FUNCTION_DEFAULTS`.
+
+### What it needs
+
+- **esbuild, installed where the app is synthesised.** Add it as a dev dependency (`npm install --save-dev esbuild`). Without it, CDK falls back to bundling in Docker, which is slow and fails where Docker is unavailable.
+- **Bundling runs on every synthesis**, unit tests included.
+- **A separate type check.** esbuild strips TypeScript types without checking them, so run `tsc --noEmit` over your handlers.
+- **A patched `aws-cdk-lib`.** Versions before 2.245.0 (2.246.0 on Windows) have a command-injection flaw in `NodejsFunction`'s local bundling ([CVE-2026-11417](https://aws.amazon.com/security/security-bulletins/2026-041-aws/)). This package's floor does not exclude them, because the floor records what the builders need to work (ADR-0008), so upgrade.
+
+### Recipes
+
+ES module output. esbuild's ESM output has no `require`, which CommonJS dependencies still call, so a banner provides one:
+
+```ts
+import { OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
+
+createNodejsFunctionBuilder().entry(entry).runtime(Runtime.NODEJS_22_X).bundling({
+  format: OutputFormat.ESM,
+  banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
+});
+```
+
+Readable stack traces from minified code. The source map does nothing unless Node.js is told to use it. It also makes the bundle larger, and Lambda bills the init phase, so turn it on deliberately:
+
+```ts
+createNodejsFunctionBuilder()
+  .entry(entry)
+  .runtime(Runtime.NODEJS_22_X)
+  .bundling({ minify: true, sourceMap: true })
+  .environment({ NODE_OPTIONS: "--enable-source-maps" });
 ```
 
 ## Environment variables
@@ -710,6 +777,7 @@ on the derived path so the provider outlives the call it is waiting on.
 
 ## Examples
 
+- [CrudApiStack](https://github.com/laazyj/composureCDK/blob/main/packages/examples/src/crud-api-app.ts) — a TypeScript handler built with `createNodejsFunctionBuilder` and invoked on deploy to seed the API's catalogue
 - [DualFunctionStack](https://github.com/laazyj/composureCDK/blob/main/packages/examples/src/dual-function-app.ts) — Two Lambda functions with recommended alarms, custom alarms, and SNS alarm actions
 - [MultiStackApp](https://github.com/laazyj/composureCDK/blob/main/packages/examples/src/multi-stack-app.ts) — Lambda split across stacks via `.withStacks()`, wired with `ref`
 - [OrderProcessorStack](https://github.com/laazyj/composureCDK/blob/main/packages/examples/src/order-processor-app.ts) — SQS queue wired to a Lambda consumer via `sqsEventSource`

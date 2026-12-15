@@ -37,6 +37,7 @@
     "@composurecdk/cdk-testing": "*",
     "@types/node": "^26.6.11",
     "aws-cdk": "^2.1149.0",
+    "esbuild": "^0.28.2",
     "typescript": "^6.0.3",
     "vitest": "^5.0.0"
   },

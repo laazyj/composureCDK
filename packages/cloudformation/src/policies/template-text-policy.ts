@@ -1,4 +1,4 @@
-import { Annotations, Aspects, CfnElement, CfnResource, Stack, Token } from "aws-cdk-lib";
+import { Aspects, CfnElement, CfnResource, Stack } from "aws-cdk-lib";
 import { type IConstruct } from "constructs";
 import {
   describeOffenders,
@@ -7,7 +7,9 @@ import {
   transliterate,
 } from "../constraints/template-text.js";
 import { isPlainObject } from "../is-plain-object.js";
+import { concrete } from "./concrete.js";
 import { TEMPLATE_TEXT_FIELDS, type TemplateTextFields } from "./template-text-fields.js";
+import { warn } from "./warn.js";
 
 /** A registry entry as written, and split once into the path it names. */
 interface Field {
@@ -39,30 +41,6 @@ function mergeFields(extra: TemplateTextFields | undefined): ReadonlyMap<string,
  * `Annotations.of(scope).acknowledgeWarning(...)` to silence a known case.
  */
 export const TEMPLATE_TEXT_WARNING_NAME = "composurecdk:templateText";
-
-interface WarningAnnotations {
-  addWarningV2?: (id: string, message: string) => void;
-  addWarning: (message: string) => void;
-}
-
-/**
- * Emits an acknowledgeable warning where the runtime has one.
- *
- * `Annotations.addWarningV2` only exists from aws-cdk-lib 2.93.0, and this
- * package's declared floor is 2.1.0 — the lowest in the repo, because every
- * other package peer-depends on it (ADR-0008). Raising the floor for one
- * optional mode would drag the whole library up with it, so this degrades to
- * the 2.0-era `addWarning` instead. Same version-portability reasoning as the
- * `isCfnAlarm` shim in `@composurecdk/cloudwatch`.
- */
-function warn(node: IConstruct, message: string): void {
-  const annotations = Annotations.of(node) as unknown as WarningAnnotations;
-  if (typeof annotations.addWarningV2 === "function") {
-    annotations.addWarningV2(TEMPLATE_TEXT_WARNING_NAME, message);
-    return;
-  }
-  annotations.addWarning(message);
-}
 
 /**
  * What the policy does with a value CloudFormation would transliterate.
@@ -119,28 +97,6 @@ interface FieldSet {
 }
 
 const DESCRIPTION: readonly Field[] = [field("description")];
-
-/**
- * Narrows a raw property value to the concrete string CloudFormation will
- * store, or `undefined` when there is nothing to check.
- *
- * A token-free string is returned as-is: `resolve()` builds a resolution
- * context and scans for token fragments, which is the most expensive step in
- * the visit and pure waste on a plain literal. Everything else is resolved,
- * because an L1 property is often `Lazy`-wrapped even when plainly set. A
- * `Lazy` producing a string is deliberately *not* skipped — that string is what
- * deploys, so it is exactly what to check. What is skipped is a value that
- * resolves to a CloudFormation intrinsic (a `Ref`, an `Fn::ImportValue`), which
- * resolves to an object rather than a string and whose text is not knowable at
- * synth (ADR-0010).
- */
-function concrete(node: IConstruct, value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  if (!Token.isUnresolved(value)) return value;
-  const resolved: unknown = Stack.of(node).resolve(value);
-  if (typeof resolved !== "string" || Token.isUnresolved(resolved)) return undefined;
-  return resolved;
-}
 
 /**
  * Reads the value at a path. The first segment is read off `target` itself,
@@ -277,7 +233,7 @@ export function templateTextPolicy(scope: IConstruct, config: TemplateTextPolicy
         // `Template.fromStack()` would sail past it. Throwing fails everywhere,
         // and matches how the rest of the constraint catalogue reports (ADR-0010).
         if (onViolation === "throw") throw new Error(message);
-        warn(node, message);
+        warn(node, TEMPLATE_TEXT_WARNING_NAME, message);
       }
     },
   });

@@ -2,6 +2,7 @@ export {
   type StringConstraint,
   stringConstraint,
   validateString,
+  stringViolation,
   sanitizeString,
 } from "./string-constraint.js";
 export { charSets } from "./char-sets.js";

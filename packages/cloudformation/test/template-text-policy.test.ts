@@ -1,24 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
-import {
-  Annotations as CdkAnnotations,
-  App,
-  CfnOutput,
-  CfnParameter,
-  CfnResource,
-  Fn,
-  Lazy,
-  Stack,
-} from "aws-cdk-lib";
+import { App, CfnOutput, CfnParameter, CfnResource, Fn, Lazy, Stack } from "aws-cdk-lib";
 import { Alarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
 import { CfnDistribution, CfnFunction } from "aws-cdk-lib/aws-cloudfront";
 import { CfnHostedZone } from "aws-cdk-lib/aws-route53";
-import type { IConstruct } from "constructs";
 import { Template } from "aws-cdk-lib/assertions";
 import {
   TEMPLATE_TEXT_WARNING_NAME,
   templateTextPolicy,
   type TemplateTextPolicyConfig,
 } from "../src/policies/template-text-policy.js";
+import { warnings, withAnnotationMethods } from "./_annotations.js";
 
 const DIRTY = "low — baseline";
 const CLEAN = "low - baseline";
@@ -62,19 +53,6 @@ function distributionConfig(comment: string): CfnDistribution.DistributionConfig
       forwardedValues: { queryString: false },
     },
   };
-}
-
-/**
- * Warnings recorded anywhere under `node`, read from construct metadata rather
- * than `aws-cdk-lib/assertions`' `Annotations`. That helper — and
- * `Match.stringLikeRegexp` — postdate this package's declared aws-cdk-lib floor
- * of 2.1.0, and the floor guard typechecks the suite against it (ADR-0008).
- */
-function warnings(node: IConstruct): { path: string; message: string }[] {
-  const here = node.node.metadata
-    .filter((entry) => entry.type === "aws:cdk:warning")
-    .map((entry) => ({ path: node.node.path, message: String(entry.data) }));
-  return [here, ...node.node.children.map(warnings)].flat();
 }
 
 /** A one-stack app; pass a description to put non-ASCII on the stack itself. */
@@ -173,28 +151,6 @@ describe("templateTextPolicy — warn mode", () => {
   it("uses an acknowledgeable warning id", () => {
     expect(TEMPLATE_TEXT_WARNING_NAME).toBe("composurecdk:templateText");
   });
-
-  /**
-   * Swaps the annotation methods on the shared prototype for the duration of
-   * `run`. Both branches of the version shim have to be forced: `addWarningV2`
-   * does not exist at this package's 2.1.0 floor, and the `addWarning`
-   * fallback is unreachable on a current aws-cdk-lib — so whichever version
-   * the suite happens to run against, one branch is dead without this.
-   */
-  function withAnnotationMethods(methods: Record<string, unknown>, run: () => void): void {
-    /* eslint-disable composurecdk/no-cdk-api-above-floor -- swaps the member on the prototype to force each branch of the shim; never calls it */
-    const proto = CdkAnnotations.prototype as unknown as Record<string, unknown>;
-    const original = { addWarningV2: proto.addWarningV2, addWarning: proto.addWarning };
-    delete proto.addWarningV2;
-    Object.assign(proto, methods);
-    try {
-      run();
-    } finally {
-      delete proto.addWarningV2;
-      Object.assign(proto, original);
-    }
-    /* eslint-enable composurecdk/no-cdk-api-above-floor -- prototype restored */
-  }
 
   it("uses addWarningV2 with the acknowledgeable id where the runtime has it", () => {
     const addWarningV2 = vi.fn();

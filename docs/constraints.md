@@ -17,6 +17,7 @@ token, whose value is not knowable at synth.
 
 Cross-cutting tag key/value validation is not listed here; it is applied automatically by
 `taggedBuilder` and reachable directly via `validateTag` in `@composurecdk/cloudformation`.
+`tagPolicy` applies the same rules to every tag in a tree, however it was set.
 
 | Package                        | Constraint                 | Validate                                        | Sanitize                            |
 | ------------------------------ | -------------------------- | ----------------------------------------------- | ----------------------------------- |

@@ -87,22 +87,27 @@ export function stringConstraint(spec: {
  * contains characters outside the constraint's pattern.
  */
 export function validateString(value: string, constraint: StringConstraint): void {
-  if (Token.isUnresolved(value)) return;
+  const violation = stringViolation(value, constraint);
+  if (violation !== undefined) throw new Error(violation);
+}
+
+/**
+ * The message {@link validateString} would throw for `value`, or `undefined`
+ * when it is valid or holds an unresolved token. For a caller that reports
+ * violations rather than failing on the first.
+ */
+export function stringViolation(value: string, constraint: StringConstraint): string | undefined {
+  if (Token.isUnresolved(value)) return undefined;
   if (constraint.minLength !== undefined && value.length < constraint.minLength) {
-    throw new Error(
-      `${constraint.name} "${value}" is shorter than the ${String(constraint.minLength)}-character minimum. See ${constraint.source}.`,
-    );
+    return `${constraint.name} "${value}" is shorter than the ${String(constraint.minLength)}-character minimum. See ${constraint.source}.`;
   }
   if (constraint.maxLength !== undefined && value.length > constraint.maxLength) {
-    throw new Error(
-      `${constraint.name} "${value}" exceeds the ${String(constraint.maxLength)}-character limit. See ${constraint.source}.`,
-    );
+    return `${constraint.name} "${value}" exceeds the ${String(constraint.maxLength)}-character limit. See ${constraint.source}.`;
   }
   if (!constraint.pattern.test(value)) {
-    throw new Error(
-      `${constraint.name} "${value}" is invalid. Allowed: ${constraint.allowed}. See ${constraint.source}.`,
-    );
+    return `${constraint.name} "${value}" is invalid. Allowed: ${constraint.allowed}. See ${constraint.source}.`;
   }
+  return undefined;
 }
 
 /**

@@ -273,7 +273,7 @@ A deployment framework that supplies its own `Stack` subclass needs this separat
 
 ## App-wide policy
 
-Install policies once, on the `App` or a stack, before the system builds (LAYER-5). [Policies](../architecture.md#policies) are Aspects, so they reach the resources builders create internally. Use the library's first: `templateTextPolicy` rejects characters CloudFormation would silently rewrite, and `alarmActionsPolicy` routes every alarm. Once a policy enforces something, don't configure it again per builder.
+Install policies once, on the `App` or a stack, before the system builds (LAYER-5). [Policies](../architecture.md#policies) are Aspects, so they reach the resources builders create internally. Use the library's first: `templateTextPolicy` rejects characters CloudFormation would silently rewrite, `tagPolicy` rejects tags AWS would refuse at deploy, and `alarmActionsPolicy` routes every alarm. Once a policy enforces something, don't configure it again per builder.
 
 Keep the builders' recommended alarms; turn one off only for a reason specific to your system (ALARM-1).
 

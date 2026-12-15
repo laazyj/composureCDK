@@ -401,6 +401,12 @@ function enforce() {
         console.log(`  ${sample} resolves ${dep} ${got} ✓`);
       }
 
+      // --skip-nx-cache is load-bearing, though nx's run summary suggests
+      // dropping it. Locally, every floor runs in one workspace against the
+      // shared ~/.nx cache, and `test` names no aws-cdk-lib input. If nx's
+      // implicit lockfile hash ever missed the pin, a pass recorded against
+      // the latest CDK would be replayed as this floor's. In CI it saves
+      // nothing anyway: each shard runs one nx command on a cold cache.
       try {
         execFileSync(
           "npx",

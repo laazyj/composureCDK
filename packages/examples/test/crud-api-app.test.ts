@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { stagedBundles } from "@composurecdk/cdk-testing";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { CLIENT_ID_HEADER, createCrudApiApp } from "../src/crud-api-app.js";
 
@@ -195,10 +196,12 @@ describe("crud-api-app", () => {
       });
     });
 
-    it("has the seeder name its client, so it gets past the web ACL", () => {
-      template.hasResourceProperties("AWS::Lambda::Function", {
-        Code: { ZipFile: Match.stringLikeRegexp(`"${CLIENT_ID_HEADER}": "catalogue-seed"`) },
-      });
+    it("bundles the seeder, which names its client so it gets past the web ACL", () => {
+      // The handler is a TypeScript module bundled at synth time, so its code
+      // is an asset; read the bundle CDK staged for it.
+      const seeder = stagedBundles(stack).find((code) => code.includes("catalogue-seed"));
+
+      expect(seeder).toContain(CLIENT_ID_HEADER);
     });
   });
 

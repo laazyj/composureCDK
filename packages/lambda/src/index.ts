@@ -1,11 +1,18 @@
 export {
   createFunctionBuilder,
+  type FunctionBuilderCommonProps,
   type FunctionBuilderProps,
   type FunctionBuilderResult,
   type IFunctionBuilder,
 } from "./function-builder.js";
+export {
+  createNodejsFunctionBuilder,
+  type INodejsFunctionBuilder,
+  type NodejsFunctionBuilderProps,
+  type NodejsFunctionBuilderResult,
+} from "./nodejs-function-builder.js";
 export { functionGrants } from "./grants.js";
-export { FUNCTION_DEFAULTS } from "./defaults.js";
+export { FUNCTION_DEFAULTS, NODEJS_FUNCTION_DEFAULTS } from "./defaults.js";
 export {
   INVOKE_ON_DEPLOY_TIMEOUT_WARNING_ID,
   INVOKE_ON_DEPLOY_DEFAULTS,

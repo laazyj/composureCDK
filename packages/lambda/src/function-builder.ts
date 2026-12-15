@@ -1,6 +1,7 @@
 import { type IGrantable, type IRole, ManagedPolicy } from "aws-cdk-lib/aws-iam";
 import {
   Function as LambdaFunction,
+  type FunctionOptions,
   type FunctionProps,
   type IEventSource,
 } from "aws-cdk-lib/aws-lambda";
@@ -31,7 +32,7 @@ import {
 import { createLogGroupBuilder } from "@composurecdk/logs";
 import type { FunctionAlarmConfig, FunctionAlarmKey } from "./alarm-config.js";
 import { createFunctionAlarms } from "./function-alarms.js";
-import { FUNCTION_DEFAULTS } from "./defaults.js";
+import { FUNCTION_KINDS, type FunctionKind, type FunctionKindBehaviour } from "./function-kinds.js";
 import {
   type AttachedEventSource,
   type ComposureEventSource,
@@ -40,6 +41,7 @@ import {
 } from "./event-sources/composure-event-source.js";
 import { EVENT_SOURCE_RELATIONSHIP_GUARDS } from "./event-sources/event-source-relationship-guards.js";
 import { createDeploymentTrigger, type InvokeOnDeployOptions } from "./invoke-on-deploy.js";
+import type { NodejsFunctionBuilderProps } from "./nodejs-function-builder.js";
 
 const LOGS_WRITER_POLICY_NAME = "LogsWriter";
 
@@ -58,12 +60,12 @@ const LOGS_WRITER_POLICY_NAME = "LogsWriter";
  * reference form: a policy that grants the function nothing, and that
  * CloudFormation rejects as a malformed ARN.
  */
-function logGroupArnOf(logGroup: NonNullable<FunctionProps["logGroup"]>, id: string): string {
+function logGroupArnOf(logGroup: NonNullable<FunctionOptions["logGroup"]>, label: string): string {
   const shape = logGroup as { logGroupArn?: string; logGroupRef?: { logGroupArn?: string } };
   const arn = shape.logGroupArn ?? shape.logGroupRef?.logGroupArn;
   if (arn === undefined) {
     throw new Error(
-      `FunctionBuilder "${id}": the supplied logGroup exposes no ARN, so the default ` +
+      `${label}: the supplied logGroup exposes no ARN, so the default ` +
         `execution role's ${LOGS_WRITER_POLICY_NAME} policy cannot be scoped to it. ` +
         `Supply a log group that does, or bring your own role with .role() / .useCdkAutoRole().`,
     );
@@ -72,19 +74,17 @@ function logGroupArnOf(logGroup: NonNullable<FunctionProps["logGroup"]>, id: str
 }
 
 /**
- * Configuration properties for the Lambda function builder.
+ * The builder-specific props every Lambda function builder shares —
+ * {@link createFunctionBuilder} and {@link createNodejsFunctionBuilder} alike.
  *
- * Extends the CDK {@link FunctionProps} with builder-specific options. The
- * `role` and `environmentEncryption` are widened to {@link Resolvable}, and
+ * The `role` and `environmentEncryption` are widened to {@link Resolvable}, and
  * `environment` to a record of `Resolvable` values, so a role, key or value
  * built by a sibling component can be referenced via `ref(...)` at
- * configuration time. Each reads its inner type from CDK's own prop so they
+ * configuration time. Each reads its inner type from CDK's own prop — on
+ * `FunctionOptions`, the parent of every function construct's props — so they
  * keep tracking it (ADR-0018).
  */
-export interface FunctionBuilderProps extends Omit<
-  FunctionProps,
-  "role" | "environmentEncryption" | "environment"
-> {
+export interface FunctionBuilderCommonProps {
   /**
    * The IAM execution role to attach to the function. When set, the builder
    * skips creating its own role and the auto-created `LogsWriter` inline
@@ -99,7 +99,7 @@ export interface FunctionBuilderProps extends Omit<
    *
    * @default - a role the builder creates, with an inline `LogsWriter` policy
    */
-  role?: Resolvable<NonNullable<FunctionProps["role"]>>;
+  role?: Resolvable<NonNullable<FunctionOptions["role"]>>;
 
   /**
    * The customer-managed KMS key used to encrypt the function's environment
@@ -122,7 +122,7 @@ export interface FunctionBuilderProps extends Omit<
    *
    * @see https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html#configuration-envvars-encryption
    */
-  environmentEncryption?: Resolvable<NonNullable<FunctionProps["environmentEncryption"]>>;
+  environmentEncryption?: Resolvable<NonNullable<FunctionOptions["environmentEncryption"]>>;
 
   /**
    * Key-value pairs the function can read from `process.env` (e.g.
@@ -139,7 +139,7 @@ export interface FunctionBuilderProps extends Omit<
    *
    * @default - no environment variables
    */
-  environment?: Record<string, Resolvable<NonNullable<FunctionProps["environment"]>[string]>>;
+  environment?: Record<string, Resolvable<NonNullable<FunctionOptions["environment"]>[string]>>;
 
   /**
    * Configuration for AWS-recommended CloudWatch alarms.
@@ -165,6 +165,17 @@ export interface FunctionBuilderProps extends Omit<
    */
   recommendedAlarms?: FunctionAlarmConfig | false;
 }
+
+/**
+ * Configuration properties for the Lambda function builder.
+ *
+ * Extends the CDK {@link FunctionProps} with the options every function
+ * builder shares — see {@link FunctionBuilderCommonProps}.
+ */
+export interface FunctionBuilderProps
+  extends
+    Omit<FunctionProps, "role" | "environmentEncryption" | "environment">,
+    FunctionBuilderCommonProps {}
 
 /**
  * The build output of a {@link IFunctionBuilder}. Contains the CDK constructs
@@ -308,14 +319,53 @@ interface EventSourceEntry {
   source: Resolvable<ComposureEventSource | IEventSource>;
 }
 
-class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResult, string>> {
-  props: Partial<FunctionBuilderProps> = {};
+/**
+ * The prop store behind every Lambda function builder: every public prop
+ * surface at once, plus the kind of function to build. Each factory
+ * exposes only its own surface; this type exists so one `FunctionBuilder`
+ * implementation can back them all, as one `QueueBuilder` backs every queue
+ * role (ADR-0014).
+ */
+export type InternalFunctionBuilderProps = FunctionBuilderProps &
+  NodejsFunctionBuilderProps & {
+    /**
+     * The kind of function to build, set by the factory. Stored as a prop,
+     * not a private field, so it is data: `.copy()` preserves it for free.
+     *
+     * @default "function"
+     */
+    functionKind?: FunctionKind;
+  };
+
+/** The behaviour of a builder's kind; a builder no factory set a kind on is a plain function's. */
+function kindOf(functionKind: FunctionKind | undefined): FunctionKindBehaviour {
+  return FUNCTION_KINDS[functionKind ?? "function"];
+}
+
+/**
+ * One implementation behind every Lambda function builder. The kind — read
+ * from {@link InternalFunctionBuilderProps.functionKind} — picks the construct
+ * built, its defaults and its checks; everything else is shared: the log
+ * group, the least-privilege role and its seams, grants, event sources,
+ * alarms and the deployment trigger.
+ *
+ * @typeParam R - the build result, narrowed per factory to the construct its
+ *   kind builds.
+ */
+export class FunctionBuilder<
+  R extends FunctionBuilderResult = FunctionBuilderResult,
+> implements Lifecycle<WithCustomAlarms<R, string>> {
+  props: Partial<InternalFunctionBuilderProps> = {};
   readonly #customAlarms: AlarmDefinitionBuilder<LambdaFunction>[] = [];
   readonly #eventSources: EventSourceEntry[] = [];
   readonly #grants = new GrantQueue<IGrantable>();
   #configureRole?: (rb: IRoleBuilder) => unknown;
   #useCdkAutoRole = false;
   #invokeOnDeploy?: InvokeOnDeployOptions;
+
+  get #kind(): FunctionKindBehaviour {
+    return kindOf(this.props.functionKind);
+  }
 
   addAlarm(key: string, configure: AlarmConfigurer<LambdaFunction>): this {
     this.#customAlarms.push(configure(new AlarmDefinitionBuilder<LambdaFunction>(key)));
@@ -355,7 +405,7 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
   addEventSource(key: string, source: Resolvable<ComposureEventSource | IEventSource>): this {
     if (this.#eventSources.some((e) => e.key === key)) {
       throw new Error(
-        `FunctionBuilder.addEventSource: duplicate key "${key}". Each event source must use a unique key.`,
+        `${this.#kind.name}.addEventSource: duplicate key "${key}". Each event source must use a unique key.`,
       );
     }
     this.#eventSources.push({ key, source });
@@ -468,7 +518,7 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
   }
 
   /** @internal — see ADR-0005. */
-  [COPY_STATE](target: FunctionBuilder): void {
+  [COPY_STATE](target: FunctionBuilder<R>): void {
     target.#customAlarms.push(...this.#customAlarms);
     target.#eventSources.push(...this.#eventSources);
     this.#grants.copyInto(target.#grants);
@@ -481,8 +531,9 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
     scope: Construct,
     id: string,
     context: Record<string, object> = {},
-  ): WithCustomAlarms<FunctionBuilderResult, string> {
+  ): WithCustomAlarms<R, string> {
     const {
+      functionKind,
       role: roleResolvable,
       environmentEncryption,
       environment,
@@ -490,13 +541,17 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
       ...functionProps
     } = this.props;
 
+    const kind = kindOf(functionKind);
+    const label = `${kind.name} "${id}"`;
+    kind.validate?.(this.props, label);
+
     const seamCount =
       (roleResolvable !== undefined ? 1 : 0) +
       (this.#configureRole !== undefined ? 1 : 0) +
       (this.#useCdkAutoRole ? 1 : 0);
     if (seamCount > 1) {
       throw new Error(
-        `FunctionBuilder "${id}": .role(), .configureRole(), and .useCdkAutoRole() are mutually exclusive`,
+        `${label}: .role(), .configureRole(), and .useCdkAutoRole() are mutually exclusive`,
       );
     }
 
@@ -508,15 +563,15 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
       logGroupProps = { logGroup };
     }
 
-    let role: NonNullable<FunctionProps["role"]> | undefined;
+    let role: NonNullable<FunctionOptions["role"]> | undefined;
     if (roleResolvable !== undefined) {
       role = resolve(roleResolvable, context);
     } else if (!this.#useCdkAutoRole) {
-      role = this.#buildDefaultRole(scope, id, context, logGroup ?? this.props.logGroup);
+      role = this.#buildDefaultRole(scope, id, label, context, logGroup ?? this.props.logGroup);
     }
 
     const mergedProps = {
-      ...FUNCTION_DEFAULTS,
+      ...kind.defaults,
       ...logGroupProps,
       ...functionProps,
       ...(role ? { role } : {}),
@@ -524,9 +579,9 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
         ? { environmentEncryption: resolve(environmentEncryption, context) }
         : {}),
       ...(environment !== undefined ? { environment: resolve(combine(environment), context) } : {}),
-    } as FunctionProps;
+    } as FunctionOptions;
 
-    const fn = new LambdaFunction(scope, id, mergedProps);
+    const fn = kind.create(scope, id, mergedProps);
     this.#grants.applyTo(fn, context);
 
     const eventSources: Record<string, IEventSource> = {};
@@ -575,7 +630,7 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
 
     const resolvedRole = role ?? fn.role;
     if (!resolvedRole) {
-      throw new Error(`FunctionBuilder "${id}": Lambda function has no execution role.`);
+      throw new Error(`${label}: Lambda function has no execution role.`);
     }
 
     // Built last so the invocation is ordered after everything the builder
@@ -584,21 +639,29 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
       ? createDeploymentTrigger(scope, id, fn, resolvedRole, this.#invokeOnDeploy, context)
       : undefined;
 
-    return { function: fn, role: resolvedRole, logGroup, alarms, eventSources, deploymentTrigger };
+    // `R` only narrows `function` to the construct the kind builds, which is
+    // what `create` returned — TypeScript cannot follow that through a generic.
+    return {
+      function: fn,
+      role: resolvedRole,
+      logGroup,
+      alarms,
+      eventSources,
+      deploymentTrigger,
+    } as WithCustomAlarms<R, string>;
   }
 
   #buildDefaultRole(
     scope: Construct,
     id: string,
+    label: string,
     context: Record<string, object>,
-    logGroup: FunctionProps["logGroup"],
+    logGroup: FunctionOptions["logGroup"],
   ): IRole {
     if (!logGroup) {
-      throw new Error(
-        `FunctionBuilder "${id}": cannot build the default execution role without a log group.`,
-      );
+      throw new Error(`${label}: cannot build the default execution role without a log group.`);
     }
-    const logGroupArn = logGroupArnOf(logGroup, id);
+    const logGroupArn = logGroupArnOf(logGroup, label);
     const roleBuilder = createServiceRoleBuilder("lambda.amazonaws.com").addInlinePolicyStatements(
       LOGS_WRITER_POLICY_NAME,
       [
@@ -617,7 +680,7 @@ class FunctionBuilder implements Lifecycle<WithCustomAlarms<FunctionBuilderResul
       ]);
     }
     if (this.#configureRole) {
-      this.#configureRole(guardLogsWriter(roleBuilder, id));
+      this.#configureRole(guardLogsWriter(roleBuilder, label));
     }
     return roleBuilder.build(scope, `${id}ExecutionRole`, context).role;
   }
@@ -663,7 +726,7 @@ type AddInlinePolicy = IRoleBuilder["addInlinePolicyStatements"];
  * the policy name as a key — a duplicate `LogsWriter` would silently
  * overwrite the scoped log policy and re-introduce wildcard log access.
  */
-function guardLogsWriter(rb: IRoleBuilder, functionId: string): IRoleBuilder {
+function guardLogsWriter(rb: IRoleBuilder, label: string): IRoleBuilder {
   const original = rb.addInlinePolicyStatements.bind(rb);
   return new Proxy(rb, {
     get(target, prop, receiver) {
@@ -671,7 +734,7 @@ function guardLogsWriter(rb: IRoleBuilder, functionId: string): IRoleBuilder {
         const guarded: AddInlinePolicy = (name, statements) => {
           if (name === LOGS_WRITER_POLICY_NAME) {
             throw new Error(
-              `FunctionBuilder "${functionId}": cannot add an inline policy named ` +
+              `${label}: cannot add an inline policy named ` +
                 `"${LOGS_WRITER_POLICY_NAME}" via .configureRole — the builder already ` +
                 `attaches one scoped to the function's log group. Use a different ` +
                 `name or call .role(...) to take full control of the role.`,

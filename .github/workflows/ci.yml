@@ -117,6 +117,8 @@ jobs:
           # Shapes the report only: the next step counts every scope.
           fail-on-scopes: runtime, development
           allow-dependencies-licenses: ${{ steps.workspace.outputs.purls }}
+          # Release PRs bump only our own packages: see docs/ci.md#dependency-review.
+          show-openssf-scorecard: ${{ !startsWith(github.head_ref, 'release/') }}
 
       # `node` directly: the script has no dependencies, so this job installs none.
       - name: Fail on net-new advisories

@@ -239,6 +239,7 @@ The **Dependency review** job runs on every pull request. It compares the depend
 - **To accept a specific advisory**, add its GHSA ID to `ALLOWED_GHSAS` in [`scripts/net-new-advisories.mjs`](../scripts/net-new-advisories.mjs), with a comment saying why.
 - **Skipped on `push`**, which has no base to compare; see [Required checks](#required-checks).
 - **Workspace packages are left out of the license report**: the graph names them by lockfile path (`pkg:npm/packages/acm`), which has no license, so the job allows every workspace member in `package-lock.json` through `allow-dependencies-licenses`. `licenses:check` in **Verify** covers their licenses.
+- **No OpenSSF Scorecard on release PRs**: a `release/**` PR only bumps this repo's own packages, which have no score; the third-party changes it ships were scored in the PRs that added them.
 
 ## Trimming CI for deploy-test
 

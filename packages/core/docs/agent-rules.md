@@ -44,7 +44,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 ### The library's vocabulary
 
 - **VOCAB-1** Grant with the library's typed `*Grants` on the grantee's builder, then `grantVia`, and a raw `PolicyStatement` only when neither fits.
-- **VOCAB-2** Grant the narrowest action on the narrowest resources the code needs: no account or region wildcards in ARNs it reaches in one account, and read and lookup only for a role unreviewed code can assume.
+- **VOCAB-2** Grant the narrowest action on the narrowest resources the code needs: no account or region wildcards in ARNs it reaches in one account (a name that encodes them included), and read and lookup only (`cdkBootstrapGrants.assume(["lookup"])`) for a role whose trust policy admits unreviewed code, such as pull requests, whatever a workflow's `if:` says.
 - **VOCAB-3** Use `ref`, `Ref<T>.map()` and `combine()`. Order deploys with `dependsOn(component, { target, sources })`, not an inline `Lifecycle` that resolves refs.
 - **VOCAB-4** Look for a library builder before writing L1 constructs or IAM by hand.
 - **VOCAB-5** Check what a library builder, or CDK itself (custom-resource Lambdas for strong cross-region references and OIDC providers), synthesizes against the app's policies, which reach only constructs in the tree, and the library's defaults (a CDK-added Lambda's log group never expires: report the gap).

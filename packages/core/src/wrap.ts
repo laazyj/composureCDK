@@ -1,8 +1,9 @@
-import { at, buildIdOf } from "./build-id.js";
+import { at, buildIdOf, buildSegmentOf } from "./build-id.js";
 import { type Lifecycle } from "./lifecycle.js";
 
 /**
- * Makes a {@link Lifecycle} that wraps `inner` and keeps its {@link at} pin.
+ * Makes a {@link Lifecycle} that wraps `inner` and keeps its {@link at} or
+ * `at.relative` pin.
  * Use it to write a combinator: a function that takes a component and returns
  * one that builds it and adds to it, as `dependsOn()` does.
  *
@@ -41,8 +42,10 @@ export function wrap<T extends object>(
   build: Lifecycle<T>["build"],
 ): Lifecycle<T> {
   const wrapper: Lifecycle<T> = { build };
-  // Re-wrap rather than copy the BUILD_ID brand, so a mismatched id still throws.
+  // Re-wrap rather than copy the brand, so a mismatched id still throws.
   // Never forward SCOPED_BUILD: scoped() would build past the wrapper.
   const pinned = buildIdOf(inner);
-  return pinned === undefined ? wrapper : at(pinned, wrapper);
+  if (pinned !== undefined) return at(pinned, wrapper);
+  const segment = buildSegmentOf(inner);
+  return segment === undefined ? wrapper : at.relative(segment, wrapper);
 }

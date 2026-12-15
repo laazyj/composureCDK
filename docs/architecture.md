@@ -89,6 +89,8 @@ compose(
 // `MySystem/existing/<key>` — logical ids preserved.
 ```
 
+`at.relative(segment, component)` pins only the last segment: `compose` builds the component as though its key were `segment`, keeping the prefix it would add (or at `segment` alone under `scoped()`). A subsystem uses it to pin its own components without spelling out where the app places it, which a full build id would ([DECL-4](guide/principles.md#decl-4-wire-subsystems-together-in-the-app-layer-with-typed-reft-parameters)), and the app pins the subsystem's key the same way, so renaming either key moves nothing. It follows `at()`'s rules for collisions, wrappers and `wrap()`; the [core README](../packages/core/README.md#pinning-a-components-id-at-and-atrelative) has an example.
+
 The id rides on a `Symbol.for` brand that only `compose` reads; the wiring key (used in the dependency map and in `ref()`) is unaffected. A pinned id shares the sibling namespace of the scope it builds into, so `compose` throws if it collides with another component's id. See [ADR-0012](adr/0012-explicit-build-id-decoupled-from-compose-key.md).
 
 ### Pinning a resource's logical id with `overrideLogicalIds`

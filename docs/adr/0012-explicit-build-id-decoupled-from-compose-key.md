@@ -1,6 +1,6 @@
 # ADR 0012: Explicit build id — decouple the construct id from the compose key
 
-- **Status:** Accepted
+- **Status:** Accepted (public surface amended 2026-12-14 — see [Amendment](#amendment-2026-12-14-atrelative-pins-the-segment-in-place-of-the-key))
 - **Date:** 2026-06-29
 
 ## Context
@@ -91,3 +91,9 @@ can preserve the logical ids it had standalone.
 ## Amendment (2026-12-08): wrappers keep the pin with `wrap()`
 
 A combinator that wraps a pinned component keeps the pin by building its wrapper with `core`'s `wrap()`, which re-wraps with `at()`. The brand stays unexported. See [ADR-0022's amendment](0022-deploy-dependencies-at-composition.md#amendment-2026-12-08-wrappers-outside-core-keep-the-pin-with-wrap).
+
+## Amendment (2026-12-14): `at.relative()` pins the segment in place of the key
+
+"`at` is the only new public surface" no longer holds. `at()` takes a whole build id, so a subsystem that pins one of its own components has to spell out where the app places it, such as `System/ingest/reporter`, against DECL-4. Writing the bare key instead moved 23 resources in one app ([#932](https://github.com/laazyj/composureCDK/issues/932)). `at.relative(segment, component)` builds the component as though its key were `segment`: at `` `${parentId}/${segment}` ``, or at `segment` alone inside `scoped()`. The decision stands: a pin is co-located with the component, changes only its construct id, and is checked for collisions and for wrappers that hide it. `at.relative` rides on a brand of its own, `composurecdk.buildSegment`; a `compose()` from an older copy of `core` ignores it, and the tag's build check throws rather than lose the pin silently. A stack source rejects it, since the stack layer knows the system's id.
+
+Considered and rejected ([#943](https://github.com/laazyj/composureCDK/issues/943)): an error or warning from `at()` when its id doesn't contain the derived one, which rejects legitimate pins such as a component that was built standalone at `audit` moving into a system; `atKey()`, since "key" already names the wiring key this pin departs from; a `{ relative: true }` option, which puts the word that changes `id`'s meaning at the end of the call; a marker inside the id string; and an id function, the `withIdStrategy` rejected above under another name.

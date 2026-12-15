@@ -347,6 +347,83 @@ describe("compose", () => {
     });
   });
 
+  describe("at.relative (pinned id segment)", () => {
+    it("builds under the enclosing system's id and the segment, in place of its key", () => {
+      const { lifecycle: a, build: aBuild } = spyComponent({ x: 1 });
+      const { lifecycle: b, build: bBuild } = spyComponent({ y: 2 });
+
+      compose({ renamed: at.relative("reporter", a), b }, { renamed: [], b: [] }).build(
+        createScope(),
+        "parent",
+      );
+
+      expect(aBuild.mock.calls[0][1]).toBe("parent/reporter");
+      expect(bBuild.mock.calls[0][1]).toBe("parent/b");
+    });
+
+    it("keeps a subsystem's component at its path when either key is renamed", () => {
+      const { lifecycle: role, build: roleBuild } = spyComponent({ r: 1 });
+      // The subsystem names neither the app's key for it nor the app's id.
+      const ingest = compose({ renamedRole: at.relative("reporter", role) }, { renamedRole: [] });
+
+      compose({ renamedIngest: at.relative("ingest", ingest) }, { renamedIngest: [] }).build(
+        createScope(),
+        "System",
+      );
+
+      expect(roleBuild.mock.calls[0][1]).toBe("System/ingest/reporter");
+    });
+
+    it("throws when the segment collides with a sibling's key", () => {
+      const { lifecycle: a } = spyComponent({ x: 1 });
+      const { lifecycle: b } = spyComponent({ y: 2 });
+
+      const system = compose({ a, b: at.relative("a", b) }, { a: [], b: [] });
+
+      expect(() => system.build(createScope(), "parent")).toThrow(DuplicateConstructIdError);
+    });
+
+    it("throws, naming both ids, when a wrapper hides the pin from compose", () => {
+      const { lifecycle: a, build: aBuild } = spyComponent({ x: 1 });
+      const pinned = at.relative("reporter", a);
+      const wrapper: Lifecycle<{ x: number }> = {
+        build: (scope, id, context) => pinned.build(scope, id, context),
+      };
+
+      const system = compose({ role: wrapper }, { role: [] });
+
+      expect(() => system.build(createScope(), "parent")).toThrow(
+        expect.objectContaining({
+          name: "BuildIdMismatchError",
+          pinnedId: "reporter",
+          buildId: "parent/role",
+          message: expect.stringContaining("make at.relative() the outermost wrapper") as string,
+        }) as Error,
+      );
+      expect(aBuild).not.toHaveBeenCalled();
+    });
+
+    it("throws when an absolute pin wraps a relative one", () => {
+      const { lifecycle: a } = spyComponent({ x: 1 });
+
+      const system = compose({ a: at("Outer", at.relative("inner", a)) }, { a: [] });
+
+      expect(() => system.build(createScope(), "parent")).toThrow(
+        expect.objectContaining({ name: "BuildIdMismatchError", pinnedId: "inner" }) as Error,
+      );
+    });
+
+    it("rejects a stack source, which takes an absolute pin", () => {
+      const { lifecycle: a } = spyComponent({ x: 1 });
+
+      const system = compose({ a }, { a: [] }).withStacks({
+        a: at.relative("stack", stackSource()),
+      });
+
+      expect(() => system.build(createScope(), "test")).toThrow(/pin the stack with at\(\)/);
+    });
+  });
+
   describe("withStacks", () => {
     it("routes a component to a specific scope", () => {
       const { lifecycle, build } = spyComponent({ value: 1 });

@@ -290,13 +290,14 @@ Diff the synthesized templates resource by resource, for every stack and every d
 ### PATH-3: When a resource has to move, keep its ID or plan its replacement
 
 - To nest a deployed system without changing its IDs, pin them with `at(id, component)`, giving the component's full build id, not its key.
+- To keep a component in a subsystem where it is when a key is renamed, pin it with `at.relative(segment, component)` in the subsystem. It replaces only the component's key, so the subsystem names nothing outside it (DECL-4). Pin the subsystem's key the same way in the app layer.
 - When a resource changes which construct creates it (a builder option replaces a workaround, or it moves between builders), `at()` can't keep its path. If it needs a pin (below), pin its logical ID with `overrideLogicalIds(component, select)`.
 - Otherwise CloudFormation creates the new resource before deleting the old one. Plan for both existing at once (for example `retainOnDelete`), and change a unique physical name, or keep it through the builder's `configure` hook.
 - Rename with `cdk refactor`.
 - Pin a resource only if its replacement would do harm, and pin it before any change could move it. That is a resource whose replacement would fail (a distribution whose alias is in use, a DNS record, or anything with a fixed physical name, such as a CloudFront Function or a budget), one that holds data, or one that something outside the stack depends on by ID, ARN or endpoint. Let the rest be replaced, such as functions, execution roles and alarms.
 - Pin and retain one whose loss is costly, such as a hosted zone. A pin keeps the ID but doesn't stop deletion, so retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)` beside it.
 
-A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
+A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `at.relative()` on the component and on every system that encloses it, up to a constant build id (PATH-4), `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
 
 `core` · `established` · see: [Pinning a component's construct id](../architecture.md#pinning-a-components-construct-id-with-at), [Pinning a resource's logical id](../architecture.md#pinning-a-resources-logical-id-with-overridelogicalids), [ADR-0024](../adr/0024-pin-logical-ids-at-composition.md)
 

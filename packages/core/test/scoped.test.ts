@@ -51,6 +51,27 @@ describe("scoped", () => {
     expect(pathOf(result.queue)).toBe("Failures/queue");
   });
 
+  it("builds an at.relative()-pinned component at its segment alone", () => {
+    const root = new RootConstruct();
+    const result = scoped(
+      compose({ renamed: at.relative("bucket", resource()) }, { renamed: [] }),
+    ).build(root, "Failures");
+
+    expect(pathOf(result.renamed)).toBe("Failures/bucket");
+  });
+
+  it("keeps the prefix for an at.relative()-pinned component routed out of the new construct", () => {
+    const root = new RootConstruct();
+    const other = new Construct(root, "Other");
+    const result = scoped(
+      compose({ renamed: at.relative("queue", resource()) }, { renamed: [] }).withStacks({
+        renamed: other,
+      }),
+    ).build(root, "Failures");
+
+    expect(pathOf(result.renamed)).toBe("Other/Failures--queue");
+  });
+
   it("still throws DuplicateConstructIdError when a pinned id collides with a key", () => {
     const root = new RootConstruct();
     const system = scoped(

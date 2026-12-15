@@ -45,6 +45,16 @@ describe("wrap", () => {
     expect(result.wrapped).toBe(true);
   });
 
+  it.each([
+    ["wrap(at.relative(...))", () => marked(at.relative("Zone", resource()))],
+    ["at.relative(wrap(...))", () => at.relative("Zone", marked(resource()))],
+  ])("keeps the at.relative() pin for %s", (_, component) => {
+    const result = buildInSystem(component());
+
+    expect(result.construct.node.path).toBe("App--Zone");
+    expect(result.wrapped).toBe(true);
+  });
+
   it("still throws when the pinned component is built under another id", () => {
     expect(() => marked(at("Zone", resource())).build(new RootConstruct(), "Other")).toThrow(
       expect.objectContaining({ name: "BuildIdMismatchError", pinnedId: "Zone", buildId: "Other" }),

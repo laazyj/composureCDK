@@ -3,29 +3,15 @@ import { Duration, RemovalPolicy } from "aws-cdk-lib";
 import type { BucketBuilderProps } from "./bucket-builder.js";
 
 /**
- * Aborts multipart uploads that have not completed within 7 days. AWS recommends
- * this rule on every bucket — orphaned upload parts are billed as storage but
- * never become objects, so the rule is pure cost hygiene with no functional
- * downside.
+ * Retention rules applied to general-purpose buckets built with
+ * {@link createBucketBuilder}. Bounds storage cost from accumulated noncurrent
+ * versions of objects in versioned buckets, while preserving a generous
+ * recovery window.
  *
- * @see https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html
- */
-const ABORT_INCOMPLETE_MULTIPART_UPLOADS: LifecycleRule = {
-  id: "AbortIncompleteMultipartUploadAfter7Days",
-  abortIncompleteMultipartUploadAfter: Duration.days(7),
-};
-
-/**
- * Lifecycle rules applied to general-purpose buckets built with
- * {@link createBucketBuilder}. Bounds storage cost from orphaned multipart
- * parts and from accumulated noncurrent versions of objects in versioned
- * buckets, while preserving a generous recovery window.
- *
- * Users who need different rules can override the entire set via the
- * `.lifecycleRules([...])` builder method.
+ * `.lifecycleRules([...])` replaces this whole set, but not
+ * `abortIncompleteMultipartUploads`, which is a separate default.
  */
 export const DEFAULT_BUCKET_LIFECYCLE_RULES: LifecycleRule[] = [
-  ABORT_INCOMPLETE_MULTIPART_UPLOADS,
   {
     /**
      * Buckets default to `versioned: true`, so replaced and deleted objects
@@ -41,15 +27,17 @@ export const DEFAULT_BUCKET_LIFECYCLE_RULES: LifecycleRule[] = [
 ];
 
 /**
- * Lifecycle rules applied to auto-created S3 server access log buckets and
+ * Retention rules applied to auto-created S3 server access log buckets and
  * CloudFront access log buckets. Mirrors the 2-year retention used by
  * {@link LOG_GROUP_DEFAULTS} so the audit window is consistent across log
  * destinations in the library.
  *
+ * `.lifecycleRules([...])` replaces this whole set, but not
+ * `abortIncompleteMultipartUploads`, which is a separate default.
+ *
  * @see https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_detect_investigate_events_app_service_logging.html
  */
 export const DEFAULT_ACCESS_LOG_BUCKET_LIFECYCLE_RULES: LifecycleRule[] = [
-  ABORT_INCOMPLETE_MULTIPART_UPLOADS,
   {
     id: "ExpireAccessLogsAfter2Years",
     expiration: Duration.days(731),
@@ -105,12 +93,25 @@ export const BUCKET_DEFAULTS: Partial<Omit<BucketBuilderProps, "encryptionKey">>
   versioned: true,
 
   /**
-   * Bound storage cost on every bucket: abort orphaned multipart uploads
-   * after 7 days and expire noncurrent object versions after 365 days.
+   * Abort multipart uploads that have not completed within 7 days. AWS
+   * recommends this rule on every bucket: orphaned upload parts are billed as
+   * storage but never become objects, so the rule is pure cost hygiene with no
+   * functional downside.
    *
-   * Override with `.lifecycleRules([...])` to supply your own rule set —
-   * the array is replaced wholesale, consistent with how every other
-   * builder default is overridden.
+   * It is kept apart from `lifecycleRules` because it does not depend on what
+   * the bucket stores, so changing a bucket's retention rules does not remove
+   * it. See {@link BucketBuilderProps.abortIncompleteMultipartUploads}.
+   *
+   * @see https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html
+   */
+  abortIncompleteMultipartUploads: Duration.days(7),
+
+  /**
+   * Bound storage cost from noncurrent versions: expire them after 365 days.
+   *
+   * Override with `.lifecycleRules([...])` to supply your own retention rules.
+   * The array is replaced wholesale, consistent with how every other builder
+   * default is overridden.
    *
    * @see {@link DEFAULT_BUCKET_LIFECYCLE_RULES}
    */

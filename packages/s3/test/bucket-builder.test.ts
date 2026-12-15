@@ -77,6 +77,13 @@ function withoutLogging(builder: ReturnType<typeof createBucketBuilder>) {
   return builder.serverAccessLogs(false);
 }
 
+/** The template's only bucket. */
+function onlyBucket(template: Template): { Properties: Synthesised } {
+  const buckets = Object.values(template.findResources("AWS::S3::Bucket"));
+  expect(buckets).toHaveLength(1);
+  return buckets[0] as { Properties: Synthesised };
+}
+
 /** Returns the auto-created logging bucket — the one without a LoggingConfiguration. */
 function findLogBucket(template: Template): {
   Properties: Record<string, unknown>;
@@ -238,51 +245,18 @@ describe("BucketBuilder", () => {
       template.hasResourceProperties("AWS::S3::Bucket", {});
     });
 
-    it("aborts incomplete multipart uploads after 7 days by default", () => {
-      const { template } = buildAndSynth((b) => withoutLogging(b));
-
-      template.hasResourceProperties("AWS::S3::Bucket", {
-        LifecycleConfiguration: {
-          Rules: Match.arrayWith([
-            Match.objectLike({
-              Status: "Enabled",
-              AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
-            }),
-          ]),
-        },
-      });
-    });
-
-    it("expires noncurrent object versions after 365 days by default", () => {
-      const { template } = buildAndSynth((b) => withoutLogging(b));
-
-      template.hasResourceProperties("AWS::S3::Bucket", {
-        LifecycleConfiguration: {
-          Rules: Match.arrayWith([
-            Match.objectLike({
-              Status: "Enabled",
-              NoncurrentVersionExpiration: { NoncurrentDays: 365 },
-            }),
-          ]),
-        },
-      });
-    });
-
     /**
      * Regression guard for #440. `noncurrentVersionExpiration` acts only on versions
      * already superseded by a newer PUT or a delete marker, so it can never remove
      * live content. A current-version `expiration` rule can: on a bucket serving a
      * CloudFront origin it would delete the objects still being served, needing no
-     * deployment to fire. The two assertions above use `Match.arrayWith`, which
-     * tolerates extra rules — only asserting absence catches one being added here.
+     * deployment to fire. It asserts the absence of such a rule, not the exact
+     * default list, so it outlives a change to the other defaults.
      */
     it("adds no current-version expiration rule by default", () => {
       const { template } = buildAndSynth((b) => withoutLogging(b));
-      const bucket = Object.values(template.findResources("AWS::S3::Bucket"))[0] as {
-        Properties: Synthesised;
-      };
 
-      for (const rule of lifecycleRulesOf(bucket)) {
+      for (const rule of lifecycleRulesOf(onlyBucket(template))) {
         expect(rule.ExpirationInDays).toBeUndefined();
         expect(rule.ExpirationDate).toBeUndefined();
       }
@@ -296,21 +270,90 @@ describe("BucketBuilder", () => {
       }
     });
 
-    it("allows the user to replace the default lifecycle rules", () => {
+    it("puts the abort rule ahead of the default retention rule", () => {
+      const { template } = buildAndSynth((b) => withoutLogging(b));
+
+      expect(lifecycleRulesOf(onlyBucket(template))).toEqual([
+        {
+          Id: "AbortIncompleteMultipartUploadAfter7Days",
+          Status: "Enabled",
+          AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+        },
+        {
+          Id: "ExpireNoncurrentVersionsAfter365Days",
+          Status: "Enabled",
+          NoncurrentVersionExpiration: { NoncurrentDays: 365 },
+        },
+      ]);
+    });
+
+    /** Regression guard for #907: replacing the retention rules used to drop the abort rule too. */
+    it("keeps the abort rule when the user replaces the lifecycle rules", () => {
       const { template } = buildAndSynth((b) =>
         withoutLogging(b).lifecycleRules([{ id: "CustomExpire", expiration: Duration.days(30) }]),
       );
 
-      template.hasResourceProperties("AWS::S3::Bucket", {
-        LifecycleConfiguration: {
-          Rules: [
-            Match.objectLike({
-              Id: "CustomExpire",
-              ExpirationInDays: 30,
-            }),
-          ],
-        },
+      expect(lifecycleRulesOf(onlyBucket(template))).toEqual([
+        expect.objectContaining({
+          Id: "AbortIncompleteMultipartUploadAfter7Days",
+          AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+        }),
+        expect.objectContaining({ Id: "CustomExpire", ExpirationInDays: 30 }),
+      ]);
+    });
+
+    it("keeps the abort rule when the user sets no lifecycle rules at all", () => {
+      const { template } = buildAndSynth((b) => withoutLogging(b).lifecycleRules([]));
+
+      expect(lifecycleRulesOf(onlyBucket(template))).toEqual([
+        expect.objectContaining({ AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 } }),
+      ]);
+    });
+
+    it("aborts incomplete multipart uploads after the duration the user sets", () => {
+      const { template } = buildAndSynth((b) =>
+        withoutLogging(b).abortIncompleteMultipartUploads(Duration.days(1)),
+      );
+
+      expect(lifecycleRulesOf(onlyBucket(template))[0]).toEqual({
+        Id: "AbortIncompleteMultipartUploadAfter1Day",
+        Status: "Enabled",
+        AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 },
       });
+    });
+
+    it("adds no abort rule when the user sets it to false", () => {
+      const { template } = buildAndSynth((b) =>
+        withoutLogging(b).abortIncompleteMultipartUploads(false),
+      );
+
+      expect(lifecycleRulesOf(onlyBucket(template))).toEqual([
+        expect.objectContaining({ Id: "ExpireNoncurrentVersionsAfter365Days" }),
+      ]);
+    });
+
+    /**
+     * An app that copied the old default rule into its own list keeps its id,
+     * and S3 rejects a lifecycle configuration with duplicate rule ids.
+     */
+    it("defers to a user rule that already aborts incomplete multipart uploads", () => {
+      const { template } = buildAndSynth((b) =>
+        withoutLogging(b).lifecycleRules([
+          {
+            id: "AbortIncompleteMultipartUploadAfter7Days",
+            abortIncompleteMultipartUploadAfter: Duration.days(7),
+          },
+          {
+            id: "ExpireNoncurrentVersionsAfter90Days",
+            noncurrentVersionExpiration: Duration.days(90),
+          },
+        ]),
+      );
+
+      expect(lifecycleRulesOf(onlyBucket(template))).toEqual([
+        expect.objectContaining({ Id: "AbortIncompleteMultipartUploadAfter7Days" }),
+        expect.objectContaining({ Id: "ExpireNoncurrentVersionsAfter90Days" }),
+      ]);
     });
   });
 
@@ -518,7 +561,7 @@ describe("BucketBuilder", () => {
   });
 
   describe("serverAccessLogs configure callback", () => {
-    it("applies user-supplied lifecycle rules to the auto-created logging bucket", () => {
+    it("applies user-supplied lifecycle rules to the auto-created logging bucket, keeping the abort rule", () => {
       const { template } = buildAndSynth((b) =>
         b.bucketName("main").serverAccessLogs({
           configure: (sub) =>
@@ -526,10 +569,10 @@ describe("BucketBuilder", () => {
         }),
       );
 
-      const logBucket = findLogBucket(template);
-      const rules = lifecycleRulesOf(logBucket);
-      expect(rules).toHaveLength(1);
-      expect(rules[0]).toMatchObject({ Id: "ShortLogs", ExpirationInDays: 30 });
+      expect(lifecycleRulesOf(findLogBucket(template))).toEqual([
+        expect.objectContaining({ AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 } }),
+        expect.objectContaining({ Id: "ShortLogs", ExpirationInDays: 30 }),
+      ]);
     });
 
     it("allows the configure callback to override the removal policy", () => {

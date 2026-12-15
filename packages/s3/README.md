@@ -20,15 +20,16 @@ Every [BucketProps](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_
 
 `createBucketBuilder` applies the following defaults. Each can be overridden via the builder's fluent API.
 
-| Property            | Default                          | Rationale                                                                                                    |
-| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `serverAccessLogs`  | `{ prefix: "logs/" }`            | Auto-creates a logging bucket for the server access log audit trail under the `logs/` prefix.                |
-| `blockPublicAccess` | `BLOCK_ALL`                      | Prevents public access unless explicitly required.                                                           |
-| `encryption`        | `S3_MANAGED`                     | Enables server-side encryption with S3-managed keys (SSE-S3). Yields to SSE-KMS when `encryptionKey` is set. |
-| `enforceSSL`        | `true`                           | Requires SSL/TLS for all requests to the bucket.                                                             |
-| `versioned`         | `true`                           | Protects against accidental deletions and supports rollback.                                                 |
-| `removalPolicy`     | `RETAIN`                         | Retains the bucket on stack deletion to prevent data loss. A retained bucket's policy is retained with it.   |
-| `lifecycleRules`    | `DEFAULT_BUCKET_LIFECYCLE_RULES` | Aborts incomplete multipart uploads after 7 days and expires noncurrent object versions after 1 year.        |
+| Property                          | Default                          | Rationale                                                                                                                              |
+| --------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `serverAccessLogs`                | `{ prefix: "logs/" }`            | Auto-creates a logging bucket for the server access log audit trail under the `logs/` prefix.                                          |
+| `blockPublicAccess`               | `BLOCK_ALL`                      | Prevents public access unless explicitly required.                                                                                     |
+| `encryption`                      | `S3_MANAGED`                     | Enables server-side encryption with S3-managed keys (SSE-S3). Yields to SSE-KMS when `encryptionKey` is set.                           |
+| `enforceSSL`                      | `true`                           | Requires SSL/TLS for all requests to the bucket.                                                                                       |
+| `versioned`                       | `true`                           | Protects against accidental deletions and supports rollback.                                                                           |
+| `removalPolicy`                   | `RETAIN`                         | Retains the bucket on stack deletion to prevent data loss. A retained bucket's policy is retained with it.                             |
+| `abortIncompleteMultipartUploads` | `Duration.days(7)`               | Aborts incomplete multipart uploads after 7 days, so orphaned upload parts stop being billed. See [Lifecycle rules](#lifecycle-rules). |
+| `lifecycleRules`                  | `DEFAULT_BUCKET_LIFECYCLE_RULES` | Expires noncurrent object versions after 1 year.                                                                                       |
 
 These defaults are guided by the [AWS Well-Architected Security Pillar](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/protecting-data-at-rest.html).
 
@@ -68,6 +69,30 @@ const bucket = createBucketBuilder()
 ```
 
 When `removalPolicy` is set to `DESTROY`, the builder automatically enables `autoDeleteObjects` (unless explicitly set to `false`) so that non-empty buckets can be cleanly removed during stack deletion.
+
+### Lifecycle rules
+
+A bucket gets two lifecycle rules by default, and each is set in its own place:
+
+- **`abortIncompleteMultipartUploads`** aborts multipart uploads that haven't completed after 7 days. [AWS recommends](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html) this on every bucket, whatever it stores.
+- **`lifecycleRules`** holds the retention rules, `DEFAULT_BUCKET_LIFECYCLE_RULES`: noncurrent object versions expire after 1 year.
+
+`.lifecycleRules([...])` replaces every retention rule, like any other default. It doesn't remove the abort rule, which the builder adds ahead of your rules:
+
+```ts
+import { Duration } from "aws-cdk-lib";
+
+// Keeps the abort rule; replaces the 1-year noncurrent-version rule.
+createBucketBuilder().lifecycleRules([
+  { id: "ExpireNoncurrentVersionsAfter90Days", noncurrentVersionExpiration: Duration.days(90) },
+]);
+
+// Changes the abort rule, or leaves it out.
+createBucketBuilder().abortIncompleteMultipartUploads(Duration.days(3));
+createBucketBuilder().abortIncompleteMultipartUploads(false);
+```
+
+If one of your `lifecycleRules` already sets `abortIncompleteMultipartUploadAfter`, the builder doesn't add its own, so a rule you wrote yourself decides.
 
 ### Access logging
 
@@ -111,7 +136,7 @@ The `configure` callback receives the build context, so anything `IBucketBuilder
 
 #### Access-logs bucket preset
 
-`createAccessLogsBucketBuilder()` returns a bucket builder pre-set to receive access logs, the same setup the auto-created logging bucket starts from: `BUCKET_OWNER_ENFORCED`, no server access logs of its own, unversioned, `RETAIN`, and `DEFAULT_ACCESS_LOG_BUCKET_LIFECYCLE_RULES`. Use it for a log bucket you build yourself; a plain `createBucketBuilder()` would also create a server-access-logs bucket for it.
+`createAccessLogsBucketBuilder()` returns a bucket builder pre-set to receive access logs, the same setup the auto-created logging bucket starts from: `BUCKET_OWNER_ENFORCED`, no server access logs of its own, unversioned, `RETAIN`, and `DEFAULT_ACCESS_LOG_BUCKET_LIFECYCLE_RULES`, which expires logs after 2 years. Like any bucket, it also aborts incomplete multipart uploads ([Lifecycle rules](#lifecycle-rules)). Use it for a log bucket you build yourself; a plain `createBucketBuilder()` would also create a server-access-logs bucket for it.
 
 As another bucket's `destination`, it receives logs through its bucket policy whatever your app sets for the flag. To make that work, the bucket is built as the `Default` child of a construct with the id you pass, which keeps the logical ID a plain bucket would have; `result.bucket.node.id` is `"Default"`.
 

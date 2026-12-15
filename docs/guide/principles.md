@@ -259,7 +259,7 @@ Top-level props replace the default, so passing a config object, or a list such 
 
 Don't restate a default, in a setter that passes the default's value or in a comment that describes it. A restated value stops tracking the library's, and a comment drifts. The exception is a default DEFAULT-3 asks you to state.
 
-`core` · `established` · gap: [#907](https://github.com/laazyj/composureCDK/issues/907) · see: [Defaults](../architecture.md#defaults), [ADR-0009](../adr/0009-defaults-yield-to-mutually-exclusive-siblings.md)
+`core` · `established` · see: [Defaults](../architecture.md#defaults), [ADR-0009](../adr/0009-defaults-yield-to-mutually-exclusive-siblings.md)
 
 ### DEFAULT-2: Opt out of a secure default explicitly, at the call site or in the setting that decides it
 

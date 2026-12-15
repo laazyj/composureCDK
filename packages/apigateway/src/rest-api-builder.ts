@@ -144,7 +144,12 @@ class RestApiBuilder implements Lifecycle<WithCustomAlarms<RestApiBuilderResult,
     // Resolved before anything is created, so an unresolvable ref fails
     // without leaving a half-built access log group in the scope.
     const resolvedPolicy = policy === undefined ? undefined : resolve(policy, context);
-    const resolvedDomainName = resolveDomainName(domainName, context);
+    const resolvedDomainName = resolveDomainName(
+      domainName,
+      restApiProps,
+      context,
+      `RestApiBuilder "${id}"`,
+    );
     const { accessLogGroup, deployOptions } = resolveDeployOptions(
       scope,
       id,

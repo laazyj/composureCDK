@@ -1,3 +1,78 @@
+## 0.18.0 (2026-12-15)
+
+### 🚀 Features
+
+- type the scope builders and helpers build into as Construct ([#1006](https://github.com/laazyj/composureCDK/pull/1006))
+- ⚠️ **apigateway:** default a REST API custom domain's endpointType to the API's own ([#1015](https://github.com/laazyj/composureCDK/pull/1015), [#898](https://github.com/laazyj/composureCDK/issues/898))
+- **cloudformation:** let templateTextPolicy check nested fields such as DistributionConfig.Comment ([#995](https://github.com/laazyj/composureCDK/pull/995), [#922](https://github.com/laazyj/composureCDK/issues/922))
+- **cloudformation:** add tagPolicy, which validates every synthesised tag ([#1014](https://github.com/laazyj/composureCDK/pull/1014), [#931](https://github.com/laazyj/composureCDK/issues/931))
+- ⚠️ **cloudfront:** default access logs to standard logging (v2) in us-east-1 ([#973](https://github.com/laazyj/composureCDK/pull/973), [#793](https://github.com/laazyj/composureCDK/issues/793))
+- **cloudfront:** add a KeyValueStore builder, and take a ref to one on an inline function ([#997](https://github.com/laazyj/composureCDK/pull/997), [#910](https://github.com/laazyj/composureCDK/issues/910))
+- ⚠️ **cloudwatch:** let an alarm's definition carry labels a policy can match on ([#978](https://github.com/laazyj/composureCDK/pull/978), [#951](https://github.com/laazyj/composureCDK/issues/951))
+- **cloudwatch:** let an alarmActionsPolicy rule build its actions from the alarm it matched ([#990](https://github.com/laazyj/composureCDK/pull/990), [#950](https://github.com/laazyj/composureCDK/issues/950))
+- **cloudwatch:** let alarmActionsPolicy take a ref to a component ([#1016](https://github.com/laazyj/composureCDK/pull/1016), [#908](https://github.com/laazyj/composureCDK/issues/908))
+- **cloudwatch:** fail synth when an alarm action targets a topic in another region ([#1023](https://github.com/laazyj/composureCDK/pull/1023), [#1017](https://github.com/laazyj/composureCDK/issues/1017))
+- **core:** type the scope a component builds into as Construct ([#1002](https://github.com/laazyj/composureCDK/pull/1002))
+- **core:** add at.relative() to pin a component's id inside a subsystem ([#1013](https://github.com/laazyj/composureCDK/pull/1013), [#943](https://github.com/laazyj/composureCDK/issues/943))
+- **ec2:** expose the VPC builder's subnets, by group, on VpcBuilderResult ([#1000](https://github.com/laazyj/composureCDK/pull/1000), [#906](https://github.com/laazyj/composureCDK/issues/906))
+- ⚠️ **eslint-plugin:** ban IStackSynthesizer.bootstrapQualifier below 2.54.0 ([#999](https://github.com/laazyj/composureCDK/pull/999))
+- ⚠️ **eslint-plugin:** trace no-cdk-api-above-floor's instance members through a const ([#1001](https://github.com/laazyj/composureCDK/pull/1001))
+- **eslint-plugin:** port awslint's duration-prop-type and duration-prop-name rules ([#1007](https://github.com/laazyj/composureCDK/pull/1007), [#1004](https://github.com/laazyj/composureCDK/issues/1004))
+- **eslint-plugin:** add props-default-doc and props-no-undefined-default rules ([#1008](https://github.com/laazyj/composureCDK/pull/1008), [#1003](https://github.com/laazyj/composureCDK/issues/1003))
+- **eslint-plugin:** add construct-ctor, a port of awslint's rule ([#1011](https://github.com/laazyj/composureCDK/pull/1011))
+- **iam:** add cdkBootstrapGrants for CI roles that assume CDK bootstrap roles ([#998](https://github.com/laazyj/composureCDK/pull/998), [#921](https://github.com/laazyj/composureCDK/issues/921))
+- **lambda:** add createNodejsFunctionBuilder ([#1020](https://github.com/laazyj/composureCDK/pull/1020), [#68](https://github.com/laazyj/composureCDK/issues/68))
+- **route53:** accept a ref for queryLogging.logGroupArn ([#994](https://github.com/laazyj/composureCDK/pull/994), [#923](https://github.com/laazyj/composureCDK/issues/923))
+- **s3:** keep the abort-incomplete-uploads rule when lifecycleRules is replaced ([#1021](https://github.com/laazyj/composureCDK/pull/1021), [#907](https://github.com/laazyj/composureCDK/issues/907))
+- **stepfunctions:** a list-executions grant on stateMachineGrants ([#996](https://github.com/laazyj/composureCDK/pull/996), [#940](https://github.com/laazyj/composureCDK/issues/940))
+- ⚠️ **wafv2:** remove the deprecated rule.ipSet() ([#917](https://github.com/laazyj/composureCDK/pull/917))
+
+### 🩹 Fixes
+
+- **budgets:** honour a configured alarmName on the EstimatedCharges alarm ([#980](https://github.com/laazyj/composureCDK/pull/980), [#977](https://github.com/laazyj/composureCDK/issues/977))
+- **eslint-plugin:** resolve construct-ctor's Construct through its import ([#1024](https://github.com/laazyj/composureCDK/pull/1024))
+
+### ⚠️ Breaking Changes
+
+- **apigateway:** default a REST API custom domain's endpointType to the API's own ([#1015](https://github.com/laazyj/composureCDK/pull/1015), [#898](https://github.com/laazyj/composureCDK/issues/898))
+  a custom domain set with `.domainName()` and no `endpointType`,
+  on an API with no endpoint configuration, changes from `REGIONAL` to `EDGE`.
+  Its certificate must then be in `us-east-1`, and its alias target becomes a
+  CloudFront domain. To keep a deployed regional domain, set
+  `endpointType: EndpointType.REGIONAL` on it. An API with endpoint type
+  `REGIONAL` is unaffected. A domain on an API with several endpoint types
+  now needs `endpointType` set, and a domain on a private API now fails the
+  build.
+- **eslint-plugin:** trace no-cdk-api-above-floor's instance members through a const ([#1001](https://github.com/laazyj/composureCDK/pull/1001))
+  no-cdk-api-above-floor now reports an instance member
+  reached through a `const` bound to an aws-cdk-lib call, such as
+  `const a = Annotations.of(x); a.addWarningV2(...)`, below the member's
+  version. It also stops reporting a read that is the operand of `typeof`,
+  or that a `typeof ... === "function"` test guards, on a direct chain such
+  as `Annotations.of(x).addWarningV2`.
+- **eslint-plugin:** ban IStackSynthesizer.bootstrapQualifier below 2.54.0 ([#999](https://github.com/laazyj/composureCDK/pull/999))
+  no-cdk-api-above-floor now reports
+  IStackSynthesizer.bootstrapQualifier where the configured floor is below
+  2.54.0, and everywhere when no floor is set.
+- **cloudwatch:** let an alarm's definition carry labels a policy can match on ([#978](https://github.com/laazyj/composureCDK/pull/978), [#951](https://github.com/laazyj/composureCDK/issues/951))
+  `AlarmDefinition` now requires a `labels` field, and
+  `AlarmMatchContext` has a required `labels` field. A builder that constructs
+  `AlarmDefinition` objects itself must set `labels`, normally from
+  `resolveAlarmConfig`'s result or as `{}`. Code that constructs an
+  `AlarmMatchContext`, such as a test of a matcher, must set `labels` too.
+- **cloudfront:** default access logs to standard logging (v2) in us-east-1 ([#973](https://github.com/laazyj/composureCDK/pull/973), [#793](https://github.com/laazyj/composureCDK/issues/793))
+  a CloudFront distribution in a us-east-1 stack that does not call .accessLogs() switches from legacy logging to standard logging (v2). Its next deploy turns legacy logging off, creates the delivery and a new ACL-free bucket at <id>LogDelivery/Bucket, and drops the old <id>AccessLogs bucket from the stack, which retains it with its logs, lifecycle rules and bucket policy; delete it once you no longer need its logs. Logs then land in the new bucket under AWSLogs/<account-id>/CloudFront/, so point anything that reads them there, and the build result's accessLogsBucket returns the new bucket. CloudFront's edge locations switch to the new bucket a few minutes after the deploy. To keep legacy logging, call .accessLogs({ prefix: "logs/" }).
+- **wafv2:** remove the deprecated rule.ipSet() ([#917](https://github.com/laazyj/composureCDK/pull/917))
+  the wafv2 rule builder no longer has `ipSet()`. Replace
+  `rule.ipSet(arn, forwardedIp)` with
+  `rule.statement(ruleStatements.ipSet(arn, forwardedIp))`, importing
+  `ruleStatements` from @composurecdk/wafv2. The arguments, the statement
+  and the checks are unchanged.
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.17.1 (2026-12-11)
 
 ### 🚀 Features

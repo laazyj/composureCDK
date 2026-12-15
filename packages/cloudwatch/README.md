@@ -156,7 +156,7 @@ compose(
   .build(app, "MySystem");
 ```
 
-Give the stacks an explicit `env`, so `Stack.of(ctx.cfn).region` is a region and not a token. Throwing for a region with no topic fails synthesis, rather than leaving its alarms routed nowhere.
+Give the stacks an explicit `env`, so `Stack.of(ctx.cfn).region` is a region and not a token. Throwing for a region with no topic fails synthesis, rather than leaving its alarms routed nowhere, and a topic paired with the wrong region [fails synthesis too](#actions-in-another-region-fail-synthesis).
 
 #### Per-scope routing: different topics for different stacks
 
@@ -169,9 +169,28 @@ for (const stack of [siteStack, usEast1Stack]) {
 }
 ```
 
+#### Actions in another region fail synthesis
+
+An alarm can only notify an SNS topic in its own region. CloudWatch rejects any other when the alarm is created, with an error that names neither the alarm nor the topic:
+
+```text
+Invalid region us-east-1 specified. Only eu-west-2 is supported.
+```
+
+So the policy fails synthesis instead, naming both, for every alarm in its scope whose alarm, OK or insufficient-data actions notify a topic in another region:
+
+```text
+Alarm Site/Errors (eu-west-2) notifies Global/Alerts in us-east-1. An alarm can only notify a topic in its own region, …
+```
+
+- **It checks the actions however they were added:** by the policy, by a builder, in a composite alarm's props, or by a later Aspect.
+- **It finds the topic's region** from a topic built in another stack, with or without `crossRegionReferences` or an explicit `topicName`, and from a lookup's ARN.
+- **It compares only concrete regions.** An alarm in a stack with no `env`, or an ARN whose region is a token, such as one imported from an export, is not checked.
+- **It checks SNS notifications only.** Other actions, such as Lambda, EC2 and Systems Manager, are left to CloudWatch.
+
 #### Limitation: L2 alarms only
 
-The policy covers only L2 `Alarm` and `CompositeAlarm` constructs. It skips bare `CfnAlarm` / `CfnCompositeAlarm` nodes (created without the L2 wrapper) without warning. ComposureCDK's alarm builders and aws-cdk-lib's own L2 APIs always create the wrapper, so this is rare. If you write L1 alarms by hand, attach their actions yourself.
+The policy covers only L2 `Alarm` and `CompositeAlarm` constructs. It skips bare `CfnAlarm` / `CfnCompositeAlarm` nodes (created without the L2 wrapper) without warning, though it still [checks their actions' regions](#actions-in-another-region-fail-synthesis). ComposureCDK's alarm builders and aws-cdk-lib's own L2 APIs always create the wrapper, so this is rare. If you write L1 alarms by hand, attach their actions yourself.
 
 ### alarmNamePolicy
 

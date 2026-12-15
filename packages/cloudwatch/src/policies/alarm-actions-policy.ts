@@ -3,6 +3,7 @@ import { Aspects, Stack } from "aws-cdk-lib";
 import type { CfnAlarm, CfnCompositeAlarm, IAlarm, IAlarmAction } from "aws-cdk-lib/aws-cloudwatch";
 import { type IConstruct } from "constructs";
 import { alarmLabelsOf } from "../alarm-labels.js";
+import { checkActionRegions } from "./alarm-action-regions.js";
 import {
   type AlarmMatchContext,
   type AlarmRuleScope,
@@ -161,8 +162,8 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  * aws-cdk-lib 2.231.0) on the L1 resource; the L2 parent is found via
  * duck-typing on `addAlarmAction`. Actions are attached through
  * the L2 so that `IAlarmAction.bind()` runs and permissions are wired
- * correctly. Bare `CfnAlarm` nodes (created without an L2 wrapper) are
- * detected but silently skipped.
+ * correctly. Bare `CfnAlarm` nodes (created without an L2 wrapper) get no
+ * actions, though their actions' regions are still checked.
  *
  * `defaults` apply to every matched alarm; `rules` append additional actions.
  * A rule matches if any of its `match` entries matches. Set
@@ -176,6 +177,11 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
  *
  * A `ref` can resolve to that function, so one policy on the `App` can route
  * each region's alarms to that region's topic where the topics are components.
+ *
+ * An alarm can only notify an SNS topic in its own region, so the policy fails
+ * synthesis for every alarm in its scope with an action that notifies a topic
+ * in another, however the action was added, naming the alarm and the topic.
+ * Regions that are tokens, in a stack with no `env`, are not compared.
  *
  * @example
  * ```ts
@@ -198,6 +204,15 @@ export function alarmActionsPolicy(scope: IConstruct, config: AlarmActionsPolicy
   const processed = new WeakSet<IConstruct>();
 
   visitAlarms(scope, (cfn, alarm, isComposite) => {
+    addActions(cfn, alarm, isComposite);
+    checkActionRegions(cfn);
+  });
+
+  function addActions(
+    cfn: CfnAlarm | CfnCompositeAlarm,
+    alarm: (IConstruct & L2AlarmLike) | undefined,
+    isComposite: boolean,
+  ): void {
     if (alarm === undefined) return;
     if (processed.has(alarm)) return;
     if (skipIfAlreadyConfigured && isAlreadyConfigured(cfn)) return;
@@ -227,5 +242,5 @@ export function alarmActionsPolicy(scope: IConstruct, config: AlarmActionsPolicy
     if (uniqueInsufficient.length > 0) alarm.addInsufficientDataAction(...uniqueInsufficient);
 
     processed.add(alarm);
-  });
+  }
 }

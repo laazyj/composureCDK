@@ -1,6 +1,6 @@
 import type { Rule, Scope } from "eslint";
 import type { Node } from "estree";
-import { exportedName, importBindingOf } from "./imports.js";
+import { namesExport, splitName } from "./imports.js";
 
 /**
  * The selector shared by `duration-prop-type` and `duration-prop-name`, ported
@@ -50,35 +50,6 @@ function namedLikeTime(name: string): boolean {
   );
 }
 
-/**
- * Whether `local` (or `local.Duration`, given `member`) names `Duration` from
- * `aws-cdk-lib` — through a named import, or a namespace or default import of
- * the module.
- */
-function namesCdkDuration(scope: Scope.Scope, local: string, member?: string): boolean {
-  const binding = importBindingOf(scope, local);
-  if (binding === undefined || !DURATION_SOURCES.has(binding.source)) return false;
-  const { specifier } = binding;
-  if (member === undefined) {
-    return specifier.type === "ImportSpecifier" && exportedName(specifier) === "Duration";
-  }
-  return member === "Duration" && specifier.type !== "ImportSpecifier";
-}
-
-/** `Foo` or `ns.Foo`, as a type or an expression, as `[root, member]`; `undefined` for anything deeper. */
-function splitName(name: TsNode): [string, string?] | undefined {
-  if (name.type === "Identifier") return [name.name as string];
-  const [left, right] = (
-    name.type === "TSQualifiedName"
-      ? [name.left, name.right]
-      : name.type === "MemberExpression" && name.computed !== true
-        ? [name.object, name.property]
-        : []
-  ) as (TsNode | undefined)[];
-  if (left?.type !== "Identifier" || right?.type !== "Identifier") return undefined;
-  return [left.name as string, right.name as string];
-}
-
 /** A number or string literal's value is a time a property could hold. */
 function literalTimeType(value: unknown): TimeType {
   return typeof value === "number" || typeof value === "string" ? "other" : undefined;
@@ -102,7 +73,7 @@ function armTimeType(arm: TsNode, scope: Scope.Scope): TimeType {
         const inner = (args?.params as TsNode[] | undefined)?.at(0);
         return inner === undefined ? undefined : typeTimeType(inner, scope);
       }
-      return namesCdkDuration(scope, root, member) ? "duration" : undefined;
+      return namesExport(scope, parts, DURATION_SOURCES, "Duration") ? "duration" : undefined;
     }
     default:
       return undefined;
@@ -135,7 +106,9 @@ function initializerTimeType(value: TsNode, scope: Scope.Scope): TimeType {
   const callee = value.callee as TsNode;
   if (callee.type !== "MemberExpression") return undefined;
   const parts = splitName(callee.object as TsNode);
-  return parts !== undefined && namesCdkDuration(scope, ...parts) ? "duration" : undefined;
+  return parts !== undefined && namesExport(scope, parts, DURATION_SOURCES, "Duration")
+    ? "duration"
+    : undefined;
 }
 
 /** A member's public name, or `undefined` for one jsii would not expose. */

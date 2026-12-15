@@ -146,3 +146,46 @@ export function isCdkSource(source: string): boolean {
 export function exportedName({ imported }: ImportSpecifier): string {
   return imported.type === "Identifier" ? imported.name : String(imported.value);
 }
+
+/** A typescript-eslint node estree does not model, read loosely. */
+interface LooseNode {
+  type: string;
+  [key: string]: unknown;
+}
+
+/**
+ * `Foo` or `ns.Foo`, as a type or an expression, as `[root, member]`;
+ * `undefined` for anything deeper.
+ */
+export function splitName(name: LooseNode): [string, string?] | undefined {
+  if (name.type === "Identifier") return [name.name as string];
+  const [left, right] = (
+    name.type === "TSQualifiedName"
+      ? [name.left, name.right]
+      : name.type === "MemberExpression" && name.computed !== true
+        ? [name.object, name.property]
+        : []
+  ) as (LooseNode | undefined)[];
+  if (left?.type !== "Identifier" || right?.type !== "Identifier") return undefined;
+  return [left.name as string, right.name as string];
+}
+
+/**
+ * Whether a name split by {@link splitName} names the export `exported` of a
+ * module in `sources`: `root` imported as it, under any alias, or `exported`
+ * read off a namespace or default import of the module.
+ */
+export function namesExport(
+  scope: Scope.Scope,
+  [root, member]: [string, string?],
+  sources: ReadonlySet<string>,
+  exported: string,
+): boolean {
+  const binding = importBindingOf(scope, root);
+  if (binding === undefined || !sources.has(binding.source)) return false;
+  const { specifier } = binding;
+  if (member === undefined) {
+    return specifier.type === "ImportSpecifier" && exportedName(specifier) === exported;
+  }
+  return member === exported && specifier.type !== "ImportSpecifier";
+}

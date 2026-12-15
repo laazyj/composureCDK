@@ -17,6 +17,8 @@ A narrower type, such as `Stack`, is flagged too. `Lifecycle.build` can be calle
 ## ❌ Incorrect
 
 ```ts
+import { Construct, type IConstruct } from "constructs";
+
 class CaptureBuilder implements Lifecycle<CaptureResult> {
   build(scope: IConstruct, id: string, context?: BuildContext): CaptureResult {
     // …
@@ -33,6 +35,8 @@ class Capture extends Construct {
 ## ✅ Correct
 
 ```ts
+import { Construct } from "constructs";
+
 class CaptureBuilder implements Lifecycle<CaptureResult> {
   build(scope: Construct, id: string, context?: BuildContext): CaptureResult {
     // …
@@ -57,13 +61,13 @@ Where a CDK API hands you an `IConstruct` to build under, such as the node an As
 ## How it works
 
 - **A `build`** is checked when it has at least two parameters, not rest parameters, and the second is a `string` or unannotated. That leaves out a `build()` with no parameters, such as an IAM statement builder's, and one taking a builder or options. Class and object methods, interface members, abstract methods, and `build: (…) => …` properties and function types are all covered. Within that shape, an annotated scope that is not `Construct` is reported.
-- **A constructor** is checked when its class is non-abstract and written `extends Construct` or `extends constructs.Construct`. awslint skips abstract classes too. An annotated scope that is not `Construct`, or id that is not `string`, is reported.
-- **`Construct`** is accepted bare or qualified (`constructs.Construct`), without type arguments.
+- **A constructor** is checked when its class is non-abstract and directly extends `Construct`. awslint skips abstract classes too. An annotated scope that is not `Construct`, or id that is not `string`, is reported.
+- **`Construct`** means the class the `constructs` package exports, without type arguments. The rule follows the name to its import, so `import { Construct as Scope }` and `import * as constructs` with `constructs.Construct` are both recognised. A `Construct` that a local type or type parameter shadows is some other type, and is reported.
 
 An unannotated parameter is not checked. In an object literal or arrow function, it takes its type from the `Lifecycle` it is assigned to. In a class method, the compiler's `noImplicitAny` reports it.
 
 ## Known gaps
 
 - **An unrelated method named `build`** with the same shape is reported: `build(base: URL, path: string)` looks like a scope and an id. This is why it sits in `internal`, not `recommended`, which promises to be true in any project.
-- **Subclasses of other constructs,** such as `extends Stack` or `extends Resource`, are not recognised. Without type information, a class cannot be identified as a construct unless it names `Construct`. A stack typed `constructor(scope: App, …)` is not reported.
-- **An aliased import** (`import { Construct as Scope }`) is read as a different type and reported. Use the name `Construct`.
+- **Subclasses of other constructs,** such as `extends Stack` or `extends Resource`, are not recognised. Without type information, a class cannot be identified as a construct unless it extends `Construct` itself. A stack typed `constructor(scope: App, …)` is not reported.
+- **A `Construct` re-exported through another module,** such as `import { Construct } from "./types"`, is not followed there and is reported. Import it from `constructs`.

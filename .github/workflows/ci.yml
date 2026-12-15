@@ -147,8 +147,10 @@ jobs:
       - name: Check formatting
         run: npx nx prettier:check
 
+      # One single-threaded tsc task per vCPU; only this step, see
+      # docs/ci.md#nx-parallelism before raising it anywhere else.
       - name: Typecheck
-        run: npx nx run-many -t typecheck
+        run: npx nx run-many -t typecheck --parallel=4
 
       - name: Build
         run: npx nx run-many -t build

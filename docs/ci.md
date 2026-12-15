@@ -158,6 +158,19 @@ CI does not carry nx's task cache between runs. Each job starts cold, and the ca
 
 The ways around that are worse than a cold build. `NX_REJECT_UNKNOWN_LOCAL_CACHE=0` trusts artifacts written by another run, which is the poisoning risk [zizmor](#auditing-the-workflows) guards against. `@nx/shared-fs-cache` is deprecated over a cache-poisoning CVE. Nx Cloud or a self-hosted cache server would add an external service, which we have decided against for now ([#576](https://github.com/laazyj/composureCDK/issues/576)).
 
+## nx parallelism
+
+nx runs three tasks at once unless told otherwise, and its run summary often recommends more. On the 4-vCPU runner, raising it pays only where each task uses one thread. Measured on a 4-vCPU, 16 GB machine, three cold runs of each:
+
+| Step                                  | `--parallel=3` | `--parallel=4` | Peak memory at 4 |
+| ------------------------------------- | -------------- | -------------- | ---------------- |
+| `run-many -t typecheck` (with builds) | 123.1s         | 112.5s         | 3.6 GB           |
+| `run-many -t check:exports`           | 17.1s          | 16.2s          | 1.7 GB           |
+
+Only **Typecheck** takes `--parallel=4`: its tasks are tsc and tshy, one thread each. `check:exports` gains under a second, so it keeps the default. **Lint** and **Test** keep it too. Each vitest sizes its own fork pool to the CPU count, so three test tasks already run about nine forks on four cores, and type-aware eslint holds a TypeScript program per task. Capping vitest's pool instead (`maxWorkers` 1 or 2) was no faster: 2 matched the default, 1 was 25% slower, and one task per core at `--parallel=4` with `maxWorkers=1` was still 11% slower.
+
+The nx default applies locally, where the core count is unknown. A step's own flag in `ci.yml` is the place to raise it, not `nx.json`, which would raise it for every target and every machine.
+
 ## Coverage reporting
 
 Coverage is reported on PRs without any external service (no Codecov/Coveralls account, no secrets, no data leaving GitHub). It is a reporting layer only — the actual gate is each package's `perFile` thresholds in `vitest.config.ts`, enforced by `npx nx run-many -t test`. Coverage counts every `src/**/*.ts` file (`vitest.config.base.ts`), so a file no test loads shows up at 0% and fails its threshold, rather than dropping out of the report.

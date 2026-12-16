@@ -35,9 +35,16 @@ export {
   type StandardLoggingS3Destination,
 } from "./standard-logging.js";
 export {
+  RESPONSE_HEADERS_QUOTA_WARNING_ID,
+  type IResponseHeadersPolicyBuilder,
+  type ResponseHeadersPolicyBuilderProps,
+  type SecurityHeadersConfig,
+} from "./response-headers-policy-builder.js";
+export {
   BEHAVIOR_DEFAULTS,
   DISTRIBUTION_DEFAULTS,
   INLINE_FUNCTION_DEFAULTS,
+  SECURITY_HEADERS_BEHAVIOR,
   STANDARD_LOGGING_S3_OUTPUT_FORMAT,
 } from "./defaults.js";
 export { ORIGIN_OBJECT_EXPIRATION_WARNING_ID } from "./origin-expiration-guard.js";

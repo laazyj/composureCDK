@@ -13,7 +13,7 @@ import {
   eventTypePascal,
   pathPatternSlug,
 } from "./behavior-function-alarms.js";
-import { BEHAVIOR_DEFAULTS, INLINE_FUNCTION_DEFAULTS } from "./defaults.js";
+import { INLINE_FUNCTION_DEFAULTS } from "./defaults.js";
 import type {
   AdditionalBehaviorConfig,
   DefaultBehaviorConfig,
@@ -41,8 +41,11 @@ export interface ResolveBehaviorsInput {
   /** User-provided default-behavior config (may be undefined). */
   defaultBehavior: DefaultBehaviorConfig | undefined;
 
-  /** The builder's default-behavior defaults, applied before user props. */
-  defaultBehaviorDefaults: Partial<AddBehaviorOptions>;
+  /**
+   * Defaults applied to every behavior, default and additional, before its
+   * own config.
+   */
+  behaviorDefaults: Partial<AddBehaviorOptions>;
 
   /**
    * Ordered map of path-pattern → config for additional behaviors. Origins
@@ -129,7 +132,7 @@ function assertKeyValueStoreRuntime(
  * event type per behavior, and `keyValueStore` requires `FunctionRuntime.JS_2_0`.
  */
 export function resolveBehaviors(input: ResolveBehaviorsInput): ResolveBehaviorsResult {
-  const { scope, id, context, defaultOrigin, defaultBehavior, defaultBehaviorDefaults } = input;
+  const { scope, id, context, defaultOrigin, defaultBehavior, behaviorDefaults } = input;
 
   const functions: Record<string, FunctionEntry> = {};
 
@@ -166,7 +169,7 @@ export function resolveBehaviors(input: ResolveBehaviorsInput): ResolveBehaviors
   const userDefaultBehavior = omit(defaultBehavior ?? {}, "functions");
 
   const resolvedDefaultBehavior: BehaviorOptions = {
-    ...defaultBehaviorDefaults,
+    ...behaviorDefaults,
     ...userDefaultBehavior,
     ...(defaultAssociations.length > 0 ? { functionAssociations: defaultAssociations } : {}),
     origin: defaultOrigin,
@@ -177,7 +180,7 @@ export function resolveBehaviors(input: ResolveBehaviorsInput): ResolveBehaviors
     const resolvedOrigin = resolve(config.origin, context);
     const associations = buildInlineFunctions(pathPattern, config.functions);
     resolvedAdditionalBehaviors[pathPattern] = {
-      ...BEHAVIOR_DEFAULTS,
+      ...behaviorDefaults,
       ...omit(config, "functions", "origin"),
       origin: resolvedOrigin,
       ...(associations.length > 0 ? { functionAssociations: associations } : {}),

@@ -63,7 +63,7 @@ compose(
 | `defaultRootObject`                     | `"index.html"`        | Standard for static website hosting.                                                                                                                                                                  |
 | `minimumProtocolVersion`                | `TLS_V1_2_2021`       | Requires TLS 1.2+. Applied only with a custom `certificate`; see below.                                                                                                                               |
 | `defaultBehavior.viewerProtocolPolicy`  | `REDIRECT_TO_HTTPS`   | Ensures all viewer traffic is encrypted in transit.                                                                                                                                                   |
-| `defaultBehavior.responseHeadersPolicy` | `SECURITY_HEADERS`    | Applies managed security headers (HSTS, X-Content-Type-Options, etc.).                                                                                                                                |
+| `defaultBehavior.responseHeadersPolicy` | `SECURITY_HEADERS`    | Applies managed security headers (HSTS, X-Content-Type-Options, etc.). See [Extending the security headers](#extending-the-security-headers).                                                         |
 
 A TLS floor needs a custom domain and certificate: the default `*.cloudfront.net` certificate's security policy is fixed, so without `.certificate(...)` the `minimumProtocolVersion` default is not applied (CDK would ignore it and warn). A `minimumProtocolVersion` you set yourself is always passed through.
 
@@ -89,6 +89,58 @@ const cdn = createDistributionBuilder()
   .defaultBehavior({ viewerProtocolPolicy: ViewerProtocolPolicy.ALLOW_ALL })
   .build(stack, "CDN");
 ```
+
+### Extending the security headers
+
+`SECURITY_HEADERS` is CloudFront's managed `SecurityHeadersPolicy`. A managed policy is only an ID: a behavior can attach it, but nothing can add a header to it. To add one, set `.responseHeaders(...)` rather than replacing the policy and restating its headers:
+
+```ts
+createDistributionBuilder()
+  .origin(siteOrigin)
+  .errorResponses([{ httpStatus: 404, responseHttpStatus: 404, responsePagePath: "/404.html" }])
+  .responseHeaders((h) => h.customHeader("Cache-Control", "public, max-age=0, must-revalidate"));
+```
+
+The callback receives a response headers policy builder that starts from the managed policy's headers. The distribution builder builds one custom policy from it, with construct id `` `${id}ResponseHeaders` ``, and returns it as `responseHeadersPolicy` on the build result. It attaches the policy to the default behavior and to every path behavior that does not set its own `responseHeadersPolicy`. A behavior's own policy always wins.
+
+- **`.customHeader(header, value, override = false)`** adds a header. With `override: false`, a header of the same name from the origin wins. Either way, a viewer-response function runs after the policy, so it can still overwrite the header.
+- **`.securityHeadersBehavior({...})`** changes the security headers one header at a time. A header given replaces that header's default whole, `false` drops it, and the rest keep their defaults:
+
+  ```ts
+  .responseHeaders((h) =>
+    h.securityHeadersBehavior({
+      strictTransportSecurity: {
+        accessControlMaxAge: Duration.days(730),
+        includeSubdomains: true,
+        preload: true,
+        override: true,
+      },
+      xssProtection: false,
+    }),
+  )
+  ```
+
+- The other [`ResponseHeadersPolicyProps`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cloudfront.ResponseHeadersPolicyProps.html), such as `comment`, `corsBehavior` and `removeHeaders`, are setters as usual.
+
+**CloudFront does not run viewer-response functions on error responses.** It skips them when the origin returns a status of 400 or higher, and so for custom error pages too ([Restrictions on all edge functions](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-function-restrictions-all.html#function-restrictions-status-codes)). A header that an error response needs, such as the `Cache-Control` of a 404 page, has to come from the response headers policy, which applies to every response.
+
+**Custom policies count against a quota of 20 per account**; managed ones do not ([CloudFront quotas](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-limits.html#limits-policies)). So `responseHeaders` is unset by default, and then every behavior attaches the managed policy and no custom policy is created. With it set, nothing is built if every behavior sets its own policy, or opts out with `responseHeadersPolicy: undefined`. A policy may hold 10 custom headers by default; above that the builder warns at synth, with the id `RESPONSE_HEADERS_QUOTA_WARNING_ID` to acknowledge if your quota has been raised.
+
+For a behavior that needs different headers, build a `ResponseHeadersPolicy` yourself and set it as that behavior's `responseHeadersPolicy`. Start it from `SECURITY_HEADERS_BEHAVIOR`, the managed policy's headers as data, rather than copying them:
+
+```ts
+import { SECURITY_HEADERS_BEHAVIOR } from "@composurecdk/cloudfront";
+import { ResponseHeadersPolicy } from "aws-cdk-lib/aws-cloudfront";
+
+const apiHeaders = new ResponseHeadersPolicy(stack, "ApiHeaders", {
+  securityHeadersBehavior: SECURITY_HEADERS_BEHAVIOR,
+  customHeadersBehavior: {
+    customHeaders: [{ header: "Cache-Control", value: "no-store", override: true }],
+  },
+});
+```
+
+`SECURITY_HEADERS_BEHAVIOR` is a copy, so it would not follow AWS if the managed policy changed.
 
 ### Access logging
 

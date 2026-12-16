@@ -10,6 +10,10 @@ import {
   type IOpenIdConnectProviderBuilder,
 } from "./open-id-connect-provider-builder.js";
 import {
+  createOidcProviderNativeBuilder,
+  type IOidcProviderNativeBuilder,
+} from "./oidc-provider-native-builder.js";
+import {
   openIdConnectPrincipal,
   type OpenIdConnectPrincipalOptions,
 } from "./open-id-connect-principal.js";
@@ -20,7 +24,8 @@ import {
  * GitHub-specific surface isolated from the general IAM API.
  *
  * These helpers layer the GitHub constants on the general OIDC primitives
- * ({@link createOpenIdConnectProviderBuilder}, {@link openIdConnectPrincipal})
+ * ({@link createOidcProviderNativeBuilder}, {@link createOpenIdConnectProviderBuilder},
+ * {@link openIdConnectPrincipal})
  * so consumers stop hand-rolling the security-critical trust policy.
  *
  * @example
@@ -29,14 +34,14 @@ import {
  * import {
  *   createRoleBuilder,
  *   githubActions,
- *   type OpenIdConnectProviderBuilderResult,
+ *   type OidcProviderNativeBuilderResult,
  * } from "@composurecdk/iam";
  *
  * compose(
  *   {
- *     github: githubActions.provider(),
+ *     github: githubActions.nativeProvider(),
  *     deployRole: createRoleBuilder().assumedBy(
- *       ref("github", (r: OpenIdConnectProviderBuilderResult) =>
+ *       ref("github", (r: OidcProviderNativeBuilderResult) =>
  *         githubActions.principal({
  *           owner: "acme",
  *           repo: "app",
@@ -207,11 +212,28 @@ export function principal(opts: PrincipalOptions): OpenIdConnectPrincipal {
  * reference it with {@link importProvider} instead of building a second.
  *
  * Make it a component of the `compose()` that uses it: see the module example.
+ * For a new provider, prefer {@link nativeProvider}, which declares the native
+ * `AWS::IAM::OIDCProvider` with no custom-resource Lambda.
  */
 export function provider(): IOpenIdConnectProviderBuilder {
   return createOpenIdConnectProviderBuilder()
     .url(GITHUB_OIDC_URL)
     .clientIds([GITHUB_OIDC_AUDIENCE]);
+}
+
+/**
+ * A {@link createOidcProviderNativeBuilder | native provider builder} preset
+ * with the GitHub Actions issuer URL and audience. Every value stays
+ * overridable via the fluent API.
+ *
+ * Not a drop-in replacement for {@link provider} in a deployed stack: the
+ * resource type changes, so CloudFormation would try to create a second
+ * provider for the same URL. Migrate as the package README describes.
+ *
+ * Requires `aws-cdk-lib` 2.200.0 or later.
+ */
+export function nativeProvider(): IOidcProviderNativeBuilder {
+  return createOidcProviderNativeBuilder().url(GITHUB_OIDC_URL).clientIds([GITHUB_OIDC_AUDIENCE]);
 }
 
 /**

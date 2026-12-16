@@ -25,6 +25,13 @@ export {
   type OpenIdConnectProviderBuilderResult,
 } from "./open-id-connect-provider-builder.js";
 export {
+  createOidcProviderNativeBuilder,
+  type IOidcProviderNativeBuilder,
+  type OidcProviderNativeBuilderProps,
+  type OidcProviderNativeBuilderResult,
+} from "./oidc-provider-native-builder.js";
+export { OIDC_PROVIDER_NATIVE_DEFAULTS } from "./oidc-provider-native-defaults.js";
+export {
   openIdConnectPrincipal,
   oidcClaim,
   type ConditionOperator,

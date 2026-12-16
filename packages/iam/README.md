@@ -110,12 +110,12 @@ Build (or import) a provider, then scope a role's trust policy with `openIdConne
 
 ```ts
 import {
-  createOpenIdConnectProviderBuilder,
+  createOidcProviderNativeBuilder,
   openIdConnectPrincipal,
   createRoleBuilder,
 } from "@composurecdk/iam";
 
-const { provider } = createOpenIdConnectProviderBuilder()
+const { provider } = createOidcProviderNativeBuilder()
   .url("https://oidc.example.com")
   .clientIds(["sts.amazonaws.com"])
   .build(stack, "OidcProvider");
@@ -162,9 +162,14 @@ openIdConnectPrincipal({
 });
 ```
 
-The builder wraps the L2 [OpenIdConnectProvider](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam.OpenIdConnectProvider.html), which auto-fetches the provider's root-CA thumbprint, so a URL and audience are usually all you need.
+### Choosing a provider builder
 
-`provider` takes whatever CDK's own `OpenIdConnectPrincipal` takes, so on a current `aws-cdk-lib` an [`OidcProviderNative`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam.OidcProviderNative.html) works as well. It maps straight onto `AWS::IAM::OIDCProvider` with no custom-resource Lambda, and IAM no longer needs a thumbprint for most issuers, so prefer it when you do not need the builder.
+There are two, and `provider` above takes what either builds, or an imported provider:
+
+- **`createOidcProviderNativeBuilder()`** wraps CDK's [`OidcProviderNative`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam.OidcProviderNative.html), which declares the native `AWS::IAM::OIDCProvider` resource. IAM fetches the thumbprint itself, so a URL and audience are all you need. Use it for a new provider. It needs `aws-cdk-lib` 2.200.0 or later and throws below that. The rest of the package works on older releases.
+- **`createOpenIdConnectProviderBuilder()`** wraps the L2 [`OpenIdConnectProvider`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam.OpenIdConnectProvider.html), a custom resource that adds a Lambda, its role, and a log group that never expires to the stack. CDK keeps it for backward compatibility only. Keep using it for a provider it already manages, until you migrate ([below](#migrating-to-the-native-provider)).
+
+The native builder takes tags, and retains the provider when it leaves the stack (`OIDC_PROVIDER_NATIVE_DEFAULTS`). A provider is an account singleton that every federated role depends on, so deleting it with whichever stack declared it would lock all of those roles out. The cost is that a retained provider keeps its URL: destroy the stack and deploy it again, and the deploy fails with `EntityAlreadyExists` until you import the provider or delete it by hand. Set `.removalPolicy(RemovalPolicy.DESTROY)` for a short-lived stack.
 
 ### GitHub Actions
 
@@ -175,14 +180,14 @@ import { compose, ref } from "@composurecdk/core";
 import {
   createRoleBuilder,
   githubActions,
-  type OpenIdConnectProviderBuilderResult,
+  type OidcProviderNativeBuilderResult,
 } from "@composurecdk/iam";
 
 compose(
   {
-    github: githubActions.provider(),
+    github: githubActions.nativeProvider(),
     deployRole: createRoleBuilder().assumedBy(
-      ref("github", (r: OpenIdConnectProviderBuilderResult) =>
+      ref("github", (r: OidcProviderNativeBuilderResult) =>
         githubActions.principal({
           owner: "acme",
           repo: "app",
@@ -202,7 +207,23 @@ A role that can deploy should trust only the branches that deploy. Code from a p
 
 `githubActions.principal()` pins the `aud` claim with `StringEquals` and scopes `sub` with `StringLike`, and requires at least one subject — a principal with no `sub` condition would trust every repository on GitHub. Further conditions go in `conditions`, as for `openIdConnectPrincipal()`. Build subjects with `Subject.branch(name)`, `.tag(pattern)`, `.pullRequest()`, `.environment(name)`, or `.custom(suffix)`.
 
+`githubActions.nativeProvider()` presets the issuer URL and audience on the native builder. `githubActions.provider()` does the same on the custom-resource one, and is what a stack built before `nativeProvider()` existed uses. Don't swap one for the other in a deployed stack: see [Migrating to the native provider](#migrating-to-the-native-provider).
+
 Only one GitHub provider is allowed per account; if it already exists, reference it instead of creating a second with `githubActions.importProvider(stack, "GithubOidcProvider")`.
+
+### Migrating to the native provider
+
+Don't replace `githubActions.provider()` with `nativeProvider()` in one step. The resource type changes, so CloudFormation creates the new provider first, and IAM refuses a second provider for the same URL with `EntityAlreadyExists`. Removing the custom resource without retaining it would also have its Lambda delete the live provider: its removal policy is `DESTROY` unless you set one.
+
+Move it across in deploys that each do one thing:
+
+1. **Retain the existing provider.** Set `.removalPolicy(RemovalPolicy.RETAIN)` on `githubActions.provider()`. That setter needs `aws-cdk-lib` 2.237.0 or later; below that, call `applyRemovalPolicy(RemovalPolicy.RETAIN)` on the provider the build returns. Deploy, and check that the template gives the custom resource `DeletionPolicy: Retain`.
+2. **Reference it instead of managing it.** Remove the provider component, and pass `githubActions.importProvider(stack, "GithubOidcProvider")` to the roles that federate with it. Deploy. CloudFormation removes the custom resource, its Lambda and its role, and leaves the provider in place. The roles' trust policies now name the provider's ARN directly, which is the same value as before.
+3. **Optionally, manage it again as a native resource.** `AWS::IAM::OIDCProvider` supports [resource import](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/resource-import-supported-resources.html). An import may change nothing else in the stack, so do it in two deploys:
+   1. Add `githubActions.nativeProvider()` as a component that no role references yet, and run `cdk import`, giving the provider's ARN when it asks. The roles keep using `importProvider()`.
+   2. Point the roles at the native provider through `ref()`, and deploy.
+
+Step 2 is a valid place to stop: the provider is then managed outside CDK, and nothing in the stack depends on the custom resource any more.
 
 ## CDK bootstrap roles
 

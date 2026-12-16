@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { compose, ref } from "@composurecdk/core";
 
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { TEST_ACCOUNT, newStack, testEnv } from "@composurecdk/cdk-testing";
 import { createRoleBuilder } from "../src/role-builder.js";
 import * as githubActions from "../src/github-actions.js";
 import { oidcClaim } from "../src/open-id-connect-principal.js";
+import {
+  oidcProviderNativeClass,
+  type OidcProviderNativeBuilderResult,
+} from "../src/oidc-provider-native-builder.js";
 
 const OIDC_RESOURCE = "Custom::AWSCDKOpenIdConnectProvider";
 const ISSUER_HOST = "token.actions.githubusercontent.com";
@@ -47,6 +52,66 @@ describe("githubActions.provider", () => {
       OIDC_RESOURCE,
       Match.objectLike({ ClientIDList: ["sts.amazonaws.com", "other"] }),
     );
+  });
+});
+
+describe("githubActions.nativeProvider presets", () => {
+  it("sets the GitHub issuer URL and audience on the native builder", () => {
+    const builder = githubActions.nativeProvider();
+    expect(builder.url()).toBe("https://token.actions.githubusercontent.com");
+    expect(builder.clientIds()).toEqual(["sts.amazonaws.com"]);
+  });
+});
+
+describe.runIf(oidcProviderNativeClass() !== undefined)("githubActions.nativeProvider", () => {
+  it("presets the GitHub issuer URL and audience on the native resource", () => {
+    const stack = newStack();
+    githubActions.nativeProvider().build(stack, "GithubOidcProvider");
+
+    const template = Template.fromStack(stack);
+    template.resourceCountIs(OIDC_RESOURCE, 0);
+    template.hasResource("AWS::IAM::OIDCProvider", {
+      Properties: {
+        Url: "https://token.actions.githubusercontent.com",
+        ClientIdList: ["sts.amazonaws.com"],
+      },
+      DeletionPolicy: "Retain",
+    });
+  });
+
+  it("federates a role composed against it", () => {
+    const stack = newStack();
+    compose(
+      {
+        provider: githubActions.nativeProvider(),
+        deployRole: createRoleBuilder().assumedBy(
+          ref("provider", (r: OidcProviderNativeBuilderResult) =>
+            githubActions.principal({
+              owner: "acme",
+              repo: "app",
+              provider: r.provider,
+              subjects: [githubActions.Subject.branch("main")],
+            }),
+          ),
+        ),
+      },
+      { provider: [], deployRole: ["provider"] },
+    ).build(stack, "Ci");
+
+    Template.fromStack(stack).hasResourceProperties("AWS::IAM::Role", {
+      AssumeRolePolicyDocument: Match.objectLike({
+        Statement: [
+          Match.objectLike({
+            Action: "sts:AssumeRoleWithWebIdentity",
+            Principal: { Federated: { Ref: Match.anyValue() } },
+            Condition: {
+              StringEquals: { [`${ISSUER_HOST}:aud`]: "sts.amazonaws.com" },
+              StringLike: { [`${ISSUER_HOST}:sub`]: ["repo:acme/app:ref:refs/heads/main"] },
+            },
+          }),
+        ],
+      }),
+    });
   });
 });
 

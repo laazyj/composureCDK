@@ -35,9 +35,11 @@ export {
   type StandardLoggingS3Destination,
 } from "./standard-logging.js";
 export {
+  createResponseHeadersPolicyBuilder,
   RESPONSE_HEADERS_QUOTA_WARNING_ID,
   type IResponseHeadersPolicyBuilder,
   type ResponseHeadersPolicyBuilderProps,
+  type ResponseHeadersPolicyBuilderResult,
   type SecurityHeadersConfig,
 } from "./response-headers-policy-builder.js";
 export {

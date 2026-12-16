@@ -124,6 +124,21 @@ function assertKeyValueStoreRuntime(
 }
 
 /**
+ * Resolves a behavior's own `responseHeadersPolicy`, which may be a `Ref`.
+ * Returns nothing when the key is absent, so the behavior defaults apply, and
+ * keeps an explicit `undefined`, which clears the default policy as it does
+ * when spread straight into CDK's options.
+ */
+function resolveHeadersPolicy(
+  config: Pick<DefaultBehaviorConfig, "responseHeadersPolicy">,
+  context: Record<string, object>,
+): Pick<BehaviorOptions, "responseHeadersPolicy"> {
+  if (!("responseHeadersPolicy" in config)) return {};
+  const policy = config.responseHeadersPolicy;
+  return { responseHeadersPolicy: policy === undefined ? undefined : resolve(policy, context) };
+}
+
+/**
  * Materializes the default and additional cache behaviors into CDK-ready
  * `BehaviorOptions`, creating any inline CloudFront Functions along the way
  * and producing their path-scoped alarm definitions.
@@ -166,11 +181,12 @@ export function resolveBehaviors(input: ResolveBehaviorsInput): ResolveBehaviors
   };
 
   const defaultAssociations = buildInlineFunctions(null, defaultBehavior?.functions);
-  const userDefaultBehavior = omit(defaultBehavior ?? {}, "functions");
+  const userDefaultBehavior = defaultBehavior ?? {};
 
   const resolvedDefaultBehavior: BehaviorOptions = {
     ...behaviorDefaults,
-    ...userDefaultBehavior,
+    ...omit(userDefaultBehavior, "functions", "responseHeadersPolicy"),
+    ...resolveHeadersPolicy(userDefaultBehavior, context),
     ...(defaultAssociations.length > 0 ? { functionAssociations: defaultAssociations } : {}),
     origin: defaultOrigin,
   };
@@ -181,7 +197,8 @@ export function resolveBehaviors(input: ResolveBehaviorsInput): ResolveBehaviors
     const associations = buildInlineFunctions(pathPattern, config.functions);
     resolvedAdditionalBehaviors[pathPattern] = {
       ...behaviorDefaults,
-      ...omit(config, "functions", "origin"),
+      ...omit(config, "functions", "origin", "responseHeadersPolicy"),
+      ...resolveHeadersPolicy(config, context),
       origin: resolvedOrigin,
       ...(associations.length > 0 ? { functionAssociations: associations } : {}),
     };

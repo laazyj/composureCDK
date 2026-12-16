@@ -161,7 +161,10 @@ export interface InlineFunctionDefinition {
  * builder owns the CloudFront Function constructs so it can emit alarms for
  * them.
  */
-export interface DefaultBehaviorConfig extends Omit<AddBehaviorOptions, "functionAssociations"> {
+export interface DefaultBehaviorConfig extends Omit<
+  AddBehaviorOptions,
+  "functionAssociations" | "responseHeadersPolicy"
+> {
   /**
    * CloudFront Functions to associate with the default behavior. At most one
    * function per {@link FunctionEventType} is allowed.
@@ -169,6 +172,17 @@ export interface DefaultBehaviorConfig extends Omit<AddBehaviorOptions, "functio
    * @default - no functions
    */
   functions?: InlineFunctionDefinition[];
+
+  /**
+   * The response headers policy for this behavior. Accepts a concrete policy
+   * or a {@link Ref} to one, typically the output of a composed
+   * {@link createResponseHeadersPolicyBuilder}, so one policy can be shared
+   * across distributions.
+   *
+   * @default - the distribution's {@link DistributionBuilderProps.responseHeaders}
+   * policy when set, otherwise the managed `ResponseHeadersPolicy.SECURITY_HEADERS`
+   */
+  responseHeadersPolicy?: Resolvable<NonNullable<AddBehaviorOptions["responseHeadersPolicy"]>>;
 }
 
 /**
@@ -181,10 +195,19 @@ export interface DefaultBehaviorConfig extends Omit<AddBehaviorOptions, "functio
  */
 export interface AdditionalBehaviorConfig extends Omit<
   BehaviorOptions,
-  "origin" | "functionAssociations"
+  "origin" | "functionAssociations" | "responseHeadersPolicy"
 > {
   /** The origin for this behavior, concrete or resolved at build time. */
   origin: Resolvable<BehaviorOptions["origin"]>;
+
+  /**
+   * The response headers policy for this behavior, concrete or resolved at
+   * build time; see {@link DefaultBehaviorConfig.responseHeadersPolicy}.
+   *
+   * @default - the distribution's {@link DistributionBuilderProps.responseHeaders}
+   * policy when set, otherwise the managed `ResponseHeadersPolicy.SECURITY_HEADERS`
+   */
+  responseHeadersPolicy?: Resolvable<NonNullable<BehaviorOptions["responseHeadersPolicy"]>>;
 
   /**
    * CloudFront Functions to associate with this behavior. At most one
@@ -326,7 +349,9 @@ export interface DistributionBuilderProps extends Omit<
    * Custom response headers policies count against a quota of 20 per
    * account; managed ones do not. So nothing is built when every behavior
    * sets its own policy, or sets `responseHeadersPolicy: undefined` to have
-   * none.
+   * none. To share one policy between distributions instead, build it with
+   * {@link createResponseHeadersPolicyBuilder} and give each behavior's
+   * `responseHeadersPolicy` a `ref` to it.
    *
    * @default - no custom policy: behaviors use the managed
    * `ResponseHeadersPolicy.SECURITY_HEADERS`
@@ -736,14 +761,14 @@ function buildLogDelivery(
  * Builds the distribution's custom response headers policy from the user's
  * `responseHeaders` callback, unless every behavior sets its own policy: an
  * unattached custom policy still counts against the account quota. A behavior
- * that sets the key, even to `undefined`, counts as setting its own. Pass the
- * build context down, as {@link buildLogDelivery} does.
+ * that sets the key, even to `undefined` or to a `Ref`, counts as setting its
+ * own. Pass the build context down, as {@link buildLogDelivery} does.
  */
 function buildResponseHeadersPolicy(
   scope: Construct,
   id: string,
   configure: (b: IResponseHeadersPolicyBuilder) => IResponseHeadersPolicyBuilder,
-  behaviors: (Pick<AddBehaviorOptions, "responseHeadersPolicy"> | undefined)[],
+  behaviors: (Pick<DefaultBehaviorConfig, "responseHeadersPolicy"> | undefined)[],
   context?: Record<string, object>,
 ): ResponseHeadersPolicy | undefined {
   if (behaviors.every((b) => b !== undefined && Object.hasOwn(b, "responseHeadersPolicy"))) {

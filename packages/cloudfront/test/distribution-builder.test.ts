@@ -5,6 +5,8 @@ import { Key } from "aws-cdk-lib/aws-kms";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import {
+  type AddBehaviorOptions,
+  type BehaviorOptions,
   CachePolicy,
   type Distribution,
   type DistributionProps,
@@ -17,15 +19,21 @@ import {
 import { Metric } from "aws-cdk-lib/aws-cloudwatch";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { buildFixture } from "@composurecdk/cdk-testing";
-import { ref } from "@composurecdk/core";
+import { compose, ref } from "@composurecdk/core";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
 import { type BucketBuilderResult } from "@composurecdk/s3";
 import {
+  type AdditionalBehaviorConfig,
   createDistributionBuilder,
+  type DefaultBehaviorConfig,
   type DistributionBuilderProps,
   type InlineFunctionDefinition,
 } from "../src/distribution-builder.js";
-import type { IResponseHeadersPolicyBuilder } from "../src/response-headers-policy-builder.js";
+import {
+  createResponseHeadersPolicyBuilder,
+  type IResponseHeadersPolicyBuilder,
+  type ResponseHeadersPolicyBuilderResult,
+} from "../src/response-headers-policy-builder.js";
 
 const buildAndSynth = buildFixture(createDistributionBuilder, "TestDistribution");
 
@@ -57,6 +65,13 @@ describe("DistributionBuilder", () => {
     it("accept every key-value store CDK's own FunctionProps accepts (type-level guard)", () => {
       const _keyValueStore: NonNullable<InlineFunctionDefinition["keyValueStore"]> =
         undefined as unknown as NonNullable<FunctionProps["keyValueStore"]>;
+    });
+
+    it("accept every response headers policy CDK's own behavior options accept (type-level guard)", () => {
+      const _default: NonNullable<DefaultBehaviorConfig["responseHeadersPolicy"]> =
+        undefined as unknown as NonNullable<AddBehaviorOptions["responseHeadersPolicy"]>;
+      const _additional: NonNullable<AdditionalBehaviorConfig["responseHeadersPolicy"]> =
+        undefined as unknown as NonNullable<BehaviorOptions["responseHeadersPolicy"]>;
     });
   });
 
@@ -828,6 +843,114 @@ describe("DistributionBuilder", () => {
         },
       });
       expect(result.responseHeadersPolicy).toBeUndefined();
+    });
+
+    it("keeps an explicit undefined policy, which leaves the behavior without one", () => {
+      const { template } = buildAndSynth((b, stack) =>
+        b
+          .origin(withBucketOrigin(stack))
+          .defaultBehavior({ responseHeadersPolicy: undefined })
+          .behavior("/api/*", { origin: pathOrigin, responseHeadersPolicy: undefined }),
+      );
+
+      expect(policyIds(template)).toStrictEqual([undefined, undefined]);
+    });
+
+    describe("a behavior's policy by ref", () => {
+      const sharedHeaders = ref(
+        "headers",
+        (r: ResponseHeadersPolicyBuilderResult) => r.responseHeadersPolicy,
+      );
+
+      function newStack(): Stack {
+        return new Stack(new App(), "TestStack");
+      }
+
+      function site(origin: HttpOrigin) {
+        return createDistributionBuilder()
+          .origin(origin)
+          .accessLogs(false)
+          .defaultBehavior({ responseHeadersPolicy: sharedHeaders });
+      }
+
+      it("resolves a ref to a composed response headers policy", () => {
+        const stack = newStack();
+        compose(
+          {
+            headers: createResponseHeadersPolicyBuilder().customHeader("Cache-Control", REVALIDATE),
+            site: site(new HttpOrigin("a.example.com")),
+          },
+          { headers: [], site: ["headers"] },
+        ).build(stack, "Sites");
+
+        const template = Template.fromStack(stack);
+        template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 1);
+        template.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
+          ResponseHeadersPolicyConfig: Match.objectLike({
+            CustomHeadersConfig: {
+              Items: [{ Header: "Cache-Control", Value: REVALIDATE, Override: false }],
+            },
+          }),
+        });
+        expect(policyIds(template)).toStrictEqual([customPolicyRef(template)]);
+      });
+
+      it("shares one policy between two distributions", () => {
+        const stack = newStack();
+        compose(
+          {
+            headers: createResponseHeadersPolicyBuilder().customHeader("Cache-Control", REVALIDATE),
+            siteA: site(new HttpOrigin("a.example.com")),
+            siteB: site(new HttpOrigin("b.example.com")),
+          },
+          { headers: [], siteA: ["headers"], siteB: ["headers"] },
+        ).build(stack, "Sites");
+
+        const template = Template.fromStack(stack);
+        template.resourceCountIs("AWS::CloudFront::Distribution", 2);
+        template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 1);
+        template.allResourcesProperties("AWS::CloudFront::Distribution", {
+          DistributionConfig: Match.objectLike({
+            DefaultCacheBehavior: Match.objectLike({
+              ResponseHeadersPolicyId: customPolicyRef(template),
+            }),
+          }),
+        });
+      });
+
+      it("resolves a ref on a path behavior", () => {
+        const stack = newStack();
+        createDistributionBuilder()
+          .origin(withBucketOrigin(stack))
+          .accessLogs(false)
+          .behavior("/api/*", { origin: pathOrigin, responseHeadersPolicy: sharedHeaders })
+          .build(stack, "TestDistribution", {
+            headers: {
+              responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
+            },
+          });
+
+        expect(policyIds(Template.fromStack(stack))).toStrictEqual([MANAGED_ID, CORS_ID]);
+      });
+
+      it("counts as the behavior's own policy, so responseHeaders builds nothing", () => {
+        const stack = newStack();
+        const result = createDistributionBuilder()
+          .origin(withBucketOrigin(stack))
+          .accessLogs(false)
+          .responseHeaders(revalidate)
+          .defaultBehavior({ responseHeadersPolicy: sharedHeaders })
+          .build(stack, "TestDistribution", {
+            headers: {
+              responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
+            },
+          });
+
+        const template = Template.fromStack(stack);
+        template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 0);
+        expect(policyIds(template)).toStrictEqual([CORS_ID]);
+        expect(result.responseHeadersPolicy).toBeUndefined();
+      });
     });
   });
 

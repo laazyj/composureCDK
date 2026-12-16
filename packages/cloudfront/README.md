@@ -4,7 +4,7 @@
 
 CloudFront builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
-This package provides a fluent builder for CloudFront distributions with secure, AWS-recommended defaults, and builders for the resources around one: its alarms in `us-east-1`, its standard logging (v2) delivery, and KeyValueStores for its functions. It wraps the CDK [Distribution](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cloudfront.Distribution.html) construct — refer to the CDK documentation for the full set of configurable properties.
+This package provides a fluent builder for CloudFront distributions with secure, AWS-recommended defaults, and builders for the resources around one: its alarms in `us-east-1`, its standard logging (v2) delivery, KeyValueStores for its functions, and response headers policies to share between distributions. It wraps the CDK [Distribution](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cloudfront.Distribution.html) construct — refer to the CDK documentation for the full set of configurable properties.
 
 ## Distribution Builder
 
@@ -50,6 +50,8 @@ compose(
   { waf: [], cdn: ["waf"] },
 ).build(usEast1Stack, "Website");
 ```
+
+A behavior's `responseHeadersPolicy` takes a `Ref` as well, so a response headers policy can be shared between distributions; see [A response headers policy as a component](#a-response-headers-policy-as-a-component).
 
 ## Secure Defaults
 
@@ -126,7 +128,44 @@ The callback receives a response headers policy builder that starts from the man
 
 **Custom policies count against a quota of 20 per account**; managed ones do not ([CloudFront quotas](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-limits.html#limits-policies)). So `responseHeaders` is unset by default, and then every behavior attaches the managed policy and no custom policy is created. With it set, nothing is built if every behavior sets its own policy, or opts out with `responseHeadersPolicy: undefined`. A policy may hold 10 custom headers by default; above that the builder warns at synth, with the id `RESPONSE_HEADERS_QUOTA_WARNING_ID` to acknowledge if your quota has been raised.
 
-For a behavior that needs different headers, build a `ResponseHeadersPolicy` yourself and set it as that behavior's `responseHeadersPolicy`. Start it from `SECURITY_HEADERS_BEHAVIOR`, the managed policy's headers as data, rather than copying them:
+#### A response headers policy as a component
+
+`createResponseHeadersPolicyBuilder()` is the builder `responseHeaders` hands its callback, as a component of its own: the same defaults, the same `.customHeader(...)` and the same header-by-header `.securityHeadersBehavior({...})`. A behavior's `responseHeadersPolicy` takes a `Ref` to it, on `.defaultBehavior({...})` and on `.behavior(pathPattern, {...})` alike, so one policy can serve several distributions:
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import {
+  createDistributionBuilder,
+  createResponseHeadersPolicyBuilder,
+  type ResponseHeadersPolicyBuilderResult,
+} from "@composurecdk/cloudfront";
+
+const headers = ref("headers", (r: ResponseHeadersPolicyBuilderResult) => r.responseHeadersPolicy);
+
+compose(
+  {
+    headers: createResponseHeadersPolicyBuilder().customHeader(
+      "Cache-Control",
+      "public, max-age=0, must-revalidate",
+    ),
+    siteA: createDistributionBuilder()
+      .origin(originA)
+      .defaultBehavior({ responseHeadersPolicy: headers }),
+    siteB: createDistributionBuilder()
+      .origin(originB)
+      .defaultBehavior({ responseHeadersPolicy: headers }),
+  },
+  { headers: [], siteA: ["headers"], siteB: ["headers"] },
+).build(stack, "Sites");
+```
+
+One policy can be attached to up to 100 distributions, while each distribution's `responseHeaders` builds a policy of its own against the quota of 20. So:
+
+- **One distribution, the same headers on every behavior:** use `responseHeaders`. It needs no wiring, and it builds nothing when every behavior has its own policy.
+- **Several distributions with the same headers**, such as several sites, or several environments in one account: build the policy once with `createResponseHeadersPolicyBuilder()` and pass each behavior a `ref` to it.
+- **One path behavior with different headers:** build a second policy with `createResponseHeadersPolicyBuilder()`, and give that behavior a `ref` to it. A behavior given a `ref` has its own policy, so `responseHeaders`, if set, still applies to the others.
+
+Outside a composed system, a behavior's `responseHeadersPolicy` also takes a concrete policy. To build one by hand, start it from `SECURITY_HEADERS_BEHAVIOR`, the managed policy's headers as data, rather than copying them:
 
 ```ts
 import { SECURITY_HEADERS_BEHAVIOR } from "@composurecdk/cloudfront";

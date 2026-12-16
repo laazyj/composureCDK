@@ -165,6 +165,17 @@ Resources:
               - rds:DescribeDBClusters
             Resource: "*"
 
+          # CloudFront — read-only, for security-headers-drift.yml, which
+          # compares SECURITY_HEADERS_BEHAVIOR in @composurecdk/cloudfront with
+          # the managed SecurityHeadersPolicy. Managed policies belong to AWS,
+          # not to this account, so they have no ARN here to scope to, and
+          # Resource is "*".
+          - Sid: CloudFrontResponseHeadersPolicyRead
+            Effect: Allow
+            Action:
+              - cloudfront:GetResponseHeadersPolicy
+            Resource: "*"
+
           # SSM Run Command — the Neptune smoke test SSMs to the bastion and
           # runs a SigV4-signed OpenCypher health query against the cluster.
           # SendCommand is granted across two resource scopes: the AWS-managed

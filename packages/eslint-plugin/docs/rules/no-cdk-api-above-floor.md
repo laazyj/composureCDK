@@ -59,6 +59,7 @@ Each entry is a fact about `aws-cdk-lib`, not a policy about a package. Every ve
 | `Annotations.addWarningV2`                         | 2.93.0  | `addWarning`, or feature-detect `addWarningV2` and fall back — `@composurecdk/cloudformation`'s template-text policy. |
 | `Annotations` from `aws-cdk-lib/assertions`        | 2.10.0  | The construct metadata it reads: `node.metadata` entries of type `aws:cdk:warning` or `aws:cdk:error`.                |
 | `IStackSynthesizer.bootstrapQualifier`             | 2.54.0  | `node.tryGetContext(BOOTSTRAP_QUALIFIER_CONTEXT)`, or take the qualifier as an option.                                |
+| `OidcProviderNative` from `aws-cdk-lib/aws-iam`    | 2.200.0 | `OpenIdConnectProvider`, or read it off the `aws-iam` namespace inside a feature-detection guard — see below.         |
 
 The `isCfn*` guards shipped on every generated L1 in 2.231.0 (2.230.0 lacks them); see issue #146. `isCfnResource` and `isCfnElement` are explicitly allowed: they are core, predate every floor, and `isCfnResource` is the portable replacement.
 
@@ -94,5 +95,13 @@ if (typeof annotations.addWarningV2 === "function") {
 ```
 
 A banned **export** is matched where it is imported by name (type-only imports included — the floor's typecheck rejects those too) and where it is read off a namespace for its module: `import * as assertions from "aws-cdk-lib/assertions"`, the root's `assertions` re-export, or `cdk.assertions`.
+
+A namespace read guarded the same way as a member is not reported. A named import always is, even guarded: a missing named export fails ESM linking before any guard runs. For the floor's typecheck, cast the namespace to a type that declares the export optional, as `@composurecdk/iam` does for `OidcProviderNative`:
+
+```ts
+typeof (iam as IamNamespace).OidcProviderNative === "function"
+  ? (iam as IamNamespace).OidcProviderNative
+  : undefined;
+```
 
 Resolution runs through ESLint's scope manager, so a local shadowing the import name (a parameter called `CfnAlarm`, say) is correctly treated as a non-CDK binding. TS-only wrappers (`as`, `satisfies`, `!`, angle-bracket assertion) are unwrapped so they cannot smuggle a call past the rule. For a static member, a call in the chain — `Stack.of(x).isCfnY()` — breaks the root link, since that reads a runtime value rather than the import.

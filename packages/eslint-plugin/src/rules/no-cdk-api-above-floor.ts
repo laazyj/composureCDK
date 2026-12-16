@@ -106,6 +106,15 @@ const BANNED_EXPORTS: readonly BannedExport[] = [
       "the construct metadata it reads — `node.metadata` entries of type `aws:cdk:warning` or " +
       "`aws:cdk:error`",
   },
+  {
+    module: "aws-cdk-lib/aws-iam",
+    name: "OidcProviderNative",
+    label: "`OidcProviderNative` from `aws-cdk-lib/aws-iam`",
+    since: "2.200.0",
+    use:
+      "`OpenIdConnectProvider`, or read it off the `aws-iam` namespace inside a " +
+      '`typeof … === "function"` guard; a named import fails ESM linking even when guarded',
+  },
 ];
 
 /**
@@ -164,7 +173,8 @@ function chainSource(
  * True when `read` is feature detection, or runs only once feature detection
  * has passed: the operand of `typeof`, or inside the branch a
  * `typeof <read> === "function"` test guards — an `if` or `?:` consequent, or
- * the right of `&&`. Either is safe on a CDK that lacks the member.
+ * the right of `&&`. Either is safe on a CDK that lacks the member. `read` is a
+ * banned member, or a banned export read off its module's namespace.
  *
  * The guard must test the same read, matched by its receiver's source text and
  * member name, in the same function.
@@ -310,7 +320,7 @@ export const rule: Rule.RuleModule = {
         const scope = ctx.sourceCode.getScope(node);
 
         if (exported !== undefined && namespaceModule(scope, node.object) === exported.module) {
-          report(property, exported);
+          if (!isFeatureDetected(ctx.sourceCode, node, property.name)) report(property, exported);
           return;
         }
 

@@ -236,6 +236,34 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
         const a = assertions.Annotations;
       `,
     },
+    {
+      name: "OidcProviderNative at a floor that already has it",
+      code: `
+        import { OidcProviderNative } from "aws-cdk-lib/aws-iam";
+        new OidcProviderNative(scope, "Provider", { url });
+      `,
+      options: [{ floor: "2.200.0" }],
+    },
+    {
+      name: "OidcProviderNative feature-detected off a cast namespace, in a ternary",
+      code: `
+        import * as iam from "aws-cdk-lib/aws-iam";
+        const ctor =
+          typeof (iam as Record<string, unknown>).OidcProviderNative === "function"
+            ? ((iam as Record<string, unknown>).OidcProviderNative as Ctor)
+            : undefined;
+      `,
+      options: [{ floor: "2.26.0" }],
+    },
+    {
+      name: "OidcProviderNative feature-detected off the whole-library namespace, in an if",
+      code: `
+        import * as cdk from "aws-cdk-lib";
+        if (typeof cdk.aws_iam.OidcProviderNative === "function") {
+          new cdk.aws_iam.OidcProviderNative(scope, "Provider", { url });
+        }
+      `,
+    },
   ],
   invalid: [
     {
@@ -493,6 +521,34 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       code: `
         import * as cdk from "aws-cdk-lib";
         cdk.assertions.Annotations.fromStack(stack);
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      // A named import fails ESM linking before any guard runs.
+      name: "a named import of OidcProviderNative below 2.200.0, even when guarded",
+      code: `
+        import { OidcProviderNative } from "aws-cdk-lib/aws-iam";
+        if (typeof OidcProviderNative === "function") new OidcProviderNative(scope, "P", { url });
+      `,
+      options: [{ floor: "2.199.0" }],
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "OidcProviderNative off a `* as` aws-iam namespace, unguarded",
+      code: `
+        import * as iam from "aws-cdk-lib/aws-iam";
+        const ctor = (iam as Record<string, unknown>).OidcProviderNative as Ctor | undefined;
+      `,
+      options: [{ floor: "2.26.0" }],
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "OidcProviderNative guarded on a different namespace than it is read from",
+      code: `
+        import * as iam from "aws-cdk-lib/aws-iam";
+        import * as cdk from "aws-cdk-lib";
+        if (typeof iam.OidcProviderNative === "function") new cdk.aws_iam.OidcProviderNative(s, "P", p);
       `,
       errors: [{ messageId: "aboveFloor" }],
     },

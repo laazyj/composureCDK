@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { App, Lazy, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
-import * as iam from "aws-cdk-lib/aws-iam";
 import { OpenIdConnectProvider } from "aws-cdk-lib/aws-iam";
-import type { Construct } from "constructs";
 import { createRoleBuilder } from "../src/role-builder.js";
+import { oidcProviderNativeClass } from "../src/oidc-provider-native-builder.js";
 import {
   oidcClaim,
   openIdConnectPrincipal,
@@ -13,16 +12,9 @@ import {
 
 type Provider = OpenIdConnectPrincipalOptions["provider"];
 
-// OidcProviderNative postdates this package's aws-cdk-lib floor, so probe for it
-// rather than import it, and describe it structurally: the floor's suite both
-// typechecks and runs against a CDK that has no such export.
-type ProviderConstructor = new (
-  scope: Construct,
-  id: string,
-  props: { url: string; clientIds?: string[] },
-) => Provider;
-const OidcProviderNative = (iam as Record<string, unknown>).OidcProviderNative as
-  ProviderConstructor | undefined;
+// OidcProviderNative postdates this package's aws-cdk-lib floor, so it is
+// probed for rather than imported; undefined on a CDK without it.
+const OidcProviderNative = oidcProviderNativeClass();
 
 const PROVIDER_ARN = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com";
 const ISSUER_HOST = "token.actions.githubusercontent.com";

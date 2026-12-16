@@ -108,16 +108,23 @@ type NativeProviderConstructor = new (
   props: Omit<OidcProviderNativeBuilderProps, "removalPolicy"> & { url: string },
 ) => OidcProviderNativeBuilderResult["provider"];
 
+/** The `aws-iam` namespace, with the export that may be missing from it. */
+interface IamNamespace {
+  OidcProviderNative?: NativeProviderConstructor;
+}
+
 /**
  * CDK's `OidcProviderNative` class, or `undefined` on an `aws-cdk-lib` older
- * than 2.200.0. Read off the namespace rather than imported by name: a missing
+ * than 2.200.0. Read off the namespace, inside the guard that
+ * `no-cdk-api-above-floor` looks for, rather than imported by name: a missing
  * named export fails ESM linking, which would break the whole package.
  *
  * @internal
  */
 export function oidcProviderNativeClass(): NativeProviderConstructor | undefined {
-  const ctor = (iam as Record<string, unknown>).OidcProviderNative;
-  return typeof ctor === "function" ? (ctor as NativeProviderConstructor) : undefined;
+  return typeof (iam as IamNamespace).OidcProviderNative === "function"
+    ? (iam as IamNamespace).OidcProviderNative
+    : undefined;
 }
 
 class OidcProviderNativeBuilder implements Lifecycle<OidcProviderNativeBuilderResult> {

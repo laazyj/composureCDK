@@ -1,3 +1,15 @@
+## 0.18.1 (2026-12-16)
+
+### 🚀 Features
+
+- **cloudfront:** extend the default security headers instead of replacing them ([#1034](https://github.com/laazyj/composureCDK/pull/1034))
+- **cloudfront:** share a response headers policy across distributions by ref ([#1035](https://github.com/laazyj/composureCDK/pull/1035), [#1033](https://github.com/laazyj/composureCDK/issues/1033))
+- **iam:** add a builder for the native OIDC provider ([#1044](https://github.com/laazyj/composureCDK/pull/1044), [#1036](https://github.com/laazyj/composureCDK/issues/1036))
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.18.0 (2026-12-15)
 
 ### 🚀 Features

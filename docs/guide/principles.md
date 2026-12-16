@@ -229,9 +229,9 @@ Declare permissions on the grantee's builder with the library's typed grants. Wh
 
 ### VOCAB-2: Grant the narrowest action, on the narrowest resources, that the code needs
 
-When the library adds a narrower verb, sweep every grantee for over-grants, not just the line you came to change. Scope resources too: no account or region wildcard in an ARN the code reaches in one account. A role that unreviewed code can assume, such as a pull request's `cdk diff`, gets read and lookup access only.
+When the library adds a narrower verb, sweep every grantee for over-grants, not just the line you came to change. Scope resources too: no account or region wildcard in an ARN the code reaches in one account, whether in the ARN's own fields or in a name that encodes them. Size a role's grants to the least-reviewed code its trust policy admits. Only the trust policy limits who can assume it: a check on the caller's side is no boundary when that code can change it, as a GitHub workflow's `if:` can, because on `pull_request` the workflow file is the pull request's own. So the role that deploys trusts only the branches that deploy, and a role pull requests can assume gets read and lookup access only, such as CDK's lookup role.
 
-`core` · `established`
+`core` · `established` · see: [GitHub Actions](../../packages/iam/README.md#github-actions), [CDK bootstrap roles](../../packages/iam/README.md#cdk-bootstrap-roles)
 
 ### VOCAB-3: Work with refs through `ref`, `Ref<T>.map()`, `combine()` and `dependsOn()`
 

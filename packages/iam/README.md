@@ -260,7 +260,7 @@ createRoleBuilder()
   .grant(cdkBootstrapGrants.assume(["lookup"], { regions }));
 ```
 
-The roles are `deploy`, `file-publishing`, `image-publishing` and `lookup`. Name only those the job uses: `image-publishing` only for an app with container image assets. `lookup` is read-only and can't decrypt with KMS, so it is the one to give a role that unreviewed code can assume. A change-set `cdk diff` needs `deploy`, so that role runs a template-only diff instead. `cfn-exec` isn't offered, because CloudFormation assumes it, not CI.
+The roles are `deploy`, `file-publishing`, `image-publishing` and `lookup`. Name only those the job uses: `image-publishing` only for an app with container image assets. `lookup` is read-only and can't decrypt with KMS, so it is the one to give a role that unreviewed code can assume. A change-set `cdk diff` needs `deploy`, so that role runs a template-only diff instead. That diff doesn't show what CloudFormation will replace; diff the synthesized templates for that ([PATH-2](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-2-prove-a-layout-refactor-is-a-pure-refactor)). `cfn-exec` isn't offered, because CloudFormation assumes it, not CI.
 
 The grant gives one exact ARN for each role, account and region:
 

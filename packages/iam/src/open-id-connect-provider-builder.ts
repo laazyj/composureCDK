@@ -1,6 +1,7 @@
 import { OpenIdConnectProvider, type OpenIdConnectProviderProps } from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 import { Builder, type IBuilder, type Lifecycle } from "@composurecdk/core";
+import { requireIssuerUrl } from "./oidc-issuer-url.js";
 
 /**
  * Configuration properties for the {@link createOpenIdConnectProviderBuilder | OIDC provider builder}.
@@ -33,6 +34,10 @@ export interface OpenIdConnectProviderBuilderResult {
  * root-CA thumbprint when none is supplied — so the common case requires only
  * a URL and audience.
  *
+ * For a new provider, prefer {@link createOidcProviderNativeBuilder}: it
+ * declares the native `AWS::IAM::OIDCProvider`, with no custom-resource
+ * Lambda. Keep this builder for a provider it already manages.
+ *
  * @see https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc.html
  *
  * @example
@@ -58,22 +63,8 @@ class OpenIdConnectProviderBuilder implements Lifecycle<OpenIdConnectProviderBui
   props: Partial<OpenIdConnectProviderBuilderProps> = {};
 
   build(scope: Construct, id: string): OpenIdConnectProviderBuilderResult {
-    const { url, ...rest } = this.props;
-
-    if (!url) {
-      throw new Error(
-        `OpenIdConnectProviderBuilder "${id}": url(...) must be called before build(). ` +
-          `An OIDC provider requires the issuer URL (the \`iss\` claim of its tokens).`,
-      );
-    }
-
-    if (!url.startsWith("https://")) {
-      throw new Error(
-        `OpenIdConnectProviderBuilder "${id}": url must begin with "https://" (got "${url}"). ` +
-          `See https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html`,
-      );
-    }
-
+    const { url: rawUrl, ...rest } = this.props;
+    const url = requireIssuerUrl("OpenIdConnectProviderBuilder", id, rawUrl);
     const provider = new OpenIdConnectProvider(scope, id, { ...rest, url });
     return { provider };
   }

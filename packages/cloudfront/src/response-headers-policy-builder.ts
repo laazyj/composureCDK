@@ -37,8 +37,9 @@ export type SecurityHeadersConfig = {
 };
 
 /**
- * Configuration properties for the response headers policy builder that
- * {@link DistributionBuilderProps.responseHeaders} hands its callback.
+ * Configuration properties for the response headers policy builder, standalone
+ * ({@link createResponseHeadersPolicyBuilder}) or as handed to the
+ * {@link DistributionBuilderProps.responseHeaders} callback.
  *
  * The CDK {@link ResponseHeadersPolicyProps}, with `securityHeadersBehavior`
  * merged over the defaults instead of replacing them. Custom headers are added
@@ -67,8 +68,8 @@ export interface ResponseHeadersPolicyBuilderResult {
  * A fluent builder for a CloudFront response headers policy that starts from
  * the headers of CloudFront's managed `SecurityHeadersPolicy`
  * ({@link SECURITY_HEADERS_BEHAVIOR}), so a policy can add to them rather
- * than restate them. {@link DistributionBuilderProps.responseHeaders} hands
- * one to its callback.
+ * than restate them. Created by {@link createResponseHeadersPolicyBuilder},
+ * and handed to the {@link DistributionBuilderProps.responseHeaders} callback.
  */
 // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::CloudFront::ResponseHeadersPolicy has no Tags property
 export type IResponseHeadersPolicyBuilder = IBuilder<
@@ -156,18 +157,41 @@ function mergeSecurityHeaders(
  *
  * The builder adds to those headers rather than replacing them: custom headers
  * come from {@link IResponseHeadersPolicyBuilder.customHeader}, and
- * `securityHeadersBehavior` merges header by header. The policy it builds is a
- * custom policy, so it counts against CloudFront's quota of 20 per account.
+ * `securityHeadersBehavior` merges header by header. It is the same builder
+ * {@link DistributionBuilderProps.responseHeaders} hands its callback, as a
+ * component of its own: a behavior's `responseHeadersPolicy` takes a `Ref` to
+ * it, so one policy can serve several distributions.
+ *
+ * The policy it builds is a custom policy, so it counts against CloudFront's
+ * quota of 20 custom response headers policies per account; managed policies
+ * such as `ResponseHeadersPolicy.SECURITY_HEADERS` do not. One policy can be
+ * attached to up to 100 distributions, so build it once and share it rather
+ * than building one per distribution.
  *
  * @returns A fluent builder for a CloudFront response headers policy.
  *
- * @example
+ * @example Share one policy between two distributions.
  * ```ts
- * const headers = createResponseHeadersPolicyBuilder()
- *   .comment("Security headers, plus revalidation for error pages")
- *   .customHeader("Cache-Control", "public, max-age=0, must-revalidate");
+ * const headers = ref("headers", (r: ResponseHeadersPolicyBuilderResult) => r.responseHeadersPolicy);
+ *
+ * compose(
+ *   {
+ *     headers: createResponseHeadersPolicyBuilder().customHeader(
+ *       "Cache-Control",
+ *       "public, max-age=0, must-revalidate",
+ *     ),
+ *     siteA: createDistributionBuilder()
+ *       .origin(originA)
+ *       .defaultBehavior({ responseHeadersPolicy: headers }),
+ *     siteB: createDistributionBuilder()
+ *       .origin(originB)
+ *       .defaultBehavior({ responseHeadersPolicy: headers }),
+ *   },
+ *   { headers: [], siteA: ["headers"], siteB: ["headers"] },
+ * ).build(stack, "Sites");
  * ```
  *
+ * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-limits.html#limits-policies
  * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/modifying-response-headers.html
  */
 export function createResponseHeadersPolicyBuilder(): IResponseHeadersPolicyBuilder {

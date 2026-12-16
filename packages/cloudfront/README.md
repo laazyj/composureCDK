@@ -140,7 +140,7 @@ const apiHeaders = new ResponseHeadersPolicy(stack, "ApiHeaders", {
 });
 ```
 
-`SECURITY_HEADERS_BEHAVIOR` is a copy, so it would not follow AWS if the managed policy changed.
+`SECURITY_HEADERS_BEHAVIOR` is a copy, so it would not follow AWS if the managed policy changed. A scheduled CI job compares it with the live policy ([docs/ci.md](https://github.com/laazyj/composureCDK/blob/main/docs/ci.md#security-headers-drift)).
 
 ### Access logging
 

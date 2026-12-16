@@ -1,0 +1,12 @@
+{
+  "name": "@composurecdk/cloudfront",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "security-headers:drift": {
+      "command": "node scripts/security-headers-drift.mjs",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

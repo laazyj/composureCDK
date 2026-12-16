@@ -1,9 +1,13 @@
+import { Duration } from "aws-cdk-lib";
 import {
   type AddBehaviorOptions,
   FunctionRuntime,
+  HeadersFrameOption,
+  HeadersReferrerPolicy,
   HttpVersion,
   PriceClass,
   ResponseHeadersPolicy,
+  type ResponseSecurityHeadersBehavior,
   SecurityPolicyProtocol,
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
@@ -28,7 +32,8 @@ export const BEHAVIOR_DEFAULTS: Partial<AddBehaviorOptions> = {
 
   /**
    * Apply the managed security headers policy (HSTS, X-Content-Type-Options,
-   * X-Frame-Options, etc.).
+   * X-Frame-Options, etc.). Its headers are exported as
+   * {@link SECURITY_HEADERS_BEHAVIOR}, for a policy that adds to them.
    * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-response-headers-policies.html
    */
   responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
@@ -158,3 +163,36 @@ export const INLINE_FUNCTION_DEFAULTS: Partial<InlineFunctionDefinition> = {
  * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html#supported-log-file-format
  */
 export const STANDARD_LOGGING_S3_OUTPUT_FORMAT: StandardLoggingOutputFormat = "w3c";
+
+/**
+ * The security headers of CloudFront's managed `SecurityHeadersPolicy`
+ * (`ResponseHeadersPolicy.SECURITY_HEADERS`), as data. A managed policy is
+ * only an id: it can be attached, but not extended. A custom
+ * `ResponseHeadersPolicy` that should keep these headers sets
+ * `securityHeadersBehavior: SECURITY_HEADERS_BEHAVIOR` instead of restating
+ * them, and the distribution builder's `responseHeaders` starts from them.
+ *
+ * This is a copy of the managed policy, so it does not follow AWS if the
+ * managed policy changes; a scheduled CI job compares the two. A behavior
+ * left on the default still attaches the managed policy itself.
+ *
+ * | Header                      | Value                             | Override origin |
+ * | --------------------------- | --------------------------------- | --------------- |
+ * | `Referrer-Policy`           | `strict-origin-when-cross-origin` | No              |
+ * | `Strict-Transport-Security` | `max-age=31536000`                | No              |
+ * | `X-Content-Type-Options`    | `nosniff`                         | Yes             |
+ * | `X-Frame-Options`           | `SAMEORIGIN`                      | No              |
+ * | `X-XSS-Protection`          | `1; mode=block`                   | No              |
+ *
+ * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-response-headers-policies.html#managed-response-headers-policies-security
+ */
+export const SECURITY_HEADERS_BEHAVIOR: ResponseSecurityHeadersBehavior = {
+  contentTypeOptions: { override: true },
+  frameOptions: { frameOption: HeadersFrameOption.SAMEORIGIN, override: false },
+  referrerPolicy: {
+    referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+    override: false,
+  },
+  strictTransportSecurity: { accessControlMaxAge: Duration.days(365), override: false },
+  xssProtection: { protection: true, modeBlock: true, override: false },
+};

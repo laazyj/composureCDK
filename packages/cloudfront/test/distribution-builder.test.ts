@@ -10,6 +10,7 @@ import {
   type DistributionProps,
   type FunctionProps,
   PriceClass,
+  ResponseHeadersPolicy,
   SecurityPolicyProtocol,
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
@@ -24,6 +25,7 @@ import {
   type DistributionBuilderProps,
   type InlineFunctionDefinition,
 } from "../src/distribution-builder.js";
+import type { IResponseHeadersPolicyBuilder } from "../src/response-headers-policy-builder.js";
 
 const buildAndSynth = buildFixture(createDistributionBuilder, "TestDistribution");
 
@@ -663,6 +665,169 @@ describe("DistributionBuilder", () => {
 
       const [, distResource] = distribution;
       expect(distResource.DependsOn).toBeUndefined();
+    });
+  });
+
+  describe("responseHeaders", () => {
+    const MANAGED_ID = ResponseHeadersPolicy.SECURITY_HEADERS.responseHeadersPolicyId;
+    const CORS_ID = ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS.responseHeadersPolicyId;
+    const REVALIDATE = "public, max-age=0, must-revalidate";
+    const pathOrigin = new HttpOrigin("api.example.com");
+    const revalidate = (b: IResponseHeadersPolicyBuilder) =>
+      b.customHeader("Cache-Control", REVALIDATE);
+
+    /** The `ResponseHeadersPolicyId` of the default behavior, then of each path behavior. */
+    function policyIds(template: Template): unknown[] {
+      const [dist] = Object.values(template.findResources("AWS::CloudFront::Distribution")) as [
+        {
+          Properties: {
+            DistributionConfig: {
+              DefaultCacheBehavior: { ResponseHeadersPolicyId: unknown };
+              CacheBehaviors?: { ResponseHeadersPolicyId: unknown }[];
+            };
+          };
+        },
+      ];
+      const config = dist.Properties.DistributionConfig;
+      return [
+        config.DefaultCacheBehavior.ResponseHeadersPolicyId,
+        ...(config.CacheBehaviors ?? []).map((cb) => cb.ResponseHeadersPolicyId),
+      ];
+    }
+
+    /** A `Ref` to the template's one custom response headers policy. */
+    function customPolicyRef(template: Template): { Ref: string | undefined } {
+      return {
+        Ref: Object.keys(template.findResources("AWS::CloudFront::ResponseHeadersPolicy"))[0],
+      };
+    }
+
+    it("leaves every behavior on the managed policy, and builds none, when unset", () => {
+      // Custom policies count against a per-account quota; the default must not spend it.
+      const { template, result } = buildAndSynth((b, stack) =>
+        b.origin(withBucketOrigin(stack)).behavior("/api/*", { origin: pathOrigin }),
+      );
+
+      template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 0);
+      expect(policyIds(template)).toStrictEqual([MANAGED_ID, MANAGED_ID]);
+      expect(MANAGED_ID).toBe("67f7725c-6f97-4210-82d7-5512b31e9d03");
+      expect(result.responseHeadersPolicy).toBeUndefined();
+    });
+
+    it("builds one policy that extends the managed headers, on every behavior", () => {
+      const { template, result } = buildAndSynth((b, stack) =>
+        b
+          .origin(withBucketOrigin(stack))
+          .responseHeaders(revalidate)
+          .behavior("/api/*", { origin: pathOrigin })
+          .behavior("/img/*", { origin: pathOrigin }),
+      );
+
+      template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 1);
+      template.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
+        ResponseHeadersPolicyConfig: {
+          CustomHeadersConfig: {
+            Items: [{ Header: "Cache-Control", Value: REVALIDATE, Override: false }],
+          },
+          SecurityHeadersConfig: {
+            ContentTypeOptions: { Override: true },
+            FrameOptions: { FrameOption: "SAMEORIGIN", Override: false },
+            ReferrerPolicy: { ReferrerPolicy: "strict-origin-when-cross-origin", Override: false },
+            StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, Override: false },
+            XSSProtection: { Protection: true, ModeBlock: true, Override: false },
+          },
+        },
+      });
+      const ref = customPolicyRef(template);
+      expect(ref.Ref).toBeDefined();
+      expect(policyIds(template)).toStrictEqual([ref, ref, ref]);
+      expect(result.responseHeadersPolicy?.node.id).toBe("TestDistributionResponseHeaders");
+    });
+
+    it("keeps the other behavior defaults alongside the custom policy", () => {
+      const { template } = buildAndSynth((b, stack) =>
+        b
+          .origin(withBucketOrigin(stack))
+          .responseHeaders(revalidate)
+          .behavior("/api/*", { origin: pathOrigin }),
+      );
+
+      template.hasResourceProperties("AWS::CloudFront::Distribution", {
+        DistributionConfig: Match.objectLike({
+          DefaultCacheBehavior: Match.objectLike({
+            ViewerProtocolPolicy: "redirect-to-https",
+          }),
+          CacheBehaviors: [
+            Match.objectLike({
+              ViewerProtocolPolicy: "redirect-to-https",
+            }),
+          ],
+        }),
+      });
+    });
+
+    it("yields to the default behavior's own policy", () => {
+      const { template, result } = buildAndSynth((b, stack) =>
+        b
+          .origin(withBucketOrigin(stack))
+          .responseHeaders(revalidate)
+          .defaultBehavior({ responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS })
+          .behavior("/api/*", { origin: pathOrigin }),
+      );
+
+      template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 1);
+      const [defaultId, pathId] = policyIds(template);
+      expect(defaultId).toBe(CORS_ID);
+      expect(pathId).toStrictEqual(customPolicyRef(template));
+      expect(result.responseHeadersPolicy).toBeDefined();
+    });
+
+    it("yields to a path behavior's own policy", () => {
+      const { template } = buildAndSynth((b, stack) =>
+        b.origin(withBucketOrigin(stack)).responseHeaders(revalidate).behavior("/api/*", {
+          origin: pathOrigin,
+          responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
+        }),
+      );
+
+      template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 1);
+      const [defaultId, pathId] = policyIds(template);
+      expect(defaultId).toStrictEqual(customPolicyRef(template));
+      expect(pathId).toBe(CORS_ID);
+    });
+
+    it("builds nothing when every behavior sets its own policy", () => {
+      const { template, result } = buildAndSynth((b, stack) =>
+        b
+          .origin(withBucketOrigin(stack))
+          .responseHeaders(revalidate)
+          .defaultBehavior({ responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS })
+          .behavior("/api/*", {
+            origin: pathOrigin,
+            responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
+          }),
+      );
+
+      template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 0);
+      expect(policyIds(template)).toStrictEqual([CORS_ID, MANAGED_ID]);
+      expect(result.responseHeadersPolicy).toBeUndefined();
+    });
+
+    it("builds nothing when the only behavior opts out with an explicit undefined", () => {
+      const { template, result } = buildAndSynth((b, stack) =>
+        b
+          .origin(withBucketOrigin(stack))
+          .responseHeaders(revalidate)
+          .defaultBehavior({ responseHeadersPolicy: undefined }),
+      );
+
+      template.resourceCountIs("AWS::CloudFront::ResponseHeadersPolicy", 0);
+      template.hasResourceProperties("AWS::CloudFront::Distribution", {
+        DistributionConfig: {
+          DefaultCacheBehavior: { ResponseHeadersPolicyId: Match.absent() },
+        },
+      });
+      expect(result.responseHeadersPolicy).toBeUndefined();
     });
   });
 

@@ -9,6 +9,7 @@ import {
   type FunctionEventType,
   type FunctionProps,
   type FunctionRuntime,
+  type ResponseHeadersPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
 import { Stack } from "aws-cdk-lib";
 import { type Bucket, type IBucket, ObjectOwnership } from "aws-cdk-lib/aws-s3";
@@ -27,10 +28,14 @@ import type {
   DistributionAlarmKey,
   FunctionAlarmConfig,
 } from "./alarm-config.js";
-import { effectiveDistributionDefaults } from "./defaults.js";
+import { BEHAVIOR_DEFAULTS, effectiveDistributionDefaults } from "./defaults.js";
 import { acknowledgeListBucketRisk } from "./list-bucket-acknowledgement.js";
 import { guardOriginObjectExpiration } from "./origin-expiration-guard.js";
 import { resolveBehaviors } from "./resolve-behaviors.js";
+import {
+  createResponseHeadersPolicyBuilder,
+  type IResponseHeadersPolicyBuilder,
+} from "./response-headers-policy-builder.js";
 import { pathPatternSlug } from "./behavior-function-alarms.js";
 import { buildCloudFrontAlarms } from "./cloudfront-alarm-builder.js";
 import {
@@ -306,6 +311,38 @@ export interface DistributionBuilderProps extends Omit<
   defaultBehavior?: DefaultBehaviorConfig;
 
   /**
+   * Adds to the security headers on every behavior that does not set its own
+   * `responseHeadersPolicy`, rather than replacing them.
+   *
+   * The callback receives a response headers policy builder that starts from
+   * the headers of CloudFront's managed `SecurityHeadersPolicy`
+   * ({@link SECURITY_HEADERS_BEHAVIOR}). Add headers with
+   * `.customHeader(header, value, override?)`, and change or drop a security
+   * header with `.securityHeadersBehavior({...})`, which merges header by
+   * header. The distribution builder builds one custom policy from it, with
+   * construct id `${id}ResponseHeaders`, and attaches it in place of the
+   * managed policy. A behavior's own `responseHeadersPolicy` always wins.
+   *
+   * Custom response headers policies count against a quota of 20 per
+   * account; managed ones do not. So nothing is built when every behavior
+   * sets its own policy, or sets `responseHeadersPolicy: undefined` to have
+   * none.
+   *
+   * @default - no custom policy: behaviors use the managed
+   * `ResponseHeadersPolicy.SECURITY_HEADERS`
+   *
+   * @example Revalidate every response, including custom error pages.
+   * ```ts
+   * createDistributionBuilder()
+   *   .origin(siteOrigin)
+   *   .responseHeaders((h) => h.customHeader("Cache-Control", "public, max-age=0, must-revalidate"));
+   * ```
+   *
+   * @see https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/modifying-response-headers.html
+   */
+  responseHeaders?: (b: IResponseHeadersPolicyBuilder) => IResponseHeadersPolicyBuilder;
+
+  /**
    * Configuration for AWS-recommended CloudWatch alarms at the **distribution**
    * level (5xx error rate, origin latency).
    *
@@ -378,6 +415,14 @@ export interface DistributionBuilderResult {
    * @default - absent unless the builder built a standard logging (v2) delivery
    */
   logDelivery?: StandardLogDelivery;
+
+  /**
+   * The custom response headers policy built from
+   * {@link DistributionBuilderProps.responseHeaders}.
+   *
+   * @default - absent unless `responseHeaders` is set and a behavior uses it
+   */
+  responseHeadersPolicy?: ResponseHeadersPolicy;
 
   /**
    * CloudFront Functions created by the builder for inline function
@@ -540,16 +585,18 @@ class DistributionBuilder implements Lifecycle<
       webAclId,
       defaultBehavior: userBehavior,
       recommendedAlarms: alarmConfig,
+      responseHeaders,
       ...distProps
     } = this.props;
     const resolvedCertificate = certificate ? resolve(certificate, context ?? {}) : undefined;
     const region = Stack.of(scope).region;
     const inDeliveryRegion = region === DELIVERY_REGION;
-    const {
-      accessLogs: defaultAccessLogs,
-      defaultBehavior: defaultBehaviorDefaults,
-      ...cdkDefaults
-    } = effectiveDistributionDefaults(resolvedCertificate !== undefined, inDeliveryRegion);
+    // The defaults' `defaultBehavior` is always BEHAVIOR_DEFAULTS, which
+    // resolveBehaviors applies; the resolved behavior below replaces it.
+    const { accessLogs: defaultAccessLogs, ...cdkDefaults } = effectiveDistributionDefaults(
+      resolvedCertificate !== undefined,
+      inDeliveryRegion,
+    );
     const { accessLogsBucket, accessLogProps, standardLogging } = resolveAccessLogs(
       scope,
       id,
@@ -557,13 +604,26 @@ class DistributionBuilder implements Lifecycle<
       context,
     );
 
+    const responseHeadersPolicy = responseHeaders
+      ? buildResponseHeadersPolicy(
+          scope,
+          id,
+          responseHeaders,
+          [userBehavior, ...this.#additionalBehaviors.values()],
+          context,
+        )
+      : undefined;
+
     const behaviors = resolveBehaviors({
       scope,
       id,
       context: context ?? {},
       defaultOrigin: resolvedOrigin,
       defaultBehavior: userBehavior,
-      defaultBehaviorDefaults: defaultBehaviorDefaults ?? {},
+      behaviorDefaults: {
+        ...BEHAVIOR_DEFAULTS,
+        ...(responseHeadersPolicy ? { responseHeadersPolicy } : {}),
+      },
       additionalBehaviors: this.#additionalBehaviors,
     });
 
@@ -616,6 +676,7 @@ class DistributionBuilder implements Lifecycle<
       distribution,
       accessLogsBucket: accessLogsBucket ?? logDelivery?.bucket,
       logDelivery,
+      responseHeadersPolicy,
       functions: behaviors.functions,
       alarms,
     };
@@ -669,6 +730,30 @@ function buildLogDelivery(
 ): CloudFrontLogDeliveryBuilderResult {
   const builder = createCloudFrontLogDeliveryBuilder().distribution(distribution);
   return (configure ? configure(builder) : builder).build(scope, `${id}LogDelivery`, context);
+}
+
+/**
+ * Builds the distribution's custom response headers policy from the user's
+ * `responseHeaders` callback, unless every behavior sets its own policy: an
+ * unattached custom policy still counts against the account quota. A behavior
+ * that sets the key, even to `undefined`, counts as setting its own. Pass the
+ * build context down, as {@link buildLogDelivery} does.
+ */
+function buildResponseHeadersPolicy(
+  scope: Construct,
+  id: string,
+  configure: (b: IResponseHeadersPolicyBuilder) => IResponseHeadersPolicyBuilder,
+  behaviors: (Pick<AddBehaviorOptions, "responseHeadersPolicy"> | undefined)[],
+  context?: Record<string, object>,
+): ResponseHeadersPolicy | undefined {
+  if (behaviors.every((b) => b !== undefined && Object.hasOwn(b, "responseHeadersPolicy"))) {
+    return undefined;
+  }
+  return configure(createResponseHeadersPolicyBuilder()).build(
+    scope,
+    `${id}ResponseHeaders`,
+    context,
+  ).responseHeadersPolicy;
 }
 
 function resolveAccessLogs(

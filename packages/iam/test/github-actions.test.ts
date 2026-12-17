@@ -116,22 +116,29 @@ describe.runIf(oidcProviderNativeClass() !== undefined)("githubActions.nativePro
 });
 
 describe("githubActions.principal", () => {
-  function roleTrustPolicy(
-    subjects: Parameters<typeof githubActions.principal>[0]["subjects"],
-  ): Template {
+  type Options = Parameters<typeof githubActions.principal>[0];
+
+  function roleTrustPolicy(opts: Partial<Options>): Template {
     const stack = newStack({ env: testEnv("us-east-1") });
     const provider = githubActions.importProvider(stack, "Provider");
     createRoleBuilder()
-      .assumedBy(githubActions.principal({ owner: "acme", repo: "app", provider, subjects }))
+      .assumedBy(
+        githubActions.principal({
+          owner: "acme",
+          repo: "app",
+          provider,
+          subjects: [githubActions.Subject.branch("main")],
+          ...opts,
+        }),
+      )
       .build(stack, "Role");
     return Template.fromStack(stack);
   }
 
   it("pins aud with StringEquals and scopes sub with StringLike", () => {
-    const template = roleTrustPolicy([
-      githubActions.Subject.branch("main"),
-      githubActions.Subject.pullRequest(),
-    ]);
+    const template = roleTrustPolicy({
+      subjects: [githubActions.Subject.branch("main"), githubActions.Subject.pullRequest()],
+    });
 
     template.hasResourceProperties("AWS::IAM::Role", {
       AssumeRolePolicyDocument: Match.objectLike({
@@ -215,8 +222,108 @@ describe("githubActions.principal", () => {
     });
   });
 
+  describe("with ownerId and repoId", () => {
+    const ids = { ownerId: "123456", repoId: "789012" } as const;
+    interface RoleResource {
+      Properties: { AssumeRolePolicyDocument: { Statement: { Condition: unknown }[] } };
+    }
+
+    function trustConditions(opts: Partial<Options> = {}): unknown {
+      const roles = roleTrustPolicy({
+        ...ids,
+        subjects: [githubActions.Subject.branch("main"), githubActions.Subject.pullRequest()],
+        ...opts,
+      }).findResources("AWS::IAM::Role");
+      const statements = (Object.values(roles) as RoleResource[]).flatMap(
+        (role) => role.Properties.AssumeRolePolicyDocument.Statement,
+      );
+      expect(statements).toHaveLength(1);
+      return statements[0].Condition;
+    }
+
+    it("pins both IDs and accepts the legacy and immutable sub forms", () => {
+      expect(trustConditions()).toEqual({
+        StringEquals: {
+          [`${ISSUER_HOST}:aud`]: "sts.amazonaws.com",
+          [`${ISSUER_HOST}:repository_owner_id`]: "123456",
+          [`${ISSUER_HOST}:repository_id`]: "789012",
+        },
+        StringLike: {
+          [`${ISSUER_HOST}:sub`]: [
+            "repo:acme/app:ref:refs/heads/main",
+            "repo:acme@123456/app@789012:ref:refs/heads/main",
+            "repo:acme/app:pull_request",
+            "repo:acme@123456/app@789012:pull_request",
+          ],
+        },
+      });
+    });
+
+    it("leaves the trust unchanged without them", () => {
+      expect(trustConditions({ ownerId: undefined, repoId: undefined })).toEqual({
+        StringEquals: { [`${ISSUER_HOST}:aud`]: "sts.amazonaws.com" },
+        StringLike: {
+          [`${ISSUER_HOST}:sub`]: [
+            "repo:acme/app:ref:refs/heads/main",
+            "repo:acme/app:pull_request",
+          ],
+        },
+      });
+    });
+
+    it("gives a custom factory the immutable form too", () => {
+      const conditions = trustConditions({
+        subjects: [githubActions.Subject.custom("environment:prod"), (r) => `repo:${r}:*`],
+      });
+      expect(conditions).toMatchObject({
+        StringLike: {
+          [`${ISSUER_HOST}:sub`]: [
+            "repo:acme/app:environment:prod",
+            "repo:acme@123456/app@789012:environment:prod",
+            "repo:acme/app:*",
+            "repo:acme@123456/app@789012:*",
+          ],
+        },
+      });
+    });
+
+    it("lists a claim once when a factory ignores its argument", () => {
+      const conditions = trustConditions({
+        subjects: [() => "repo:acme@123456/app@789012:pull_request"],
+      });
+      expect(conditions).toMatchObject({
+        StringLike: { [`${ISSUER_HOST}:sub`]: ["repo:acme@123456/app@789012:pull_request"] },
+      });
+    });
+
+    it("throws when conditions restate an ID with a different value", () => {
+      expect(() =>
+        trustConditions({ conditions: { StringEquals: { repository_id: "1" } } }),
+      ).toThrow(/repository_id" is given two different values/);
+    });
+
+    it("throws when only one ID is given", () => {
+      expect(() => trustConditions({ repoId: undefined })).toThrow(
+        /give ownerId and repoId together, or neither/,
+      );
+      expect(() => trustConditions({ ownerId: undefined })).toThrow(
+        /give ownerId and repoId together, or neither/,
+      );
+    });
+
+    it.each(["", "12a", "-1", "0123", " 123", "1*"])("throws when an ID is %j", (repoId) => {
+      expect(() => trustConditions({ repoId })).toThrow(/principal repoId .* is invalid/);
+    });
+
+    it("throws when an ID is a number", () => {
+      expect(() => trustConditions({ ownerId: 123456 as unknown as string })).toThrow(
+        /ownerId must be a string/,
+      );
+    });
+  });
+
   it("throws when the subject list is empty", () => {
-    expect(() => roleTrustPolicy([])).toThrow(/at least one subject is required/);
+    expect(() => roleTrustPolicy({ subjects: [] })).toThrow(/at least one subject is required/);
   });
 
   it("throws when owner or repo is empty or contains a slash", () => {

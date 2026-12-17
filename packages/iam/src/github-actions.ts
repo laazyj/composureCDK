@@ -1,3 +1,4 @@
+import { type StringConstraint, validateString } from "@composurecdk/cloudformation";
 import { Stack } from "aws-cdk-lib";
 import {
   type IOpenIdConnectProvider,
@@ -68,10 +69,26 @@ const GITHUB_OIDC_ISSUER_HOST = "token.actions.githubusercontent.com";
 const GITHUB_OIDC_AUDIENCE = "sts.amazonaws.com";
 
 /**
+ * A GitHub user, organisation or repository ID: the decimal number GitHub
+ * puts in the `repository_owner_id` and `repository_id` claims, which are
+ * strings. GitHub IDs start at 1, so a leading zero would never match.
+ */
+const GITHUB_ID: Omit<StringConstraint, "name"> = {
+  pattern: /^[1-9]\d*$/,
+  allowed: 'decimal digits without a leading zero, as a string — e.g. "123456"',
+  source:
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif",
+};
+
+/**
  * Produces a GitHub OIDC `sub`-claim string for a `owner/repo` slug. This is
  * the trust-policy security boundary — it decides which workflows may assume
  * the role. Use the {@link Subject} constructors rather than hand-writing
  * these strings.
+ *
+ * {@link principal} may call a factory more than once: with `"<owner>/<repo>"`,
+ * and, when given the IDs, with `"<owner>@<ownerId>/<repo>@<repoId>"`. Build
+ * the claim from the argument rather than from names captured elsewhere.
  */
 export type SubjectFactory = (ownerRepo: string) => string;
 
@@ -129,6 +146,24 @@ export interface PrincipalOptions {
   readonly repo: string;
 
   /**
+   * The owner's numeric ID: `.owner.id` from `gh api repos/<owner>/<repo>`.
+   * Give it with {@link repoId}, or not at all: with both, {@link principal}
+   * pins the ID claims and accepts the immutable `sub` form.
+   *
+   * @default - no ID pins, and only the legacy `sub` form is accepted
+   * @see https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
+   */
+  readonly ownerId?: string;
+
+  /**
+   * The repository's numeric ID: `.id` from `gh api repos/<owner>/<repo>`.
+   * Give it with {@link ownerId}, or not at all.
+   *
+   * @default - no ID pins, and only the legacy `sub` form is accepted
+   */
+  readonly repoId?: string;
+
+  /**
    * The GitHub OIDC provider the role federates with — build one with
    * {@link provider} or reference the account singleton with
    * {@link importProvider}. Any provider `openIdConnectPrincipal` accepts works.
@@ -154,8 +189,9 @@ export interface PrincipalOptions {
   /**
    * Further trust-policy conditions, keyed by operator — bare claim keys are
    * qualified with the GitHub issuer host. See
-   * {@link OpenIdConnectPrincipalOptions.conditions}. Restating `aud` or `sub`
-   * here with a different value throws rather than loosening the guard.
+   * {@link OpenIdConnectPrincipalOptions.conditions}. Restating `aud`, `sub`,
+   * or a pinned `repository_id` or `repository_owner_id` here with a different
+   * value throws rather than loosening the guard.
    *
    * @default - no further conditions
    */
@@ -170,7 +206,17 @@ export interface PrincipalOptions {
  * the wrong operator or forget the audience guard. The subject list is the
  * security boundary and must be non-empty.
  *
- * @throws when `subjects` is empty, or `owner`/`repo` is empty or contains "/".
+ * Given `ownerId` and `repoId`, it also pins the `repository_owner_id` and
+ * `repository_id` claims with `StringEquals`, so a repository that takes over
+ * a freed name cannot assume the role. And it calls each subject factory
+ * twice, so `sub` matches both the legacy form and the immutable form
+ * `repo:<owner>@<ownerId>/<repo>@<repoId>:…`, which a repository emits if it
+ * was created on or after 15 July 2026, opts in, or is renamed or transferred
+ * after that date.
+ *
+ * @throws when `subjects` is empty; when `owner`/`repo` is empty or contains
+ * "/"; or when only one of `ownerId` and `repoId` is given, or either is not a
+ * string of decimal digits.
  */
 export function principal(opts: PrincipalOptions): OpenIdConnectPrincipal {
   for (const [label, value] of [
@@ -193,14 +239,51 @@ export function principal(opts: PrincipalOptions): OpenIdConnectPrincipal {
     );
   }
 
-  const ownerRepo = `${opts.owner}/${opts.repo}`;
+  const ids = pinnedIds(opts);
+  const ownerRepos = [`${opts.owner}/${opts.repo}`];
+  if (ids) ownerRepos.push(`${opts.owner}@${ids.ownerId}/${opts.repo}@${ids.repoId}`);
+
   return openIdConnectPrincipal({
     provider: opts.provider,
     issuerHost: GITHUB_OIDC_ISSUER_HOST,
-    stringEquals: { aud: opts.audience ?? GITHUB_OIDC_AUDIENCE },
-    stringLike: { sub: opts.subjects.map((subject) => subject(ownerRepo)) },
+    stringEquals: {
+      aud: opts.audience ?? GITHUB_OIDC_AUDIENCE,
+      ...(ids && { repository_owner_id: ids.ownerId, repository_id: ids.repoId }),
+    },
+    // A factory that ignores its argument returns the same claim for each form.
+    stringLike: {
+      sub: [
+        ...new Set(
+          opts.subjects.flatMap((subject) => ownerRepos.map((ownerRepo) => subject(ownerRepo))),
+        ),
+      ],
+    },
     conditions: opts.conditions,
   });
+}
+
+function pinnedIds(opts: PrincipalOptions): { ownerId: string; repoId: string } | undefined {
+  const { ownerId, repoId } = opts;
+  if (ownerId === undefined && repoId === undefined) return undefined;
+  if (ownerId === undefined || repoId === undefined) {
+    throw new Error(
+      "githubActions.principal: give ownerId and repoId together, or neither: the immutable " +
+        "`sub` form carries both.",
+    );
+  }
+  for (const [label, value] of [
+    ["ownerId", ownerId],
+    ["repoId", repoId],
+  ] as const) {
+    // A number would pass the pattern once coerced, and its type says string.
+    if (typeof value !== "string") {
+      throw new Error(
+        `githubActions.principal: ${label} must be a string, as the OIDC claim is (got ${typeof value}).`,
+      );
+    }
+    validateString(value, { ...GITHUB_ID, name: `githubActions.principal ${label}` });
+  }
+  return { ownerId, repoId };
 }
 
 /**

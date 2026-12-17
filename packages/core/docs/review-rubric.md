@@ -90,6 +90,10 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 - **TEST-5** (should fix) A stack is missing from the per-stack annotations check.
 - **TEST-1** (consider) A test builds `new App()` itself rather than through the shared test app, or the shared test app doesn't load the `cdk.json` context.
 
+### Dependencies
+
+- **DEP-1** (should fix) After a change to `@composurecdk/*` versions, the lockfile resolves one outside its declared range, or more than one version. Read the lockfile, not only `package.json`.
+
 ### Builder libraries
 
 Only for a change to a library of builders that others use.

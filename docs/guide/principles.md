@@ -413,7 +413,7 @@ Budgets and account-level alarms sit together, in a stack that is never torn dow
 
 ### DEP-1: List only the `@composurecdk/*` packages the code imports, and their peer dependencies, on one version
 
-A peer dependency is part of a package's contract; left out, it installs at a version nothing ties to the others.
+A peer dependency is part of a package's contract; left out, it installs at a version nothing ties to the others. One version means what is installed: a lockfile can keep an old version under a range that excludes it.
 
 `practice` · `established`
 

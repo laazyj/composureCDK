@@ -10,10 +10,15 @@ name: Coverage Comment
 #
 # workflow_run also runs in the base-repo context with a writable token, so the
 # comment now works for fork PRs, which the in-line step could never do.
+#
+# That token posts as github-actions[bot], and the artifact comes from a run of
+# the PR's own code, so this workflow trusts nothing in it: it finds the PR from
+# the event and builds the comment from validated counts with the default
+# branch's scripts. See docs/ci.md#coverage-reporting.
 
 on:
-  # zizmor flags every workflow_run. This one never checks out or runs PR
-  # code: it reads a markdown table and a PR number it validates as numeric.
+  # zizmor flags every workflow_run. This one never runs PR code, and reads the
+  # artifact only as data (see above).
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
@@ -34,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: write
     steps:
       # The summary artifact is only uploaded when the Verify job ran its tests
@@ -44,47 +50,92 @@ jobs:
       # That is a normal outcome, not a fault of this workflow: CI has already
       # reported the failure, and a hard failure here would report the same root
       # cause a second time as a separate red run. So the download is tolerated
-      # and the posting steps are gated on the table actually being there — no
-      # table, no comment, green. Checking the file rather than just the
-      # download also covers an artifact uploaded without it, which ci.yml's
-      # guards should prevent but once shipped from a run cancelled mid-Test.
+      # and the later steps are gated on the data actually being there — no
+      # data, no comment, green. Checking the file rather than just the download
+      # also covers an artifact uploaded without it, which ci.yml's guards
+      # should prevent but once shipped from a run cancelled mid-Test.
       #
       # Deliberately not gated on workflow_run.conclusion == 'success': a
       # coverage threshold miss fails Test but still uploads the table, and that
       # is exactly the run a reviewer wants the comment on.
+      #
+      # path: artifact keeps the untrusted files apart from the checkout.
       - name: Download coverage summary
         id: download
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-summary
+          path: artifact
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Report missing coverage summary
-        if: steps.download.outcome != 'success' || hashFiles('coverage-summary.md') == ''
+        if: steps.download.outcome != 'success' || hashFiles('artifact/coverage-data.json') == ''
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: |
-          echo "::notice::No coverage table in the coverage-summary artifact on run ${{ github.event.workflow_run.id }} (${{ github.event.workflow_run.conclusion }}) — CI was cancelled or failed before the Verify job's Test step finished. Nothing to comment."
+          echo "::notice::No coverage data in the coverage-summary artifact on run $RUN_ID ($CONCLUSION) — CI was cancelled or failed before the Verify job's Test step finished. Nothing to comment."
 
-      - name: Read PR number
+      # The scripts come from the default branch (workflow_run's github.sha),
+      # not the PR, so the PR cannot change how its run is matched to a PR or
+      # how its data becomes markdown. They need only Node's standard library.
+      - name: Check out the coverage scripts
+        if: steps.download.outcome == 'success' && hashFiles('artifact/coverage-data.json') != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: trusted
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/coverage-pr.mjs
+            scripts/coverage-summary.mjs
+            scripts/coverage-table.mjs
+          sparse-checkout-cone-mode: false
+
+      # The PR comes from the event, never from the artifact: workflow_run's own
+      # list for a same-repo PR, or the API's open PRs from the head branch for
+      # a fork PR, whose list is empty. coverage-pr.mjs keeps those at exactly
+      # the run's commit, and outputs a number only if one is left.
+      - name: Find the pull request
         id: pr
-        if: steps.download.outcome == 'success' && hashFiles('coverage-summary.md') != ''
+        if: steps.download.outcome == 'success' && hashFiles('artifact/coverage-data.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+          RUN_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
-          number=$(cat pr-number.txt)
-          case "$number" in
-            "" | *[!0-9]*)
-              echo "Refusing to comment: '$number' is not a PR number." >&2
-              exit 1
-              ;;
-          esac
-          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ -z "$HEAD_SHA" ] || [ -z "$HEAD_BRANCH" ] || [ -z "$HEAD_REPO" ]; then
+            echo "::warning::The workflow_run event names no head commit, branch or repository. Not commenting."
+            exit 0
+          fi
+          if [ "$(jq length <<<"$RUN_PRS")" -gt 0 ]; then
+            export SOURCE="workflow_run.pull_requests"
+            prs=$RUN_PRS
+          else
+            export SOURCE="open pull requests from ${HEAD_REPO%%/*}:$HEAD_BRANCH"
+            prs=$(gh api -X GET "repos/$REPO/pulls" \
+              -f state=open -f head="${HEAD_REPO%%/*}:$HEAD_BRANCH" -F per_page=100)
+          fi
+          node trusted/scripts/coverage-pr.mjs <<<"$prs"
+
+      # Fails on data that is not plain counts and package names, which only
+      # a tampered artifact, or a PR that changes the data's shape, produces.
+      - name: Render coverage table
+        if: steps.pr.outputs.number != ''
+        run: node trusted/scripts/coverage-summary.mjs --from=artifact/coverage-data.json --out=coverage-comment.md
 
       # header: coverage keys the comment so pushes update it in place rather
       # than appending one comment per push.
       - name: Post coverage comment
-        if: steps.download.outcome == 'success' && hashFiles('coverage-summary.md') != ''
+        if: steps.pr.outputs.number != ''
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: coverage
           number: ${{ steps.pr.outputs.number }}
-          path: coverage-summary.md
+          path: coverage-comment.md

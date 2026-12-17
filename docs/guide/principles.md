@@ -294,8 +294,8 @@ Diff the synthesized templates resource by resource, for every stack and every d
 - When a resource changes which construct creates it (a builder option replaces a workaround, or it moves between builders), `at()` can't keep its path. If its replacement would do harm (below), pin its logical ID with `overrideLogicalIds(component, select)`.
 - Otherwise CloudFormation creates the new resource before deleting the old one. Plan for both existing at once (for example `retainOnDelete`), and change a unique physical name, or keep it through the builder's `configure` hook.
 - Rename with `cdk refactor`.
-- A replacement does harm when it would fail (a fixed physical name, a distribution's alias in use, a DNS record), when the resource holds data, when something outside the stack depends on it by ID, ARN or endpoint, or when it would be deleted silently. It is deleted silently when its name doesn't change with its logical ID and the service takes the name over instead of rejecting it, as CloudWatch does with an alarm you named yourself. Let the rest be replaced, such as unnamed functions and execution roles, and alarms with default names: those are derived from the construct path, so a move renames them.
-- Pin ahead of any change only a resource whose replacement would be expensive or silent (the last three above), once a snapshot test shows every move (PATH-2). Don't pin ahead one whose replacement would only fail: it rolls back, and the change that moves it keeps its ID or renames it. Each pin freezes a path PATH-1 lets follow the compose tree.
+- A replacement does harm when it would fail (a fixed physical name, a distribution's alias in use, a DNS record), when the resource holds data, or when something outside the stack depends on it by ID, ARN or endpoint. Let the rest be replaced, such as functions, execution roles and alarms.
+- Pin ahead of any change only a resource that holds data or that something outside the stack depends on, once a snapshot test shows every move (PATH-2). Don't pin ahead one whose replacement would only fail: it rolls back, and the change that moves it keeps its ID or renames it. Each pin freezes a path PATH-1 lets follow the compose tree.
 - Retain a resource whose loss is costly, such as a hosted zone, with `applyRemovalPolicy(RemovalPolicy.RETAIN)`. A pin keeps the ID but doesn't stop deletion.
 
 A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `at.relative()` on the component and on every system that encloses it, up to a constant build id (PATH-4), `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
@@ -330,7 +330,7 @@ Never find it by position or a literal logical ID, which breaks on restructure. 
 
 ### TEST-4: Pin what matters exactly
 
-That means the sorted list of alarms (by component key, TEST-7), IAM statements and trust conditions, redaction lists, bucket policies, retention, deliberate ID pins, and `DependsOn` where order matters. Use `toEqual`, not `arrayContaining` or a text search. Don't assert that every alarm or fixed-name resource is pinned: only what PATH-3 says to pin ahead. A snapshot shows that a template changed, not whether the change is safe, and its update is easy to approve, so it doesn't count as a pin.
+That means the sorted list of alarms (by component key, TEST-7), IAM statements and trust conditions, redaction lists, bucket policies, retention, deliberate ID pins, and `DependsOn` where order matters. Use `toEqual`, not `arrayContaining` or a text search. Don't assert that every fixed-name resource is pinned: only what PATH-3 says to pin ahead. A snapshot shows that a template changed, not whether the change is safe, and its update is easy to approve, so it doesn't count as a pin.
 
 `core` · `established`
 

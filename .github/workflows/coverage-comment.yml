@@ -97,9 +97,12 @@ jobs:
           sparse-checkout-cone-mode: false
 
       # The PR comes from the event, never from the artifact: workflow_run's own
-      # list for a same-repo PR, or the API's open PRs from the head branch for
-      # a fork PR, whose list is empty. coverage-pr.mjs keeps those at exactly
-      # the run's commit, and outputs a number only if one is left.
+      # list for a same-repo PR, or the API's PRs from the head branch for a
+      # fork PR, whose list is empty. Either way each PR is read live, not from
+      # the event's snapshot, so coverage-pr.mjs keeps only PRs, open or merged,
+      # still at exactly the run's commit, and outputs a number only if one is
+      # left. A run that finishes after a newer push has no PR left, so it
+      # cannot replace the newer run's table.
       - name: Find the pull request
         id: pr
         if: steps.download.outcome == 'success' && hashFiles('artifact/coverage-data.json') != ''
@@ -119,11 +122,14 @@ jobs:
           fi
           if [ "$(jq length <<<"$RUN_PRS")" -gt 0 ]; then
             export SOURCE="workflow_run.pull_requests"
-            prs=$RUN_PRS
+            prs=$(jq -r --argjson base "$REPO_ID" \
+                '.[] | select(.base.repo.id == $base) | .number' <<<"$RUN_PRS" \
+              | while read -r number; do gh api "repos/$REPO/pulls/$number"; done \
+              | jq -s .)
           else
-            export SOURCE="open pull requests from ${HEAD_REPO%%/*}:$HEAD_BRANCH"
+            export SOURCE="pull requests from ${HEAD_REPO%%/*}:$HEAD_BRANCH"
             prs=$(gh api -X GET "repos/$REPO/pulls" \
-              -f state=open -f head="${HEAD_REPO%%/*}:$HEAD_BRANCH" -F per_page=100)
+              -f state=all -f head="${HEAD_REPO%%/*}:$HEAD_BRANCH" -F per_page=100)
           fi
           node trusted/scripts/coverage-pr.mjs <<<"$prs"
 

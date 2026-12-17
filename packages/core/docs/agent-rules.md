@@ -38,7 +38,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **INLINE-3** A builder makes one resource and the parts it owns (log group, role, stage). When the result would be a set of peers, which other components ref, grant on or alarm on, or which have edges between them, `compose()` them: a subsystem in an app, or a composite builder returning `scoped(compose(...))` when reusable. One exposed peer is a judgement call.
 - **INLINE-4** Put logic beyond a builder chain in a named builder in a module of its own, in the library's shape, and create it inline.
 - **INLINE-5** Your app's helper modules hold pieces (a state-machine definition, constants), take resolved resources, and never build whole components.
-- **INLINE-6** Export only what another module or test imports. Delete unused helpers and options on every refactor.
+- **INLINE-6** Export only what another module or test imports. In an app, keep a type that only an exported signature uses private; a library exports it (LIB-1). Delete unused helpers and options on every refactor.
 - **INLINE-7** Don't use `scoped()` in an app; keep it for reusable composite builders.
 
 ### The library's vocabulary

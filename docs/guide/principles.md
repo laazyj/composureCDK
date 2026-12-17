@@ -209,7 +209,7 @@ A state-machine definition, constants, log formats and URI helpers live in helpe
 
 ### INLINE-6: Export only what another module or test imports; delete unused helpers and options on every refactor
 
-Keep `xOf` selectors private. Keep a one-line `ref` beside its only consumer, and move it to a shared module only once a second consumer needs it.
+Keep `xOf` selectors private. Keep a one-line `ref` beside its only consumer, and move it to a shared module only once a second consumer needs it. In an app, keep a type private while only an exported signature uses it, and export it once another module names it. A library exports it (LIB-1).
 
 `core` · `established`
 

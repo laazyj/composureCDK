@@ -95,7 +95,7 @@ The id rides on a `Symbol.for` brand that only `compose` reads; the wiring key (
 
 ### Pinning a resource's logical id with `overrideLogicalIds`
 
-`at()` keeps where a component sits, not which construct creates a resource inside it. When a deployed resource moves to another creator, such as a builder option that replaces a workaround, `overrideLogicalIds(component, select)` from [`@composurecdk/cloudformation`](../packages/cloudformation/README.md#overridelogicalids) pins the logical ids of the resources `select` picks from the component's result. Pin only a resource whose replacement would fail, lose data, break something that depends on it, or delete it silently ([PATH-3](guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)). Prefer `at()` when a whole component moved: it keeps everything derived from the path, not only logical ids. See [ADR-0024](adr/0024-pin-logical-ids-at-composition.md).
+`at()` keeps where a component sits, not which construct creates a resource inside it. When a deployed resource moves to another creator, such as a builder option that replaces a workaround, `overrideLogicalIds(component, select)` from [`@composurecdk/cloudformation`](../packages/cloudformation/README.md#overridelogicalids) pins the logical ids of the resources `select` picks from the component's result. Pin only a resource whose replacement would fail, lose data or break something that depends on it ([PATH-3](guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)). Prefer `at()` when a whole component moved: it keeps everything derived from the path, not only logical ids. See [ADR-0024](adr/0024-pin-logical-ids-at-composition.md).
 
 ### Encapsulating a system with `scoped`
 

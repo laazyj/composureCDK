@@ -87,8 +87,9 @@ const GITHUB_ID: Omit<StringConstraint, "name"> = {
  * these strings.
  *
  * {@link principal} may call a factory more than once: with `"<owner>/<repo>"`,
- * and, when given the IDs, with `"<owner>@<ownerId>/<repo>@<repoId>"`. Build
- * the claim from the argument rather than from names captured elsewhere.
+ * and, when given the IDs, with the `StringLike` pattern
+ * `"*@<ownerId>/*@<repoId>"`. Build the claim from the argument rather than
+ * from names captured elsewhere, and don't parse names out of it.
  */
 export type SubjectFactory = (ownerRepo: string) => string;
 
@@ -212,7 +213,8 @@ export interface PrincipalOptions {
  * twice, so `sub` matches both the legacy form and the immutable form
  * `repo:<owner>@<ownerId>/<repo>@<repoId>:…`, which a repository emits if it
  * was created on or after 15 July 2026, opts in, or is renamed or transferred
- * after that date.
+ * after that date. The immutable entry matches the names with `*`, so a
+ * rename needs no redeploy.
  *
  * @throws when `subjects` is empty; when `owner`/`repo` is empty or contains
  * "/"; or when only one of `ownerId` and `repoId` is given, or either is not a
@@ -241,7 +243,9 @@ export function principal(opts: PrincipalOptions): OpenIdConnectPrincipal {
 
   const ids = pinnedIds(opts);
   const ownerRepos = [`${opts.owner}/${opts.repo}`];
-  if (ids) ownerRepos.push(`${opts.owner}@${ids.ownerId}/${opts.repo}@${ids.repoId}`);
+  // Names can't contain "@", and GitHub encodes ":" in the claim's context as
+  // "%3A", so a "*" can't reach past the real repository segment.
+  if (ids) ownerRepos.push(`*@${ids.ownerId}/*@${ids.repoId}`);
 
   return openIdConnectPrincipal({
     provider: opts.provider,

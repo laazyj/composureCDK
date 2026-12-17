@@ -251,9 +251,9 @@ describe("githubActions.principal", () => {
         StringLike: {
           [`${ISSUER_HOST}:sub`]: [
             "repo:acme/app:ref:refs/heads/main",
-            "repo:acme@123456/app@789012:ref:refs/heads/main",
+            "repo:*@123456/*@789012:ref:refs/heads/main",
             "repo:acme/app:pull_request",
-            "repo:acme@123456/app@789012:pull_request",
+            "repo:*@123456/*@789012:pull_request",
           ],
         },
       });
@@ -271,6 +271,20 @@ describe("githubActions.principal", () => {
       });
     });
 
+    it("matches a renamed repository's claim, and no other scope or repository", () => {
+      // As IAM's StringLike reads the pattern principal() emits for pullRequest().
+      const glob = new RegExp(`^${"repo:*@123456/*@789012:pull_request".replaceAll("*", ".*")}$`);
+
+      expect(glob.test("repo:acme@123456/app@789012:pull_request")).toBe(true);
+      expect(glob.test("repo:new-org@123456/new-name@789012:pull_request")).toBe(true);
+      // GitHub encodes ":" in a context value, so an environment name can't fake the scope.
+      expect(glob.test("repo:acme@123456/app@789012:environment:x@789012%3Apull_request")).toBe(
+        false,
+      );
+      expect(glob.test("repo:acme@123456/app@789012:ref:refs/heads/main")).toBe(false);
+      expect(glob.test("repo:acme@1/app@789012:pull_request")).toBe(false);
+    });
+
     it("gives a custom factory the immutable form too", () => {
       const conditions = trustConditions({
         subjects: [githubActions.Subject.custom("environment:prod"), (r) => `repo:${r}:*`],
@@ -279,9 +293,9 @@ describe("githubActions.principal", () => {
         StringLike: {
           [`${ISSUER_HOST}:sub`]: [
             "repo:acme/app:environment:prod",
-            "repo:acme@123456/app@789012:environment:prod",
+            "repo:*@123456/*@789012:environment:prod",
             "repo:acme/app:*",
-            "repo:acme@123456/app@789012:*",
+            "repo:*@123456/*@789012:*",
           ],
         },
       });

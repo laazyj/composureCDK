@@ -226,12 +226,12 @@ githubActions.principal({
 });
 // StringEquals: aud, repository_owner_id, repository_id
 // StringLike sub: repo:acme/app:ref:refs/heads/main
-//                 repo:acme@123456/app@789012:ref:refs/heads/main
+//                 repo:*@123456/*@789012:ref:refs/heads/main
 ```
 
 It also accepts the immutable `sub` form, which a repository emits if it was created on or after 15 July 2026, opts in, or is renamed or transferred after that date ([configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials#immutable-subject-claims)). A trust that accepts only the legacy form locks CI out the moment the repository switches. `Subject.custom()` and factories of your own get both forms too. Give both IDs or neither, as strings.
 
-Both forms name the repository, so a rename or transfer still needs a redeploy with the new names, and a transfer to another owner with the new `ownerId`.
+The immutable entry matches the owner and repository names with `*`, so the ID pins alone decide which repository the role trusts, and a rename doesn't lock CI out. The `*` can't widen the workflow scope: names can't contain `@`, and GitHub writes a `:` inside a branch, tag or environment name as `%3A` ([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)). A transfer to another owner changes `ownerId`, so it still needs a redeploy with the new owner's ID.
 
 ### Migrating to the native provider
 

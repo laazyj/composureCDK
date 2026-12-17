@@ -204,7 +204,8 @@ The stack's own `Description`, every `CfnOutput` / `CfnParameter` description, a
 | `AWS::CloudFront::ResponseHeadersPolicy`                                                  | `responseHeadersPolicyConfig.comment`    |
 | `AWS::CloudWatch::Alarm`, `AWS::CloudWatch::CompositeAlarm`                               | `alarmDescription`                       |
 | `AWS::Lambda::Function`, `AWS::Events::Rule`, `AWS::IAM::Role`, `AWS::IAM::ManagedPolicy` | `description`                            |
-| `AWS::ApiGateway::RestApi`, `Stage`, `Deployment`, `UsagePlan`, `ApiKey`                  | `description`                            |
+| `AWS::ApiGateway::RestApi`, `AWS::ApiGateway::Stage`, `AWS::ApiGateway::Deployment`       | `description`                            |
+| `AWS::ApiGateway::UsagePlan`, `AWS::ApiGateway::ApiKey`                                   | `description`                            |
 | `AWS::Neptune::DBClusterParameterGroup`, `AWS::Neptune::DBParameterGroup`                 | `description`                            |
 | `AWS::Organizations::Policy`                                                              | `description`                            |
 | `AWS::EC2::SecurityGroup`                                                                 | `groupDescription`                       |

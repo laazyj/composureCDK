@@ -78,6 +78,21 @@ describe("renderCoverageTable", () => {
     assert.match(table, /\| \*\*Total\*\* \| 🔴 25\.00% \|/);
   });
 
+  it("names the commit it measured when given one", () => {
+    const commit = "282b27c".padEnd(40, "0");
+    const table = renderCoverageTable({ packages: [pkg("core")], skipped: [] }, commit);
+    assert.ok(table.startsWith(`## Coverage\n\nMeasured on commit ${commit}.\n\n`));
+    assert.doesNotMatch(renderCoverageTable({ packages: [pkg("core")], skipped: [] }), /commit/);
+  });
+
+  it("rejects a commit that is not a full lowercase SHA", () => {
+    for (const commit of ["282b27c", "282B27C".padEnd(40, "0"), "<!-- x -->"]) {
+      assert.throws(() => renderCoverageTable({ packages: [], skipped: [] }, commit), {
+        message: /Not a full commit SHA/,
+      });
+    }
+  });
+
   it("marks a metric that measured nothing as n/a", () => {
     const table = renderCoverageTable({ packages: [pkg("core", 0, 0)], skipped: ["examples"] });
     assert.match(table, /\| core \| ⚠️ n\/a \(nothing measured\) \|/);

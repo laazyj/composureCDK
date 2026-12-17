@@ -59,7 +59,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 
 - **PATH-1** Construct paths follow the compose tree. Nesting a `compose()` or moving a component replaces its resources.
 - **PATH-2** Prove a refactor is pure by diffing the synthesized templates resource by resource. A snapshot test shows that diff on every change.
-- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`, using its full build id, not its key. In a subsystem, pin a component with `at.relative(segment, component)`, which replaces only its key, and pin the subsystem's key in the app layer the same way, so neither names the other's keys (DECL-4). When a resource changes which construct creates it, pin its logical ID with `overrideLogicalIds(component, select)`. Otherwise plan the replacement. Before any change, pin only a resource whose replacement would fail (an alias in use, a DNS record, a fixed physical name), that holds data, or that something outside the stack depends on; not functions, roles or alarms. A pin doesn't stop deletion: retain a costly one (a hosted zone) with `applyRemovalPolicy(RemovalPolicy.RETAIN)`. A logical ID is pinned only when no compose key, system id or nesting reaches it; CDK's `overrideLogicalId` and a literal id at a stack's root also pin.
+- **PATH-3** To move a deployed component without replacing it, pin its ID with `at(id, component)`, using its full build id, not its key. In a subsystem, pin a component with `at.relative(segment, component)`, which replaces only its key, and pin the subsystem's key in the app layer the same way, so neither names the other's keys (DECL-4). When a resource changes which construct creates it, pin its logical ID with `overrideLogicalIds(component, select)`. Otherwise plan the replacement. One that would only fail (a fixed name, an alias in use, a DNS record) rolls back: keep its ID or rename it when it moves, and don't pin it ahead. Once a snapshot test (PATH-2) is in place, pin ahead of any change only a resource that holds data, that something outside the stack depends on, or whose replacement would delete it silently: its name doesn't change with its logical ID and the service takes the name over instead of rejecting it (an alarm you named yourself). Don't pin functions, roles or alarms with default names, which are derived from the construct path. A pin doesn't stop deletion: retain a costly one (a hosted zone) with `applyRemovalPolicy(RemovalPolicy.RETAIN)`. A logical ID is pinned only when no compose key, system id or nesting reaches it; CDK's `overrideLogicalId` and a literal id at a stack's root also pin.
 - **PATH-4** Build the system under a constant id, never one taken from configuration.
 
 ### Tests
@@ -67,7 +67,7 @@ Each rule has an ID from the [catalogue of principles](https://github.com/laazyj
 - **TEST-1** Build every test through one function that pins every input (a `testApp()`, or a shared `buildApp(options)`), and pass it the context from the same `cdk.json` the CLI uses: `new App()` in a test gets none.
 - **TEST-2** Synthesize the real app once per context. Test each subsystem in a bare `Stack`.
 - **TEST-3** Find a resource by its identity, and assert there is exactly one. Never by position or a literal logical ID, except in a test that pins a deployed resource's logical ID.
-- **TEST-4** Pin exactly, with `toEqual`: alarms, IAM statements, trust conditions, policies, retention, ID pins. A snapshot shows change, not safety, and doesn't count.
+- **TEST-4** Pin exactly, with `toEqual`: alarms, IAM statements, trust conditions, policies, retention, ID pins. A snapshot shows change, not safety, and doesn't count. Don't assert that every alarm or fixed name is pinned: only what PATH-3 pins ahead.
 - **TEST-5** Check every stack for warnings and errors, with `it.each` so a failure names the stack. If the app can synthesize only once, read them all from one `app.synth()`.
 - **TEST-6** Test both variants of an optional feature, and the failure path.
 - **TEST-7** Assert what clients depend on, not the library's internal naming: a library-default alarm by your component key.
@@ -100,7 +100,7 @@ Extend the `recommended` and `libraryAuthor` presets of `@composurecdk/eslint-pl
 - **LIB-3** Type "at least one" as a non-empty tuple, and check it at run time.
 - **LIB-4** Identify a value by a `Symbol.for` brand, never `instanceof`.
 - **LIB-5** Test a builder that wraps another library through what it synthesizes, not that library's internals.
-- **LIB-6** Document that a builder creates a resource with a fixed physical name, and how to pin its logical ID with `at()`.
+- **LIB-6** Document that a builder creates a resource with a fixed physical name, and how to keep its logical ID with `at()` when it moves.
 
 ## Don't and do
 

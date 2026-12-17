@@ -39,7 +39,9 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 
 - **VOCAB-2** (blocking) A grant is wider than what the code does, such as `readWrite` where the handler only reads, an account or region wildcard in an ARN the code reaches in one account (such as `arn:aws:iam::123456789012:role/cdk-hnb659fds-deploy-role-*`, whose `*` spans every region), or a role whose trust policy admits unreviewed code, such as pull requests, and can do more than read and look up (for CDK, assume more than the lookup role), whatever a workflow's `if:` says.
 - **LAYER-4** (should fix) An account ID is written into the app as a default or constant, or the expected account falls back to `CDK_DEFAULT_ACCOUNT` when the credentials are for an account with a deployed environment, so the check against the credentials can't fail.
-- **PATH-3** (should fix) A resource whose replacement would do harm (it would fail on an alias in use, a DNS record or a fixed physical name; it holds data; or something outside the stack depends on it) has no logical-ID pin, or a resource whose deletion would be costly (a hosted zone) lacks a pin or retention. A pin on a resource that can be replaced, such as a function or a role, is a nit. A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `at.relative()` on the component and on every system that encloses it, up to a constant build id (PATH-4), `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
+- **PATH-2** (should fix) The suite has no snapshot test (or synthesized-template diff) covering every stack and deploy variant, so a change that moves or replaces a deployed resource doesn't show in review.
+- **PATH-3** (should fix) A resource whose deletion would be costly, such as a hosted zone, isn't retained with `applyRemovalPolicy(RemovalPolicy.RETAIN)`.
+- **PATH-3** (consider) A resource that holds data, that something outside the stack depends on by ID, ARN or endpoint, or whose replacement would delete it silently (its name doesn't change with its logical ID and the service takes the name over instead of rejecting it, such as an alarm the app named itself) has no logical-ID pin. With no snapshot test, recommend adding one (PATH-2) before a pin. A pin ahead on anything else, such as a function, a role, a resource whose replacement would only fail (a fixed name, an alias in use, a DNS record) or an alarm with a default name, is a nit. A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `at.relative()` on the component and on every system that encloses it, up to a constant build id (PATH-4), `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
 - **PATH-4** (should fix) The system is built under an id taken from configuration: `.build(app, x)` where `x` comes from a setting.
 
 ### The declaration
@@ -103,7 +105,7 @@ Only for a change to a library of builders that others use.
 - **LIB-2** (blocking) A physical name or other durable name is derived from the build id or the compose key.
 - **LIB-3** (should fix) "At least one" is typed as a plain array, with no run-time check.
 - **LIB-5** (should fix) A test asserts on the wrapped library's internal API rather than what it synthesizes.
-- **LIB-6** (should fix) A builder creates a resource with a fixed physical name, and its docs don't say so or how to pin it.
+- **LIB-6** (should fix) A builder creates a resource with a fixed physical name, and its docs don't say so or how to keep its logical ID when it moves.
 
 ## Reporting
 

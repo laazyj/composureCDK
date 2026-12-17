@@ -291,11 +291,12 @@ Diff the synthesized templates resource by resource, for every stack and every d
 
 - To nest a deployed system without changing its IDs, pin them with `at(id, component)`, giving the component's full build id, not its key.
 - To keep a component in a subsystem where it is when a key is renamed, pin it with `at.relative(segment, component)` in the subsystem. It replaces only the component's key, so the subsystem names nothing outside it (DECL-4). Pin the subsystem's key the same way in the app layer.
-- When a resource changes which construct creates it (a builder option replaces a workaround, or it moves between builders), `at()` can't keep its path. If it needs a pin (below), pin its logical ID with `overrideLogicalIds(component, select)`.
+- When a resource changes which construct creates it (a builder option replaces a workaround, or it moves between builders), `at()` can't keep its path. If its replacement would do harm (below), pin its logical ID with `overrideLogicalIds(component, select)`.
 - Otherwise CloudFormation creates the new resource before deleting the old one. Plan for both existing at once (for example `retainOnDelete`), and change a unique physical name, or keep it through the builder's `configure` hook.
 - Rename with `cdk refactor`.
-- Pin a resource only if its replacement would do harm, and pin it before any change could move it. That is a resource whose replacement would fail (a distribution whose alias is in use, a DNS record, or anything with a fixed physical name, such as a CloudFront Function or a budget), one that holds data, or one that something outside the stack depends on by ID, ARN or endpoint. Let the rest be replaced, such as functions, execution roles and alarms.
-- Pin and retain one whose loss is costly, such as a hosted zone. A pin keeps the ID but doesn't stop deletion, so retain with `applyRemovalPolicy(RemovalPolicy.RETAIN)` beside it.
+- A replacement does harm when it would fail (a fixed physical name, a distribution's alias in use, a DNS record), when the resource holds data, when something outside the stack depends on it by ID, ARN or endpoint, or when it would be deleted silently. It is deleted silently when its name doesn't change with its logical ID and the service takes the name over instead of rejecting it, as CloudWatch does with an alarm you named yourself. Let the rest be replaced, such as unnamed functions and execution roles, and alarms with default names: those are derived from the construct path, so a move renames them.
+- Pin ahead of any change only a resource whose replacement would be expensive or silent (the last three above), once a snapshot test shows every move (PATH-2). Don't pin ahead one whose replacement would only fail: it rolls back, and the change that moves it keeps its ID or renames it. Each pin freezes a path PATH-1 lets follow the compose tree.
+- Retain a resource whose loss is costly, such as a hosted zone, with `applyRemovalPolicy(RemovalPolicy.RETAIN)`. A pin keeps the ID but doesn't stop deletion.
 
 A logical ID is pinned when it depends on no compose key, system id or nesting: `at()` with a literal id, `at.relative()` on the component and on every system that encloses it, up to a constant build id (PATH-4), `overrideLogicalIds` (or CDK's `overrideLogicalId`), or a literal id at a stack's root.
 
@@ -329,7 +330,7 @@ Never find it by position or a literal logical ID, which breaks on restructure. 
 
 ### TEST-4: Pin what matters exactly
 
-That means the sorted list of alarms (by component key, TEST-7), IAM statements and trust conditions, redaction lists, bucket policies, retention, deliberate ID pins, and `DependsOn` where order matters. Use `toEqual`, not `arrayContaining` or a text search. A snapshot shows that a template changed, not whether the change is safe, and its update is easy to approve, so it doesn't count as a pin.
+That means the sorted list of alarms (by component key, TEST-7), IAM statements and trust conditions, redaction lists, bucket policies, retention, deliberate ID pins, and `DependsOn` where order matters. Use `toEqual`, not `arrayContaining` or a text search. Don't assert that every alarm or fixed-name resource is pinned: only what PATH-3 says to pin ahead. A snapshot shows that a template changed, not whether the change is safe, and its update is easy to approve, so it doesn't count as a pin.
 
 `core` · `established`
 
@@ -453,6 +454,6 @@ That is the template, or the wrapped library's own output when that is its produ
 
 ### LIB-6: Say when a builder creates a resource with a fixed physical name, and how to keep its logical ID
 
-Only the library knows the name is fixed, and it can't pin the ID itself without replacing the resource for consumers who already deployed it. Its docs say to pin it with `at()` (PATH-3).
+Only the library knows the name is fixed, and it can't pin the ID itself without replacing the resource for consumers who already deployed it. Its docs say that moving it would fail, and to keep its ID with `at()` when it moves (PATH-3).
 
 `library` · `provisional`

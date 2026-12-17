@@ -118,9 +118,10 @@ compose(
 
 A combinator that pins the CloudFormation logical IDs of resources a component creates. When a deployed resource changes which construct creates it, its logical ID changes, and CloudFormation replaces it. That happens when a builder option takes over a resource you created yourself, or when a resource moves from one builder to another. See [ADR-0024](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0024-pin-logical-ids-at-composition.md).
 
-Pin only a resource whose replacement would do harm ([PATH-3](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)), and let the rest, such as functions, execution roles and alarms, be replaced. A replacement does harm when:
+Pin only a resource whose replacement would do harm ([PATH-3](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)). Let the rest be replaced, such as unnamed functions and execution roles, and alarms with default names: those are derived from the construct path, so a move renames them. A replacement does harm when:
 
-- **It would fail.** The resource has a fixed name or a value that must be unique, such as a DNS record, a custom domain, or anything given an explicit physical name. CloudFormation creates the replacement before deleting the original, and the duplicate is rejected.
+- **It would fail.** The resource has a fixed name or a value that must be unique, such as a DNS record, a custom domain, or most resources given an explicit physical name. CloudFormation creates the replacement before deleting the original, and the duplicate is rejected.
+- **It would be deleted silently.** Its name doesn't change with its logical ID, and the service takes the name over instead of rejecting it, as CloudWatch does with an alarm you named yourself. Deleting the original then deletes the resource.
 - **It holds data**, such as a table, a bucket, a stream or a KMS key. The replacement starts empty.
 - **Something outside the stack depends on it**, by its ID, ARN or endpoint: another account, a client, a partner's configuration.
 

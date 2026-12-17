@@ -116,7 +116,7 @@ GITHUB_REPOSITORY=laazyj/composureCDK PR_NUMBER=760 COMMENTER=laazyj DRY_RUN=1 n
 
 To stop a waiting `/squash`, mark the pull request as a draft, add the `blocked` label, or cancel its run from the link in the comment. A second `/squash` waits for the first run to finish, so it adds nothing while one is waiting.
 
-The wait is a step in the same job rather than a queue another workflow picks up later. Nothing that asks for a merge is stored, so there is nothing to forge: who asked comes from the `issue_comment` event itself, and the wait step does not hold the PAT. Whether the commenter can merge is checked only by the merge step, which holds it.
+The wait is a step in the same job rather than a queue another workflow picks up later. Nothing that asks for a merge is stored, so there is nothing to forge: who asked comes from the `issue_comment` event itself, and the wait step does not hold the PAT. The wait step reads whether the commenter can merge with `GITHUB_TOKEN`, and refuses before waiting if they cannot. That answer can only refuse: only the merge step's read, with the PAT, lets a merge through, and if the wait step cannot read it, it waits anyway.
 
 ## Auditing main
 

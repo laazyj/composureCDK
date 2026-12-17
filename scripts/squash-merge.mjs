@@ -15,8 +15,9 @@
  *
  * `squash:wait` (`--wait`) runs first, so a `/squash` posted before the
  * required checks finish merges once they pass. It polls until no required
- * check is running, and refuses for the same reasons as the merge, except
- * who asked, which needs `MERGE_TOKEN`: the wait does without it.
+ * check is running, and refuses for the same reasons as the merge. It reads
+ * the commenter's permission with `GH_TOKEN` only to refuse early: the merge
+ * reads it again with `MERGE_TOKEN`, and decides.
  *
  * After merging, it closes the issues the message's closing footers name,
  * which GitHub does not.
@@ -103,6 +104,27 @@ function refuse(heading, reasons) {
   report(reasons, text);
   comment(text.join("\n"));
   process.exit(1);
+}
+
+// The commenter's permission first, so a refusal reads nothing else. Only the
+// merge's read, with `MERGE_TOKEN`, can let a merge through. The wait reads it
+// with `GH_TOKEN` to refuse before waiting, and goes on if it cannot.
+const permissionPath = `repos/${repo}/collaborators/${login}/permission`;
+if (wait) {
+  let permission;
+  try {
+    ({ permission } = api(permissionPath));
+  } catch (error) {
+    console.log(
+      `::warning::Could not read ${login}'s permission; the merge checks it. ${errorText(error)}`,
+    );
+  }
+  const refusal = permission && commenterRefusal(login, permission);
+  if (refusal) refuse("it is not ready.", [refusal]);
+} else {
+  const { permission } = api(permissionPath, mergeToken);
+  const refusal = commenterRefusal(login, permission);
+  if (refusal) refuse("it is not ready.", [refusal]);
 }
 
 const readPr = () => api(`repos/${repo}/pulls/${number}`);
@@ -196,10 +218,6 @@ if (wait) {
   console.log(`The required checks passed on ${pinned.sha.slice(0, 7)}.`);
   process.exit(0);
 }
-
-const { permission } = api(`repos/${repo}/collaborators/${login}/permission`, mergeToken);
-const refusal = commenterRefusal(login, permission);
-if (refusal) refuse("it is not ready.", [refusal]);
 await settle(0);
 
 const { subject, body } = squashMessage(pr.title, pr.number, commits);

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { App, CfnOutput, CfnParameter, CfnResource, Fn, Lazy, Stack } from "aws-cdk-lib";
 import { Alarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
-import { CfnDistribution, CfnFunction } from "aws-cdk-lib/aws-cloudfront";
+import { CfnDistribution, CfnFunction, CfnResponseHeadersPolicy } from "aws-cdk-lib/aws-cloudfront";
 import { CfnHostedZone } from "aws-cdk-lib/aws-route53";
 import { Template } from "aws-cdk-lib/assertions";
 import {
@@ -275,6 +275,17 @@ describe("templateTextPolicy — coverage", () => {
     templateTextPolicy(app);
     expect(() => app.synth()).toThrow(
       "AWS::CloudFront::Distribution distributionConfig.comment contains",
+    );
+  });
+
+  it("checks a CloudFront response headers policy's nested comment", () => {
+    const { app, stack } = tree();
+    new CfnResponseHeadersPolicy(stack, "Headers", {
+      responseHeadersPolicyConfig: { name: "Headers", comment: DIRTY },
+    });
+    templateTextPolicy(app);
+    expect(() => app.synth()).toThrow(
+      "AWS::CloudFront::ResponseHeadersPolicy responseHeadersPolicyConfig.comment contains",
     );
   });
 

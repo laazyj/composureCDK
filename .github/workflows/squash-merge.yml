@@ -1,7 +1,8 @@
 name: Squash merge
 
 # Squash-merges a pull request when someone who can merge comments `/squash`,
-# with the message main should keep. See docs/ci.md#merging.
+# with the message main should keep. A `/squash` posted while the required
+# checks are running waits for them, then merges. See docs/ci.md#merging.
 
 on:
   # zizmor flags every issue_comment trigger. The job runs only for a `/squash`
@@ -14,10 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: squash-merge-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
 jobs:
   merge:
     name: Squash merge
@@ -25,8 +22,22 @@ jobs:
       github.event.issue.pull_request &&
       startsWith(github.event.comment.body, '/squash') &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    # On the job, not the workflow, so only a `/squash` joins the queue: every
+    # comment starts this workflow, and a run waiting behind a long wait would
+    # otherwise be cancelled by the next ordinary comment that queued behind it.
+    concurrency:
+      group: squash-merge-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 65
+    # It merges the head and title the pull request had when `/squash` was
+    # posted.
+    env:
+      PR_NUMBER: ${{ github.event.issue.number }}
+      PR_TITLE: ${{ github.event.issue.title }}
+      SQUASH_AT: ${{ github.event.comment.created_at }}
+      COMMENTER: ${{ github.event.comment.user.login }}
+      NX_DAEMON: false
     permissions:
       contents: read
       checks: read # the head commit's required checks
@@ -52,11 +63,17 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      # Without the PAT, as it can run for most of an hour: it gives up after
+      # WAIT_MINUTES in scripts/squash-merge.mjs, before this timeout.
+      - name: Wait for the required checks
+        timeout-minutes: 50
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npx nx squash:wait
+
       - name: Merge
+        timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
           MERGE_TOKEN: ${{ secrets.SQUASH_MERGE_TOKEN }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-          COMMENTER: ${{ github.event.comment.user.login }}
-          NX_DAEMON: false
         run: npx nx squash:merge

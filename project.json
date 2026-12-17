@@ -30,6 +30,7 @@
     "commits:check": { "command": "node scripts/commits-check.mjs", "cache": false },
     "commits:audit": { "command": "node scripts/commits-audit.mjs", "cache": false },
     "squash:merge": { "command": "node scripts/squash-merge.mjs", "cache": false },
+    "squash:wait": { "command": "node scripts/squash-merge.mjs --wait", "cache": false },
     "prettier:write": { "command": "prettier --write .", "cache": false },
     "prettier:check": { "command": "prettier --check .", "cache": false },
     "actionlint": { "command": "node scripts/actionlint.mjs", "cache": false },

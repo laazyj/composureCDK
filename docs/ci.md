@@ -89,9 +89,12 @@ The script refuses, with a comment on the pull request saying why, unless:
 - the commenter has write or admin access;
 - the pull request is open, not a draft, and targets the default branch, so a stacked pull request waits until the one below it has merged and it is retargeted;
 - every check the base branch's ruleset requires has passed on the head commit (read from the ruleset, so a newly required check counts without a change here). This is checked again rather than left to the ruleset because the token's owner may be able to bypass it;
-- its commits pass the **Commits** rules.
+- its commits pass the **Commits** rules;
+- no commit was pushed and the title did not change after `/squash` was posted.
 
-The merge is pinned to the head SHA it judged, so a push after the checks makes GitHub reject it. Re-run a refused merge by commenting `/squash` again.
+It merges only the head and title the pull request had when `/squash` was posted. The title comes from the comment's event. The head does not, and the run starts about a minute after the comment, so it takes the latest push to the head branch before the comment from the [repository activity API](https://docs.github.com/en/rest/repos/repos#list-repository-activities), which records each push with the time GitHub received it. A head that has moved since is refused. Check runs cannot say when a head was pushed: a workflow that can write checks sets a run's start time, and a commit pushed elsewhere first, such as to another pull request, already has runs from before the comment. For a pull request from a fork, the pushes are read from the fork, and `/squash` refuses if they cannot be read.
+
+The merge is pinned to that SHA, so a push after the checks makes GitHub reject it. Re-run a refused merge by commenting `/squash` again.
 
 After it merges, `/squash` closes the issues named in the commit's closing footers (`Closes #N`, `Fixes #N`, `Resolves #N`, one per line or comma-separated), as completed. GitHub does not do this itself: when a pull request merges, it closes only the issues the pull request's _description_ names, and ignores the squash commit's message. #25, #601, #779 and #780 stayed open that way. Only footer lines count, so `Refs #N` or an issue mentioned mid-sentence closes nothing. When the description also names the issue, GitHub closes it as the merge lands, and `/squash` counts that as closed. A failure to close fails the run after the merge, and leaves the issue for a person.
 
@@ -99,11 +102,19 @@ A pull request's description can still close an issue on its own. GitHub reads a
 
 It merges with a PAT stored as `SQUASH_MERGE_TOKEN`, because a merge made with `GITHUB_TOKEN` starts no workflows, and the release gate needs CI to run on the commit it lands. Create a fine-grained PAT scoped to this repository with **Contents**, **Pull requests** and **Workflows** read and write. A pull request that changes a workflow cannot be merged without **Workflows**. The PAT is held only in the merge step's environment, and the job restores no dependency cache, as in `release.yml` (see [Auditing the workflows](#auditing-the-workflows)). Its owner is recorded as the merger, and the commits audit assigns its issues to them.
 
-To see what `/squash` would do without merging, run it with `DRY_RUN=1`:
+To see what `/squash` would do without merging, run it with `DRY_RUN=1`. It judges the pull request as it is now, unless you give `SQUASH_AT` (the comment's time, as `2026-12-17T14:33:00Z`) and `PR_TITLE`:
 
 ```sh
 GITHUB_REPOSITORY=laazyj/composureCDK PR_NUMBER=760 COMMENTER=laazyj DRY_RUN=1 npx nx squash:merge
 ```
+
+### Merging when the checks pass
+
+`/squash` can be posted as soon as you have reviewed, before CI finishes. When the only thing in the way is a required check still running, it comments that it is waiting, polls every minute, and merges once every required check has passed. It merges the title and the head the pull request had when `/squash` was posted. A push or a changed title after that, a failed check, or anything else above refuses it as usual, with a comment. So does a wait longer than 45 minutes.
+
+To stop a waiting `/squash`, mark the pull request as a draft, add the `blocked` label, or cancel its run from the link in the comment. A second `/squash` waits for the first run to finish, so it adds nothing while one is waiting.
+
+The wait is a step in the same job rather than a queue another workflow picks up later. Nothing that asks for a merge is stored, so there is nothing to forge: who asked comes from the `issue_comment` event itself, and the wait step does not hold the PAT. Whether the commenter can merge is checked only by the merge step, which holds it.
 
 ## Auditing main
 

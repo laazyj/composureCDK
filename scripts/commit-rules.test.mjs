@@ -5,6 +5,8 @@ import {
   agentInvolvement,
   attributionProblems,
   closedIssues,
+  commenterRefusal,
+  headWhenPosted,
   isAgentEmail,
   mainCommitProblems,
   mergedTitle,
@@ -12,7 +14,7 @@ import {
   pullRequestAgentSignal,
   pullRequestProblems,
   squashBodyProblems,
-  squashMergeRefusals,
+  squashMergeVerdict,
   squashMessage,
   trailersOf,
 } from "./commit-rules.mjs";
@@ -509,46 +511,71 @@ describe("agent-signalled pull requests", () => {
   });
 });
 
-describe("squashMergeRefusals", () => {
+describe("headWhenPosted", () => {
+  const push = (after, at) => ({ after, timestamp: `2026-11-15T${at}Z` });
+  const activity = [push("ccc", "07:31:00"), push("aaa", "07:00:00"), push("bbb", "07:20:00")];
+
+  it("takes the latest push before `/squash` was posted", () => {
+    assert.equal(headWhenPosted(activity, "2026-11-15T07:30:00Z"), "bbb");
+  });
+
+  it("ignores a push in the same second as `/squash`", () => {
+    assert.equal(headWhenPosted(activity, "2026-11-15T07:20:00Z"), "aaa");
+  });
+
+  it("finds nothing when every push came after", () => {
+    assert.equal(headWhenPosted(activity, "2026-11-15T06:00:00Z"), undefined);
+  });
+});
+
+describe("commenterRefusal", () => {
+  it("lets someone who can merge ask", () => {
+    assert.equal(commenterRefusal("maintainer", "admin"), undefined);
+    assert.equal(commenterRefusal("maintainer", "write"), undefined);
+  });
+
+  it("refuses someone who cannot", () => {
+    assert.match(commenterRefusal("reader", "read"), /`reader` has read access/);
+  });
+});
+
+describe("squashMergeVerdict", () => {
   const run = (name, conclusion = "success", { status = "completed", at = "07:00" } = {}) => ({
     name,
     status,
     conclusion,
     started_at: `2026-11-15T${at}:00Z`,
   });
+  const pr = {
+    number: 42,
+    title: "feat(s3): add a thing",
+    state: "open",
+    draft: false,
+    head: { sha: "abc1234def" },
+    base: { ref: "main", repo: { default_branch: "main" } },
+  };
   const ready = (overrides = {}) => ({
-    pr: {
-      number: 42,
-      title: "feat(s3): add a thing",
-      state: "open",
-      draft: false,
-      base: { ref: "main", repo: { default_branch: "main" } },
-    },
-    login: "maintainer",
-    permission: "admin",
+    pr,
     requiredChecks: ["CI", "PR policy"],
     checkRuns: [run("CI"), run("PR policy")],
     commits: [agentCommit()],
+    pinned: { sha: pr.head.sha, title: pr.title },
     ...overrides,
   });
+  const merges = { refusals: [], waiting: [] };
 
   it("merges a ready pull request", () => {
-    assert.deepEqual(squashMergeRefusals(ready()), []);
-  });
-
-  it("refuses a commenter who cannot merge", () => {
-    const [refusal] = squashMergeRefusals(ready({ permission: "read" }));
-    assert.match(refusal, /`maintainer` has read access/);
+    assert.deepEqual(squashMergeVerdict(ready()), merges);
   });
 
   it("refuses a draft, a closed pull request and a stacked one", () => {
-    const pr = {
-      ...ready().pr,
+    const closed = {
+      ...pr,
       state: "closed",
       draft: true,
       base: { ref: "claude/below", repo: { default_branch: "main" } },
     };
-    const refusals = squashMergeRefusals(ready({ pr }));
+    const { refusals } = squashMergeVerdict(ready({ pr: closed }));
     assert.equal(refusals.length, 3);
     assert.match(refusals[2], /targets `claude\/below`, not `main`/);
   });
@@ -560,21 +587,33 @@ describe("squashMergeRefusals", () => {
       run("PR policy", null, { status: "in_progress", at: "08:00" }),
       run("Unrequired", "failure", { at: "08:00" }),
     ];
-    assert.deepEqual(squashMergeRefusals(ready({ checkRuns })), [
-      "The required check **CI** finished as `failure`.",
-      "The required check **PR policy** is still running.",
-    ]);
+    assert.deepEqual(squashMergeVerdict(ready({ checkRuns })), {
+      refusals: ["The required check **CI** finished as `failure`."],
+      waiting: ["The required check **PR policy** is still running."],
+    });
   });
 
-  it("refuses when a required check has no run yet", () => {
-    assert.deepEqual(squashMergeRefusals(ready({ checkRuns: [] })), [
-      "The required check **CI** has not finished on the head commit. It may still be running.",
-      "The required check **PR policy** has not finished on the head commit. It may still be running.",
-    ]);
+  it("waits for a required check with no run yet", () => {
+    assert.deepEqual(squashMergeVerdict(ready({ checkRuns: [] })), {
+      refusals: [],
+      waiting: [
+        "The required check **CI** has not finished on the head commit. It may still be running.",
+        "The required check **PR policy** has not finished on the head commit. It may still be running.",
+      ],
+    });
   });
 
   it("refuses commits that would not land cleanly", () => {
-    const refusals = squashMergeRefusals(ready({ commits: [agentCommit(), agentCommit()] }));
+    const { refusals } = squashMergeVerdict(ready({ commits: [agentCommit(), agentCommit()] }));
     assert.match(refusals[0], /The branch has 2 commits/);
+  });
+
+  it("refuses a push or a new title since `/squash`", () => {
+    const pinned = { sha: "0000000fff", title: "feat(s3): add a thing" };
+    const retitled = { ...pr, title: "feat(s3)!: add a thing" };
+    const { refusals } = squashMergeVerdict(ready({ pr: retitled, pinned }));
+    assert.equal(refusals.length, 2);
+    assert.match(refusals[0], /head is now `abc1234`, not `0000000`/);
+    assert.match(refusals[1], /title changed after `\/squash`, from “feat\(s3\): add a thing”/);
   });
 });

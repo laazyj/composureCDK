@@ -211,6 +211,28 @@ A role that can deploy should trust only the branches that deploy. Code from a p
 
 Only one GitHub provider is allowed per account; if it already exists, reference it instead of creating a second with `githubActions.importProvider(stack, "GithubOidcProvider")`.
 
+#### Pinning the repository and owner IDs
+
+A GitHub name freed by a rename or deletion can be claimed by another account, which then matches a trust that only names it. Give `ownerId` and `repoId`, as AWS [recommends](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif), and `principal()` pins the `repository_owner_id` and `repository_id` claims with `StringEquals`:
+
+```ts
+githubActions.principal({
+  owner: "acme",
+  repo: "app",
+  ownerId: "123456", // gh api repos/acme/app --jq .owner.id
+  repoId: "789012", // gh api repos/acme/app --jq .id
+  provider,
+  subjects: [githubActions.Subject.branch("main")],
+});
+// StringEquals: aud, repository_owner_id, repository_id
+// StringLike sub: repo:acme/app:ref:refs/heads/main
+//                 repo:acme@123456/app@789012:ref:refs/heads/main
+```
+
+It also accepts the immutable `sub` form, which a repository emits if it was created on or after 15 July 2026, opts in, or is renamed or transferred after that date ([configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials#immutable-subject-claims)). A trust that accepts only the legacy form locks CI out the moment the repository switches. `Subject.custom()` and factories of your own get both forms too. Give both IDs or neither, as strings.
+
+Both forms name the repository, so a rename or transfer still needs a redeploy with the new names, and a transfer to another owner with the new `ownerId`.
+
 ### Migrating to the native provider
 
 Don't replace `githubActions.provider()` with `nativeProvider()` in one step. The resource type changes, so CloudFormation creates the new provider first, and IAM refuses a second provider for the same URL with `EntityAlreadyExists`. Removing the custom resource without retaining it would also have its Lambda delete the live provider: its removal policy is `DESTROY` unless you set one.

@@ -27,7 +27,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: coverage-comment-${{ github.event.workflow_run.head_branch }}
+  # Keyed on the head, `owner/repo:branch`. A branch name alone is shared by
+  # forks, and with push runs on this repo's own `main`, so their runs would
+  # cancel each other's comment.
+  group: coverage-comment-${{ github.event.workflow_run.head_repository.full_name }}:${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:

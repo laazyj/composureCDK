@@ -10,6 +10,14 @@ Read [docs/architecture.md](docs/architecture.md) first — it's the primary gui
 
 Each package is published to npm on its own, so its exports and dependencies are what its consumers get: app authors, and builder authors writing their own builders. Reuse code freely within a package. Across packages, read [Public API](docs/architecture.md#public-api) before adding an export or a dependency: add to a package's public API only what its consumers need or will benefit from, and otherwise copy the code with a comment naming its source.
 
+## Changing a guide rule
+
+The rules for apps are written once, in the [catalogue of principles](docs/guide/principles.md), and restated in the [agent rules](packages/core/docs/agent-rules.md), the [review rubric](packages/core/docs/review-rubric.md), the [audit guide](packages/core/docs/audit.md) and [the guide](docs/guide/architecting-an-app.md). Agents and reviewers read the restatements, not the catalogue.
+
+- **A change to what a rule says changes every line that states it, in the same PR.** That includes a feature PR that changes a rule along the way, and a line under another rule's ID that restates it.
+- **Each restatement stands alone.** Copy a definition into the agent rule and rubric check that need it, rather than pointing to the catalogue.
+- **`npx nx guide:drift` lists every line citing a rule your branch changes**, and whether you changed it. CI puts the same list in the **Guide rules** job summary on a PR ([docs/ci.md](docs/ci.md#guide-rules)). It reports only: read each line it lists, and change the ones that no longer say what the rule says.
+
 ## After making changes
 
 Run the gates after each task, before presenting work for review:

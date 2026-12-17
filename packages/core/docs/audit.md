@@ -18,7 +18,7 @@ To audit a builder library, record its own ComposureCDK version, and prove each 
 
 ## What to check
 
-Go through every rule in the agent rules, not only the rubric's checks. For each rule, decide whether it applies to this app, and if it does, look for breaches. Use the rubric's [severities](review-rubric.md#severity), as it applies them to an audit. The rubric's PATH-1 and LAYER-7 checks are written for a change; in an audit, report a construct-path hazard that a likely edit would trigger under PATH-3 or PATH-4, as should fix.
+Go through every rule in the agent rules, not only the rubric's checks. For each rule, decide whether it applies to this app, and if it does, look for breaches. Use the rubric's [severities](review-rubric.md#severity), as it applies them to an audit. The rubric's PATH-1 and LAYER-7 checks are written for a change. In an audit, report a build id taken from a setting (PATH-4) as should fix: changing the setting gives no hint that it replaces the system. For pins, use the rubric's PATH-2 and PATH-3 checks.
 
 ## What to report
 

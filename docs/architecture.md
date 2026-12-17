@@ -458,6 +458,7 @@ Policies are backed by CDK `Aspects` or `PropertyInjectors`, never manual `node.
 
 - **`Aspects`** for post-construction mutation — e.g. `alarmActionsPolicy` calls `addAlarmAction` on already-built alarms. Aspects fire during synth, after the tree is final, so the policy sees constructs added after it was installed and call ordering does not matter.
 - **`PropertyInjectors`** for props that cannot be changed after construction — e.g. `removalPolicy`, rewritten as the construct is instantiated.
+- **Construct validation** only for a policy that must reach constructs CDK creates after Aspects run, while it resolves references in `prepareApp`, such as the roles behind `crossRegionReferences`. Validation runs after that, so a walk of the tree there sees every construct the template will hold — e.g. `permissionsBoundaryPolicy`. It costs two things an Aspect does not: synthesising with validation skipped skips the policy, and a nested `Stage` has synthesised by then, as has a `NestedStack`'s template hash, so the policy can only report on them.
 
 Matching constructs are detected with version-portable jsii guards (`CfnResource.isCfnResource(x) && x.cfnResourceType === Cfn*.CFN_RESOURCE_TYPE_NAME`), not `instanceof` — which fails across the bundled ESM/CJS copies of CDK. A Policy takes no `compose` dependency, so it works in any CDK app; a composed system can still install one from an `afterBuild` hook.
 

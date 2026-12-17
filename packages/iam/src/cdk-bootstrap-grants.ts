@@ -62,10 +62,10 @@ export interface CdkBootstrapAssumeOptions {
 const LABEL = "cdkBootstrapGrants.assume";
 
 /** Rejects an empty value, and any IAM wildcard in a literal one. */
-function checkValue(name: string, value: string): void {
+function checkValue(name: string, value: string, label = LABEL): void {
   if (!Token.isUnresolved(value) && (value === "" || /[*?]/.test(value))) {
     throw new Error(
-      `${LABEL}: ${name} must be named without a wildcard (got "${value}"). ` +
+      `${label}: ${name} must be named without a wildcard (got "${value}"). ` +
         "List every value the CI job needs instead.",
     );
   }
@@ -82,16 +82,19 @@ function checkValues(name: string, values: readonly string[] | undefined, option
 
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
-/** The app's bootstrap-qualifier context, checked as an explicit qualifier is. */
-function contextQualifier(stack: Stack): string | undefined {
+/**
+ * The app's bootstrap-qualifier context, checked as an explicit qualifier is.
+ * `label` names the caller in an error.
+ */
+export function contextQualifier(stack: Stack, label = LABEL): string | undefined {
   const value: unknown = stack.node.tryGetContext(BOOTSTRAP_QUALIFIER_CONTEXT);
   if (value === undefined) return undefined;
   if (typeof value !== "string") {
     throw new Error(
-      `${LABEL}: the ${BOOTSTRAP_QUALIFIER_CONTEXT} context must be a quoted string (got ${typeof value}).`,
+      `${label}: the ${BOOTSTRAP_QUALIFIER_CONTEXT} context must be a quoted string (got ${typeof value}).`,
     );
   }
-  checkValue("qualifier", value);
+  checkValue("qualifier", value, label);
   return value;
 }
 

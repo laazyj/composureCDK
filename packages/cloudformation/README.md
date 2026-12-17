@@ -201,6 +201,7 @@ The stack's own `Description`, every `CfnOutput` / `CfnParameter` description, a
 | `AWS::CloudFront::Distribution`                                                           | `distributionConfig.comment`             |
 | `AWS::CloudFront::Function`                                                               | `functionCode`, `functionConfig.comment` |
 | `AWS::CloudFront::KeyValueStore`                                                          | `comment`                                |
+| `AWS::CloudFront::ResponseHeadersPolicy`                                                  | `responseHeadersPolicyConfig.comment`    |
 | `AWS::CloudWatch::Alarm`, `AWS::CloudWatch::CompositeAlarm`                               | `alarmDescription`                       |
 | `AWS::Lambda::Function`, `AWS::Events::Rule`, `AWS::IAM::Role`, `AWS::IAM::ManagedPolicy` | `description`                            |
 | `AWS::ApiGateway::RestApi`, `Stage`, `Deployment`, `UsagePlan`, `ApiKey`                  | `description`                            |

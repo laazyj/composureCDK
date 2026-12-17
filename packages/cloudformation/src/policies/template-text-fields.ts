@@ -32,6 +32,7 @@ export const TEMPLATE_TEXT_FIELDS: TemplateTextFields = {
   "AWS::CloudFront::Distribution": ["distributionConfig.comment"],
   "AWS::CloudFront::Function": ["functionCode", "functionConfig.comment"], // functionCode is a whole JS body
   "AWS::CloudFront::KeyValueStore": ["comment"],
+  "AWS::CloudFront::ResponseHeadersPolicy": ["responseHeadersPolicyConfig.comment"],
   "AWS::CloudWatch::Alarm": ["alarmDescription"],
   "AWS::CloudWatch::CompositeAlarm": ["alarmDescription"],
   "AWS::EC2::SecurityGroup": ["groupDescription"],

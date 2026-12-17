@@ -30,7 +30,7 @@ Each entry ends with a line of tags, in this order:
 
 ### How rules change
 
-A rule moves from `provisional` to `established` when a second, unrelated app needs it: an audit or a review finds a breach of it that a person agreed was worth fixing. Apps that share code count as one; one author's separate apps count separately. A rule that apps keep reporting as a poor fit is narrowed, reworded or retired. The evidence for each change is in the issue or commit that makes it, not here. This bar is a starting point, and will rise as more apps report back.
+A rule moves from `provisional` to `established` when a second, unrelated app needs it: an audit or a review finds a breach of it that a person agreed was worth fixing. Apps that share code count as one; one author's separate apps count separately. A rule that apps keep reporting as a poor fit is narrowed, reworded or retired. The evidence for each change is in the issue or commit that makes it, not here. This bar is a starting point, and will rise as more apps report back. A pull request that changes a rule changes it everywhere it is stated: the agent rules, every rubric check that cites it, and the guide.
 
 To say a rule is missing, wrong, unclear, in conflict with another, belongs somewhere else, or held up in your app, use the [**Guide feedback** template](https://github.com/laazyj/composureCDK/issues/new?template=guide_feedback.md). Rules that were removed for lack of evidence are listed as [candidates](https://github.com/laazyj/composureCDK/issues/784#issuecomment-7257580671), and feedback can bring one back.
 

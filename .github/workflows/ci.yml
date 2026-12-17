@@ -128,6 +128,25 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/dependency-review.mjs
 
+  # Lists the lines that cite each guide rule a PR changes. Reports only;
+  # see docs/ci.md#guide-rules.
+  guide-rules:
+    name: Guide rules
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge commit and its first parent, the base the PR merges into.
+          fetch-depth: 2
+
+      # `node` directly: the script has no dependencies, so this job installs none.
+      - name: Report the lines that cite each changed rule
+        run: node scripts/guide-drift.mjs --base HEAD^1
+
   # The `verify` gates other than the workflow checks, on the Node the dev
   # toolchain is developed against.
   verify:
@@ -394,6 +413,7 @@ jobs:
     needs:
       - workflows
       - dependency-review
+      - guide-rules
       - verify
       - package
       - consumer

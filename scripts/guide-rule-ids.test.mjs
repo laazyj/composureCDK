@@ -14,6 +14,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { CATALOGUE, RULE_HEADING } from "./guide-drift.mjs";
 import { published } from "./published-packages.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,9 +38,7 @@ const CITING = [
   "docs/architecture.md",
 ];
 
-const catalogue = [...read("docs/guide/principles.md").matchAll(/^### ([A-Z]+-\d+):/gm)].map(
-  (m) => m[1],
-);
+const catalogue = [...read(CATALOGUE).matchAll(RULE_HEADING)].map((m) => m[1]);
 const defined = new Set(catalogue);
 
 /** A rule ID, with one of the prefixes the catalogue uses, so `UTF-8` or `ADR-0001` never match. */

@@ -57,6 +57,7 @@
     },
     "doc-links": { "command": "node scripts/doc-links.mjs", "cache": false },
     "doc-links:check": { "command": "node scripts/doc-links.mjs --check", "cache": false },
+    "guide:drift": { "command": "node scripts/guide-drift.mjs", "cache": false },
     "cdk-floors:check": { "command": "node scripts/cdk-floors.mjs check", "cache": false },
     "cdk-floors:apply": { "command": "node scripts/cdk-floors.mjs apply", "cache": false },
     "cdk-floors:enforce": { "command": "node scripts/cdk-floors.mjs enforce", "cache": false },

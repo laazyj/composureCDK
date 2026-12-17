@@ -398,37 +398,75 @@ export function squashBodyProblems(commit, pr, prCommits) {
   return problems;
 }
 
+/**
+ * The head `/squash` was posted against: the `after` SHA of the latest push
+ * in `activity` that landed before `postedAt`, or `undefined` if none did.
+ * `activity` is a branch's entries from the repository activity API, as
+ * `{ after, timestamp }`. GitHub stamps each as the push lands, and nothing
+ * can backdate it; a check run's `started_at` is set by whoever creates it.
+ */
+export function headWhenPosted(activity, postedAt) {
+  const posted = Date.parse(postedAt);
+  return activity
+    .filter((entry) => Date.parse(entry.timestamp) < posted)
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0]?.after;
+}
+
 // Conclusions a ruleset accepts from a required check.
 const PASSING = new Set(["success", "neutral", "skipped"]);
 
 /**
- * Why `/squash` must not merge a pull request, or `[]`: the commenter cannot
- * merge, the pull request is not ready, a check the ruleset requires has not
- * passed on its head, or its commits would not land cleanly
- * ({@link pullRequestProblems}). `permission` is the commenter's repository
- * permission (`admin`, `write`, `read` or `none`), `requiredChecks` the check
- * names the base branch's ruleset requires, and `checkRuns` the head commit's
- * check runs as `{ name, status, conclusion, started_at }`.
+ * Why `/squash` must not merge for `login`, who has repository `permission`
+ * (`admin`, `write`, `read` or `none`), or `undefined` if they can merge.
  */
-export function squashMergeRefusals({
+export function commenterRefusal(login, permission) {
+  return permission === "admin" || permission === "write"
+    ? undefined
+    : `\`${login}\` has ${permission} access, and only someone who can merge may ask.`;
+}
+
+/**
+ * What stands between a pull request and a `/squash` merge, other than who
+ * asked ({@link commenterRefusal}). `refusals` say why it must not merge: it
+ * is not ready, a check the ruleset requires has failed on its head, its
+ * commits would not land cleanly ({@link pullRequestProblems}), or it changed
+ * since `/squash` was asked for. `waiting` names the required checks that
+ * have not finished, which may yet pass.
+ *
+ * `requiredChecks` are the check names the base branch's ruleset requires,
+ * `checkRuns` the head commit's check runs as
+ * `{ name, status, conclusion, started_at }`, and `pinned` the head SHA and
+ * title that `/squash` is to merge.
+ */
+export function squashMergeVerdict({
   pr,
-  login,
-  permission,
   requiredChecks,
   checkRuns,
   commits,
   agentSignal = null,
+  pinned,
 }) {
   const refusals = [];
-  if (permission !== "admin" && permission !== "write") {
-    refusals.push(`\`${login}\` has ${permission} access, and only someone who can merge may ask.`);
-  }
+  const waiting = [];
   if (pr.state !== "open") refusals.push("The pull request is not open.");
   if (pr.draft) refusals.push("The pull request is a draft.");
   if (pr.base.ref !== pr.base.repo.default_branch) {
     refusals.push(
       `The pull request targets \`${pr.base.ref}\`, not \`${pr.base.repo.default_branch}\`. ` +
         "Merge the pull request below it first, then retarget this one.",
+    );
+  }
+  // What was reviewed is what merges: the commit body comes from the head,
+  // and the title becomes the subject and decides the release.
+  if (pr.head.sha !== pinned.sha) {
+    refusals.push(
+      `A commit was pushed after \`/squash\`: the head is now \`${pr.head.sha.slice(0, 7)}\`, ` +
+        `not \`${pinned.sha.slice(0, 7)}\`. Comment \`/squash\` again to merge it.`,
+    );
+  }
+  if (pr.title !== pinned.title) {
+    refusals.push(
+      `The title changed after \`/squash\`, from “${pinned.title}”. Comment \`/squash\` again to merge it.`,
     );
   }
   for (const name of requiredChecks) {
@@ -438,11 +476,11 @@ export function squashMergeRefusals({
     // A summary job's check run appears only once the jobs it needs have
     // finished, so no run usually means its workflow is still going.
     if (!latest) {
-      refusals.push(
+      waiting.push(
         `The required check **${name}** has not finished on the head commit. It may still be running.`,
       );
     } else if (latest.status !== "completed") {
-      refusals.push(`The required check **${name}** is still running.`);
+      waiting.push(`The required check **${name}** is still running.`);
     } else if (!PASSING.has(latest.conclusion)) {
       refusals.push(`The required check **${name}** finished as \`${latest.conclusion}\`.`);
     }
@@ -450,5 +488,5 @@ export function squashMergeRefusals({
   refusals.push(
     ...pullRequestProblems({ title: pr.title, number: pr.number, commits, agentSignal }),
   );
-  return refusals;
+  return { refusals, waiting };
 }

@@ -26,7 +26,7 @@
  * Usage:
  *   node scripts/coverage-summary.mjs                     # default output paths
  *   node scripts/coverage-summary.mjs --out=path.md       # custom markdown path
- *   node scripts/coverage-summary.mjs --from=data.json --out=comment.md
+ *   node scripts/coverage-summary.mjs --from=data.json --out=comment.md --commit=<sha>
  */
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, appendFileSync } from "node:fs";
@@ -38,12 +38,12 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = join(repoRoot, "packages");
 
 function arg(name) {
-  const found = process.argv.find((a) => a.startsWith(`--${name}=`));
-  return found && resolve(found.slice(name.length + 3));
+  return process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 }
 
 const fromPath = arg("from");
 const outPath = arg("out") ?? join(repoRoot, "coverage", "coverage-summary.md");
+const commit = arg("commit");
 
 // Discover packages that actually produced a coverage summary. Packages with
 // no vitest run (or excluded from coverage) are simply absent — reported as a
@@ -73,7 +73,7 @@ if (!fromPath) {
   writeFileSync(dataPath, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-const markdown = renderCoverageTable(data);
+const markdown = renderCoverageTable(data, commit);
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, markdown);
 process.stdout.write(markdown);

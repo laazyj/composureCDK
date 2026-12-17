@@ -81,9 +81,16 @@ function pctCell(metric) {
   return p === null ? "⚠️ n/a (nothing measured)" : `${marker(p)} ${p.toFixed(2)}%`;
 }
 
-/** Render parsed coverage data as the markdown table. */
-export function renderCoverageTable({ packages, skipped }) {
+/**
+ * Render parsed coverage data as the markdown table, headed by `commit`, the
+ * full SHA the data was measured on, when given.
+ */
+export function renderCoverageTable({ packages, skipped }, commit) {
   const lines = ["## Coverage", ""];
+  if (commit !== undefined) {
+    if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`Not a full commit SHA: ${commit}`);
+    lines.push(`Measured on commit ${commit}.`, "");
+  }
   if (packages.length === 0) {
     lines.push(
       "No `coverage/coverage-summary.json` files found — did the test run produce coverage?",

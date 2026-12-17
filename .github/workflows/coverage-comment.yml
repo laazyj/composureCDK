@@ -135,9 +135,14 @@ jobs:
 
       # Fails on data that is not plain counts and package names, which only
       # a tampered artifact, or a PR that changes the data's shape, produces.
+      # --commit names the commit measured (docs/ci.md#merging).
       - name: Render coverage table
         if: steps.pr.outputs.number != ''
-        run: node trusted/scripts/coverage-summary.mjs --from=artifact/coverage-data.json --out=coverage-comment.md
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: >-
+          node trusted/scripts/coverage-summary.mjs --from=artifact/coverage-data.json
+          --out=coverage-comment.md --commit="$HEAD_SHA"
 
       # header: coverage keys the comment so pushes update it in place rather
       # than appending one comment per push.

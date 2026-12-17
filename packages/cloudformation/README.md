@@ -206,6 +206,7 @@ The stack's own `Description`, every `CfnOutput` / `CfnParameter` description, a
 | `AWS::Lambda::Function`, `AWS::Events::Rule`, `AWS::IAM::Role`, `AWS::IAM::ManagedPolicy` | `description`                            |
 | `AWS::ApiGateway::RestApi`, `Stage`, `Deployment`, `UsagePlan`, `ApiKey`                  | `description`                            |
 | `AWS::Neptune::DBClusterParameterGroup`, `AWS::Neptune::DBParameterGroup`                 | `description`                            |
+| `AWS::Organizations::Policy`                                                              | `description`                            |
 | `AWS::EC2::SecurityGroup`                                                                 | `groupDescription`                       |
 | `AWS::SNS::Topic`                                                                         | `displayName`                            |
 | `AWS::Route53::HostedZone`                                                                | `hostedZoneConfig.comment`               |

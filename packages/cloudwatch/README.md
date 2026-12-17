@@ -284,6 +284,8 @@ Every alarm a ComposureCDK builder creates gets an explicit, hierarchical name o
 
 `path` is the ids of the constructs between the stack and the builder's scope, and is empty for a builder built straight into the stack, as `compose()` does. It keeps two composites that each build a `queue` under their own construct (`…/orders/queue/…`, `…/refunds/queue/…`) from producing the same name, which CloudFormation rejects.
 
+Kebab-casing means ids that differ only in letter case or separators give the same name: `apiHandler`, `ApiHandler` and `api_handler` all give `…/api-handler/…`. Renaming an id like that gives the alarm a new logical ID but the same name, so CloudFormation rejects the deploy: an alarm with that name already exists. Keep the logical ID instead, for example with [`at()`](https://github.com/laazyj/composureCDK/blob/main/packages/core/README.md#pinning-a-components-id-at-and-atrelative) ([PATH-3](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)).
+
 To name one alarm yourself, pass an `AlarmName` in its config. `alarmName()` checks a string against [CloudWatch's naming rules](https://github.com/laazyj/composureCDK/blob/main/packages/cloudwatch/src/alarm-name.ts) and returns the branded `AlarmName` type. It trims surrounding whitespace and otherwise uses the value as written.
 
 A name holding an unresolved CDK token (e.g. a `CfnParameter` value) is not validated, since its value is only known at deploy. The default name keeps such a segment verbatim rather than kebab-casing it, so the token still resolves.
@@ -563,7 +565,7 @@ const alarms = createAlarms(scope, "MyFunction", [
 ]);
 ```
 
-Use this to adopt alarms that are already deployed. The construct ID becomes the CloudFormation logical ID, and changing the logical ID replaces the alarm (deletes and recreates it) on the next deploy.
+Use this to adopt alarms that are already deployed. The construct ID becomes the CloudFormation logical ID, but the alarm's name doesn't depend on it. So changing a deployed alarm's construct ID keeps its name, and CloudFormation rejects the deploy: an alarm with that name already exists.
 
 ### AlarmsOf
 

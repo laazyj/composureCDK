@@ -1,3 +1,19 @@
+## 0.18.2 (2026-12-18)
+
+### 🚀 Features
+
+- **iam:** pin GitHub repository and owner IDs in githubActions.principal ([#1055](https://github.com/laazyj/composureCDK/pull/1055), [#1053](https://github.com/laazyj/composureCDK/issues/1053))
+- **iam:** let githubActions.principal survive a repository rename ([#1061](https://github.com/laazyj/composureCDK/pull/1061), [#1057](https://github.com/laazyj/composureCDK/issues/1057))
+- **iam:** add permissionsBoundaryPolicy, which bounds the roles CDK adds after aspects run ([#1070](https://github.com/laazyj/composureCDK/pull/1070), [#1069](https://github.com/laazyj/composureCDK/issues/1069))
+
+### 🩹 Fixes
+
+- **cloudformation:** check a response headers policy's comment in templateTextPolicy ([#1054](https://github.com/laazyj/composureCDK/pull/1054), [#1047](https://github.com/laazyj/composureCDK/issues/1047))
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.18.1 (2026-12-16)
 
 ### 🚀 Features

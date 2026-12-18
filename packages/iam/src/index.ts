@@ -44,3 +44,7 @@ export {
   type CdkBootstrapAssumeOptions,
   type CdkBootstrapRole,
 } from "./cdk-bootstrap-grants.js";
+export {
+  permissionsBoundaryPolicy,
+  type PermissionsBoundaryPolicyConfig,
+} from "./policies/permissions-boundary-policy.js";

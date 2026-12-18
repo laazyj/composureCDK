@@ -295,3 +295,29 @@ The grant gives one exact ARN for each role, account and region:
 A qualifier set on one stack's synthesizer isn't read, because the CI role's stack usually isn't the one it deploys; pass `qualifier` instead. `regions` has no default because the CI role's stack is in one region and the app often deploys to more: defaulting to that stack's region would fail with `AccessDenied` at the first deploy to another region. Reaching beyond the stack's own account means listing `accounts`, which replaces the default, so include the stack's own account if CI deploys there too. A wildcard throws in any option or in the context's qualifier, because `arn:aws:iam::*:…` reaches every account whose bootstrap trusts this one (`cdk bootstrap --trust`).
 
 The statement goes into the role's default policy (`AWS::IAM::Policy`), as any grant does, so replacing a hand-written `addInlinePolicyStatements` entry moves the policy and keeps the role.
+
+## permissionsBoundaryPolicy
+
+A permissions boundary on every role an app creates stops whoever deploys it from minting a role with more access than the boundary allows. `cdk bootstrap --example-permissions-boundary` creates one, and denies `iam:CreateRole` without it. CDK's own way to apply it, `permissionsBoundary` on a `Stack` or `Stage`, is an Aspect, so it misses the roles CDK creates after Aspects run: the `CustomResourceProvider` roles behind `crossRegionReferences`, which it adds while resolving references. The template then carries roles with no boundary, and nothing at synth says so.
+
+`permissionsBoundaryPolicy` is a [Policy](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#policies) that reaches those roles too:
+
+```ts
+import { permissionsBoundaryPolicy } from "@composurecdk/iam";
+
+permissionsBoundaryPolicy(app, {
+  name: "cdk-${Qualifier}-permissions-boundary-${AWS::AccountId}-${AWS::Region}",
+  // Optional: scopes deployed some other way, such as with CLI credentials.
+  exclude: [toolingStack],
+});
+```
+
+It gives every `AWS::IAM::Role` and `AWS::IAM::User` under the scope the managed policy `name` names, in the stack's own account. It fills in the placeholders `PermissionsBoundary.fromName` accepts for each stack: `${Qualifier}` from the stack's synthesizer (aws-cdk-lib 2.54.0 and later), else the `@aws-cdk/core:bootstrapQualifier` context, else `hnb659fds`; and `${AWS::AccountId}`, `${AWS::Region}` and `${AWS::Partition}` from the stack. An environment-agnostic stack gets `Ref`s, which resolve at deploy, where `fromName` throws.
+
+A role or user that already has a boundary keeps it, however it was set: a builder's `permissionsBoundary`, a Stack's, or a raw `CfnResource` property. `exclude` takes any scopes, from a stack down to a single role.
+
+The policy runs as construct validation, which CDK runs after it has resolved references, so it sees every role the template will contain. Two things follow:
+
+- **A nested `Stage` synthesises before its parent's validation runs,** so a policy on the `App` cannot change it. Synth fails on any role or user in one without a boundary. Call `permissionsBoundaryPolicy` on that Stage as well, or exclude it.
+- **A `NestedStack`'s template is hashed for its asset before validation runs,** so a boundary the policy added there would be in the synthesised file but never deploy. Synth fails on any role or user in one without a boundary. Apply one with `PermissionsBoundary.of(nestedStack).apply(policy)` from `aws-cdk-lib/aws-iam`, an Aspect that runs before the hash is taken, or set one on the role, or exclude it.
+- **Synthesising with validation skipped** (`skipValidation`) skips the policy too.

@@ -120,6 +120,33 @@ export function constBindingOf(scope: Scope.Scope, name: string): ConstBinding |
   return id.type === "Identifier" && init != null ? { init, scope: variable.scope } : undefined;
 }
 
+/**
+ * The modules the type annotation on `name`'s declaration names, one per type
+ * reference in it — `["aws-cdk-lib"]` for `stack` in `function f(stack: Stack)`
+ * or `let s: cdk.Stack | undefined`. Empty when `name` is not a parameter or
+ * variable, has no annotation, or its annotation names nothing imported.
+ *
+ * Resolves through the scope chain as {@link importBindingOf} does.
+ */
+export function annotationSourcesOf(scope: Scope.Scope, name: string): string[] {
+  const variable = variableOf(scope, name);
+  if (variable === undefined) return [];
+  const def = variable.defs.at(0);
+  if (def?.type !== "Parameter" && def?.type !== "Variable") return [];
+  // typescript-eslint hangs the annotation off the declared identifier, a
+  // parameter property's and a defaulted parameter's included.
+  const annotation = (def.name as { typeAnnotation?: { typeAnnotation: LooseNode } }).typeAnnotation
+    ?.typeAnnotation;
+  if (annotation === undefined) return [];
+  const types =
+    annotation.type === "TSUnionType" ? (annotation.types as LooseNode[]) : [annotation];
+  return types.flatMap((type) => {
+    const root =
+      type.type === "TSTypeReference" ? splitName(type.typeName as LooseNode)?.[0] : undefined;
+    return (root && importSourceOf(variable.scope, root)) ?? [];
+  });
+}
+
 /** The variable `name` resolves to from `scope`, walking outward so a shadowing local wins. */
 function variableOf(scope: Scope.Scope, name: string): Scope.Variable | undefined {
   for (let current: Scope.Scope | null = scope; current !== null; current = current.upper) {
@@ -148,7 +175,7 @@ export function exportedName({ imported }: ImportSpecifier): string {
 }
 
 /** A typescript-eslint node estree does not model, read loosely. */
-interface LooseNode {
+export interface LooseNode {
   type: string;
   [key: string]: unknown;
 }

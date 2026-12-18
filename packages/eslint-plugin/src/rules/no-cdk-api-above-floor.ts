@@ -1,11 +1,13 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 import type { Expression, ImportDeclaration, MemberExpression, Node } from "estree";
 import {
+  annotationSourcesOf,
   chainRoot,
   constBindingOf,
   importBindingOf,
   importSourceOf,
   isCdkSource,
+  type LooseNode,
   unwrapWrappers,
   exportedName,
 } from "./lib/imports.js";
@@ -31,8 +33,9 @@ interface BannedMember extends Banned {
   /** True when an accessed property name is the banned member. */
   matches: (propertyName: string) => boolean;
   /**
-   * The member lives on an instance a call hands back — `Annotations.of(x)` —
-   * so the chain back to the import runs through that call.
+   * The member lives on an instance — one a call hands back, `Annotations.of(x)`,
+   * or one a type annotation declares, `stack: Stack` — so the chain back to the
+   * import runs through that call, or ends at that annotation.
    */
   onInstance?: boolean;
 }
@@ -138,38 +141,75 @@ function submodule(name: string): string {
   return `aws-cdk-lib/${name.replaceAll("_", "-")}`;
 }
 
+/** True when `name` is bound to an `aws-cdk-lib` import. */
+function importsCdk(scope: Scope.Scope, name: string): boolean {
+  const source = importSourceOf(scope, name);
+  return source !== undefined && isCdkSource(source);
+}
+
 /**
- * The module the member chain under `expr` reads from, or `undefined` when its
- * root is not an import.
- *
- * For an instance member the chain runs through calls, and through one `const`
- * — `stack` in `const stack = Stack.of(x); stack.synthesizer` — when its
- * initialiser itself traces back to an import.
+ * True when `name` is bound to an `aws-cdk-lib` import, or declared with a type
+ * annotation naming one — `stack` in `function f(stack: Stack)`.
  */
-function chainSource(
+function holdsCdk(scope: Scope.Scope, name: string): boolean {
+  return importsCdk(scope, name) || annotationSourcesOf(scope, name).some(isCdkSource);
+}
+
+/**
+ * True when the member chain under `expr` reads from `aws-cdk-lib`.
+ *
+ * A static member's chain must start at the import itself. An instance
+ * member's runs through calls, and may start at a parameter or variable whose
+ * type annotation names an `aws-cdk-lib` type — `stack` in
+ * `function f(stack: Stack)` — or at one `const` — `stack` in
+ * `const stack = Stack.of(x); stack.synthesizer` — whose initialiser itself
+ * traces back to either.
+ */
+function readsCdk(
   scope: Scope.Scope,
   expr: MemberExpression["object"],
   onInstance: boolean | undefined,
-): string | undefined {
+): boolean {
   const root = chainRoot(expr, { throughCalls: onInstance });
-  if (root === undefined) return undefined;
-  const source = importSourceOf(scope, root.name);
-  if (source !== undefined || !onInstance) return source;
+  if (root === undefined) return false;
+  if (!onInstance) return importsCdk(scope, root.name);
+  if (holdsCdk(scope, root.name)) return true;
   const local = constBindingOf(scope, root.name);
-  const initRoot = local && chainRoot(local.init, { throughCalls: true });
-  return initRoot && importSourceOf(local.scope, initRoot.name);
+  if (local === undefined) return false;
+  const initRoot = chainRoot(local.init, { throughCalls: true });
+  return initRoot !== undefined && holdsCdk(local.scope, initRoot.name);
+}
+
+/**
+ * True when `receiver` is cast to an inline object type that declares `name`
+ * optional — `(x as unknown as { bootstrapQualifier?: string })` — so the type
+ * checker makes the code handle the member's absence, on any CDK.
+ */
+function castDeclaresOptional(receiver: MemberExpression["object"], name: string): boolean {
+  const cast = receiver as unknown as LooseNode;
+  if (cast.type !== "TSAsExpression" && cast.type !== "TSTypeAssertion") return false;
+  const type = cast.typeAnnotation as LooseNode;
+  if (type.type !== "TSTypeLiteral") return false;
+  return (type.members as LooseNode[]).some((member) => {
+    if (member.type !== "TSPropertySignature" && member.type !== "TSMethodSignature") return false;
+    const key = member.key as LooseNode;
+    const keyName = key.type === "Identifier" ? key.name : key.value;
+    return member.optional === true && member.computed !== true && keyName === name;
+  });
 }
 
 /**
  * True when `read` is feature detection, or runs only once feature detection
- * has passed: the operand of `typeof`, or inside the branch a
- * `typeof <read> === "function"` test guards — an `if` or `?:` consequent, or
- * the right of `&&`. Either is safe on a CDK that lacks the member.
+ * has passed: a read through a cast that declares the member optional, the
+ * operand of `typeof`, or inside the branch a `typeof <read> === "function"`
+ * test guards — an `if` or `?:` consequent, or the right of `&&`. Each is safe
+ * on a CDK that lacks the member.
  *
  * The guard must test the same read, matched by its receiver's source text and
  * member name, in the same function.
  */
 function isFeatureDetected(sourceCode: SourceCode, read: MemberExpression, name: string): boolean {
+  if (castDeclaresOptional(read.object, name)) return true;
   const receiver = sourceCode.getText(unwrapWrappers(read.object));
   const isRead = (expr: Node) => {
     const node = unwrapWrappers(expr);
@@ -315,8 +355,7 @@ export const rule: Rule.RuleModule = {
         }
 
         if (member === undefined) return;
-        const source = chainSource(scope, node.object, member.onInstance);
-        if (source === undefined || !isCdkSource(source)) return;
+        if (!readsCdk(scope, node.object, member.onInstance)) return;
         if (!isFeatureDetected(ctx.sourceCode, node, property.name)) report(property, member);
       },
     };

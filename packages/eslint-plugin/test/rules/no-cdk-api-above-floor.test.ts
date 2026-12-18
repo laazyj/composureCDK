@@ -190,6 +190,63 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       `,
     },
     {
+      // laazyj/composureCDK#1070's portable form. It passes because a
+      // destructured member is not a read the rule sees (a known gap), not
+      // because of the cast; the next case tests the cast.
+      name: "bootstrapQualifier destructured from a cast on a parameter typed Stack",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        function boundaryArn(stack: Stack) {
+          const { bootstrapQualifier } = stack.synthesizer as unknown as { bootstrapQualifier?: string };
+          return bootstrapQualifier ?? "hnb659fds";
+        }
+      `,
+    },
+    {
+      name: "bootstrapQualifier read through a cast that declares it optional",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        function boundaryArn(stack: Stack) {
+          return (stack.synthesizer as unknown as { bootstrapQualifier?: string }).bootstrapQualifier;
+        }
+      `,
+    },
+    {
+      name: "addWarningV2 called through an angle-bracket cast that declares it an optional method",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        const a = Annotations.of(node);
+        (<{ addWarningV2?(id: string, m: string): void }>a).addWarningV2?.("id", "m");
+      `,
+    },
+    {
+      name: "bootstrapQualifier on a parameter typed by a non-aws-cdk-lib import",
+      code: `
+        import { Stack } from "./my-stack.js";
+        function f(stack: Stack) {
+          return stack.synthesizer.bootstrapQualifier;
+        }
+      `,
+    },
+    {
+      name: "bootstrapQualifier on an unannotated parameter",
+      code: `
+        function f(stack) {
+          return stack.synthesizer.bootstrapQualifier;
+        }
+      `,
+    },
+    {
+      // A parameter typed by a CDK class is an instance, never the class.
+      name: "a static member is not traced through an annotated parameter",
+      code: `
+        import { CfnAlarm } from "aws-cdk-lib/aws-cloudwatch";
+        function f(alarm: CfnAlarm) {
+          return alarm.isCfnWhatever(node);
+        }
+      `,
+    },
+    {
       name: "a const whose initialiser is not an aws-cdk-lib import",
       code: `
         import { Annotations } from "./my-annotations.js";
@@ -394,6 +451,87 @@ ruleTester.run("no-cdk-api-above-floor", rule, {
       `,
       options: [{ floor: "2.53.0" }],
       errors: [{ message: /in aws-cdk-lib 2\.54\.0, above the floor of 2\.53\.0 —/ }],
+    },
+    {
+      // The form that slipped past the rule in laazyj/composureCDK#1070: the
+      // receiver is a parameter, known to be CDK's only by its annotation.
+      name: "bootstrapQualifier on a parameter typed Stack, below 2.54.0",
+      code: `
+        import { DefaultStackSynthesizer, Stack } from "aws-cdk-lib";
+        function boundaryArn(stack: Stack, name: string): string {
+          const qualifier =
+            stack.synthesizer.bootstrapQualifier ?? DefaultStackSynthesizer.DEFAULT_QUALIFIER;
+          return name + qualifier;
+        }
+      `,
+      options: [{ floor: "2.26.0" }],
+      errors: [{ message: /in aws-cdk-lib 2\.54\.0, above the floor of 2\.26\.0 —/ }],
+    },
+    {
+      name: "addWarningV2 on a parameter typed Annotations, below 2.93.0",
+      code: `
+        import { Annotations } from "aws-cdk-lib";
+        function warn(annotations: Annotations, message: string) {
+          annotations.addWarningV2("id", message);
+        }
+      `,
+      options: [{ floor: "2.92.0" }],
+      errors: [{ message: /in aws-cdk-lib 2\.93\.0, above the floor of 2\.92\.0 —/ }],
+    },
+    {
+      name: "a parameter typed off the whole-library namespace, optional and in a union",
+      code: `
+        import * as cdk from "aws-cdk-lib";
+        const read = (synth?: cdk.IStackSynthesizer | undefined) => synth?.bootstrapQualifier;
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "a parameter property and a defaulted parameter, typed by a type-only import",
+      code: `
+        import type { IStackSynthesizer } from "aws-cdk-lib";
+        class Reader {
+          constructor(private readonly synth: IStackSynthesizer) {
+            log(synth.bootstrapQualifier);
+          }
+          qualifier(synth: IStackSynthesizer = make()) {
+            return synth.bootstrapQualifier;
+          }
+        }
+      `,
+      errors: [{ messageId: "aboveFloor" }, { messageId: "aboveFloor" }],
+    },
+    {
+      name: "an annotated let, whatever it was assigned",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        let stack: Stack;
+        stack = make();
+        const q = stack.synthesizer.bootstrapQualifier;
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      name: "a const initialised from a parameter typed Stack",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        function f(stack: Stack) {
+          const synth = stack.synthesizer;
+          return synth.bootstrapQualifier;
+        }
+      `,
+      errors: [{ messageId: "aboveFloor" }],
+    },
+    {
+      // Only an optional member makes the type checker handle its absence.
+      name: "a cast that declares the member required",
+      code: `
+        import { Stack } from "aws-cdk-lib";
+        function f(stack: Stack) {
+          return (stack.synthesizer as unknown as { bootstrapQualifier: string }).bootstrapQualifier;
+        }
+      `,
+      errors: [{ messageId: "aboveFloor" }],
     },
     {
       name: "a const in an outer scope, cast, off the whole-library namespace",

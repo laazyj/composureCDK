@@ -25,6 +25,10 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | `@composurecdk/cloudformation` | `logicalId`                | `constraints.validate.logicalId`                | —                                   |
 | `@composurecdk/cloudformation` | `templateText`             | `constraints.validate.templateText`             | `constraints.sanitize.templateText` |
 | `@composurecdk/cloudwatch`     | `alarmName`                | `constraints.validate.alarmName`                | —                                   |
+| `@composurecdk/costexplorer`   | `accountId`                | `constraints.validate.accountId`                | —                                   |
+| `@composurecdk/costexplorer`   | `email`                    | `constraints.validate.email`                    | —                                   |
+| `@composurecdk/costexplorer`   | `monitorName`              | `constraints.validate.monitorName`              | —                                   |
+| `@composurecdk/costexplorer`   | `subscriptionName`         | `constraints.validate.subscriptionName`         | —                                   |
 | `@composurecdk/ec2`            | `securityGroupDescription` | `constraints.validate.securityGroupDescription` | —                                   |
 | `@composurecdk/ec2`            | `securityGroupName`        | `constraints.validate.securityGroupName`        | —                                   |
 | `@composurecdk/kinesis`        | `streamConsumerName`       | `constraints.validate.streamConsumerName`       | —                                   |

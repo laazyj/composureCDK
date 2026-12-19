@@ -1,0 +1,197 @@
+# @composurecdk/costexplorer
+
+> **For coding agents:** before writing or reviewing code with this package, read `docs/agent-rules.md` in `@composurecdk/core` ([online](https://github.com/laazyj/composureCDK/blob/main/packages/core/docs/agent-rules.md)).
+
+Cost Explorer: AWS Cost Anomaly Detection builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
+
+[Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html) learns your spending patterns and alerts on spend that breaks them. It catches the spike a fixed budget misses, such as a runaway sandbox, without a threshold set in advance. Detection is free; alerts sent through SNS are billed as SNS.
+
+This package wraps the CDK L1s [`CfnAnomalyMonitor`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ce.CfnAnomalyMonitor.html) and [`CfnAnomalySubscription`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ce.CfnAnomalySubscription.html); CDK has no L2 for Cost Explorer. The builders write the monitor's `MonitorSpecification` and each subscription's `ThresholdExpression`, so you never hand-write Cost Explorer JSON. They also grant Cost Anomaly Detection access to the SNS topics, and KMS keys, that alerts go through.
+
+## Anomaly Monitor Builder
+
+```ts
+import { createAnomalyMonitorBuilder, email } from "@composurecdk/costexplorer";
+
+createAnomalyMonitorBuilder()
+  .monitorName("LinkedAccounts")
+  .byLinkedAccount()
+  .addSubscription("daily", {
+    frequency: "DAILY",
+    emails: [email("finops@example.com")],
+    minImpact: { absolute: 10, percentage: 40 }, // the default is $100; see Thresholds
+  })
+  .addSubscription("immediate", {
+    frequency: "IMMEDIATE",
+    sns: ref<TopicBuilderResult>("costAlerts").get("topic"),
+    minImpact: { absolute: 500 },
+  })
+  .build(stack, "LinkedAccountsMonitor");
+```
+
+### What a monitor watches
+
+Set it with one of these. Each replaces any earlier choice, and `build()` throws if none is set.
+
+| Setter                              | Monitor                                                     | Where                        |
+| ----------------------------------- | ----------------------------------------------------------- | ---------------------------- |
+| `byService()`                       | AWS managed: each AWS service separately                    | any account; one per account |
+| `byLinkedAccount()`                 | AWS managed: each linked account separately                 | management account only      |
+| `byTag(key)`                        | AWS managed: each value of a cost allocation tag            | management account only      |
+| `byCostCategory(name)`              | AWS managed: each value of a cost category                  | management account only      |
+| `forLinkedAccounts(ids)`            | customer managed: 1 to 10 accounts, added together          | management account           |
+| `forTagValues(key, values)`         | customer managed: 1 to 10 values of one tag, added together | management account           |
+| `forCostCategoryValue(name, value)` | customer managed: one cost category value                   | management account           |
+
+An **AWS managed** monitor tracks the top 5,000 values of its dimension, evaluates each one separately, and picks up new values, such as a new sandbox account, by itself. A **customer managed** monitor watches the total of the values you list. A customer managed monitor can't be converted into an AWS managed one later.
+
+AWS's [best practices](https://docs.aws.amazon.com/cost-management/latest/userguide/getting-started-ad.html):
+
+- Keep the AWS services monitor.
+- Add **one** AWS managed monitor on your primary cost dimension, usually linked account.
+- Use customer managed monitors only for groups that need their own threshold.
+- Don't build monitors that overlap, or the same anomaly is alerted twice.
+
+### Properties
+
+| Setter                  | Purpose                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `monitorName(name)`     | The name the console and alerts show. Defaults to the build id. Renaming doesn't replace the monitor. |
+| `coverage(coverage)`    | What the monitor watches, as an `AnomalyMonitorCoverage`; the setters above set it.                   |
+| `removalPolicy(policy)` | What happens when the monitor leaves the stack; see [Defaults](#defaults).                            |
+| `topicPolicy(boolean)`  | Whether to grant access to alert topics; see [SNS topics and KMS keys](#sns-topics-and-kms-keys).     |
+| `tag(key, value)`       | Tags the monitor and its subscriptions.                                                               |
+
+Tags reach the monitor and its subscriptions from aws-cdk-lib 2.194.0, the release that made `AWS::CE` resources taggable. On earlier releases CDK drops them without a warning.
+
+## Alerts
+
+`addSubscription(key, alert)` adds an `AWS::CE::AnomalySubscription` on the monitor. The alert's frequency and channel are one type, so a pairing Cost Anomaly Detection doesn't deliver can't be written:
+
+| `frequency`   | Sends                                                                       | To                |
+| ------------- | --------------------------------------------------------------------------- | ----------------- |
+| `"DAILY"`     | the previous day's top 10 anomalies by impact, generated at about 00:00 UTC | `emails`: 1 to 10 |
+| `"WEEKLY"`    | a summary of the week's anomalies                                           | `emails`: 1 to 10 |
+| `"IMMEDIATE"` | each anomaly as it is detected                                              | `sns`: one topic  |
+
+Construct each address with `email(string)`, which validates and brands it; bare strings are rejected at compile time. `sns` takes an `ITopic` or a `ref` to a topic built by another component. From the topic, route alerts on: to Slack or Chime through Amazon Q Developer in chat applications, or to a Lambda function.
+
+A subscription is named `<build id>-<key>` unless the alert sets `subscriptionName`.
+
+### Thresholds
+
+`minImpact` sets the smallest anomaly a subscription alerts on, by its total impact:
+
+```ts
+minImpact: { absolute: 100 }                              // $100 of impact or more
+minImpact: { percentage: 40 }                             // 40% over expected spend or more
+minImpact: { absolute: 100, percentage: 40 }              // both (the default)
+minImpact: { absolute: 1000, percentage: 40, match: "any" } // either
+```
+
+It defaults to `{ absolute: 100, percentage: 40 }`: the thresholds AWS gives the subscription it creates for new Cost Explorer accounts. For a small or sandbox account, set something lower. Anomalies below the threshold still appear in the console and the `GetAnomalies` API.
+
+The builder renders `minImpact` as a `ThresholdExpression`, never the deprecated `Threshold`. Values run from 0 to 10,000,000,000; anything else throws at synth.
+
+### One subscription across several monitors
+
+To alert on several monitors from one subscription, or on a monitor the app doesn't manage, use `createAnomalySubscriptionBuilder()`. `monitors` takes monitors built in the app, `ref`s to them, and ARNs:
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import {
+  type AnomalyMonitorBuilderResult,
+  createAnomalyMonitorBuilder,
+  createAnomalySubscriptionBuilder,
+  email,
+} from "@composurecdk/costexplorer";
+
+compose(
+  {
+    linkedAccounts: createAnomalyMonitorBuilder().byLinkedAccount(),
+    digest: createAnomalySubscriptionBuilder()
+      .monitors([
+        ref<AnomalyMonitorBuilderResult>("linkedAccounts").get("monitor"),
+        "arn:aws:ce::111122223333:anomalymonitor/0123abcd-…", // the services monitor AWS created
+      ])
+      .alert({ frequency: "DAILY", emails: [email("finops@example.com")] }),
+  },
+  { linkedAccounts: [], digest: ["linkedAccounts"] },
+).build(stack, "CostMonitoring");
+```
+
+## The services monitor that may already exist
+
+An account may have only **one** AWS services monitor. Since 27 March 2023, AWS has [created one](https://aws.amazon.com/about-aws/whats-new/2023/03/aws-cost-anomaly-detection-configured-cost-explorer-users) for each standalone or management account that enables Cost Explorer, with a daily email to the account's primary address. In those accounts, and in any account where someone made one in the console, `byService()` fails on the one deploy that creates it. CloudFormation rolls that deploy back, and it fails the same way on each retry. Once a create succeeds, later deploys don't touch the monitor.
+
+Member accounts, and accounts that enabled Cost Explorer before that date, have no services monitor unless someone made one, and `byService()` deploys there.
+
+To find out, run `aws ce get-anomaly-monitors` and look for `"MonitorDimension": "SERVICE"`. If there is one, either:
+
+- leave it, and subscribe to it by its ARN with `createAnomalySubscriptionBuilder()`; or
+- delete it, then deploy `byService()`.
+
+The other AWS managed monitors work the same way. `byLinkedAccount()`, `byTag()` and `byCostCategory()` fail to create in a member account, and in a management account that already has its one AWS managed monitor besides the services monitor.
+
+Synth can't see the account, so the builder doesn't warn about any of this.
+
+## Defaults
+
+| Property        | Default                                           | Rationale                                                                                         |
+| --------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `removalPolicy` | `RETAIN` for an AWS managed monitor               | It is an account singleton, and console subscriptions or other apps may be attached to it.        |
+| `removalPolicy` | `DESTROY` for a customer managed monitor          | An account may have 500, and nothing outside the stack is likely to depend on one.                |
+| `minImpact`     | `{ absolute: 100, percentage: 40, match: "all" }` | AWS's own thresholds for the subscription it creates.                                             |
+| `topicPolicy`   | `true`                                            | Cost Anomaly Detection can't deliver to a topic, or through a key, whose policy doesn't allow it. |
+
+Exported as `ANOMALY_MONITOR_DEFAULTS` and `ANOMALY_SUBSCRIPTION_DEFAULTS`.
+
+A retained monitor outlives its stack. Destroy the stack and deploy it again, and the create fails on the quota until you delete the old monitor by hand. Set `.removalPolicy(RemovalPolicy.DESTROY)` on a short-lived stack. `@composurecdk/iam`'s OIDC provider is retained for the same reason, at the same cost.
+
+## Changes that replace a monitor
+
+Changing a monitor's coverage or its tags replaces it, and a subscription's tags replace the subscription. Renaming either doesn't. CloudFormation creates the replacement before deleting the old resource ([PATH-3](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#path-3-when-a-resource-has-to-move-keep-its-id-or-plan-its-replacement)). For an AWS managed monitor, an account singleton, that may fail on the quota. Tags applied to a whole stack or app with `Tags.of(...)` reach the monitor too, and so does upgrading aws-cdk-lib to 2.194.0 or later, the release that made these resources taggable: tags that CDK dropped until then appear, and replace the monitor. Before changing either on a deployed AWS managed monitor, check the change set, and be ready to remove the monitor and add it back in two deploys.
+
+## SNS topics and KMS keys
+
+When an alert goes to an SNS topic, the builder adds a statement to the topic's own access policy allowing `costalerts.amazonaws.com` to `SNS:Publish`. The statement is conditioned on `aws:SourceAccount`, as [AWS documents](https://docs.aws.amazon.com/cost-management/latest/userguide/ad-SNS.html), against the [confused deputy problem](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html).
+
+If the topic is encrypted with a KMS key created in the app, the builder also allows `costalerts.amazonaws.com` `kms:GenerateDataKey*` and `kms:Decrypt` in the key policy. Without that, alerts to an encrypted topic are never delivered. If the key was imported, its policy can't be changed here, and the builder warns (`TOPIC_KEY_NOT_GRANTED_WARNING_ID`). Make the grant where the key is owned, then acknowledge the warning.
+
+An imported topic's access policy can't be added to either. The builder creates a standalone `TopicPolicy` granting only the Cost Anomaly Detection statement, which replaces the topic's existing policy, and warns (`IMPORTED_TOPIC_POLICY_WARNING_ID`). `result.topicPolicies` holds these policies, keyed by the topic's construct path.
+
+Set `.topicPolicy(false)` to manage the topic and key policies yourself.
+
+## EventBridge
+
+An `IMMEDIATE` subscription also emits an EventBridge event for each anomaly, with its impact, root causes and monitor ARN. Match it with [`@composurecdk/events`](https://github.com/laazyj/composureCDK/blob/main/packages/events/README.md):
+
+```ts
+createRuleBuilder().eventPattern({ source: ["aws.ce"], detailType: ["Anomaly Detected"] });
+```
+
+See [Using EventBridge with Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/cad-eventbridge.html) for the event's fields.
+
+## Before you deploy
+
+- **Enable Cost Explorer** in the management account first.
+- **Put monitors in a long-lived account stack.** Monitors watch the account, not an app. Keep them with the account's budgets, in a stack that isn't torn down with an environment ([ALARM-4](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#alarm-4-account-scoped-components-live-once-per-account-and-region-in-a-stack-that-lives-as-long-as-the-account)).
+- **Expect a delay.** Detection runs about three times a day, on cost data that lags by up to 24 hours. A new monitor can take 24 hours to start, and a service needs 10 days of history before its anomalies are detected.
+- **Know what isn't covered.** Detection analyses only usage charges, on net unblended cost. It doesn't cover AWS Marketplace (apart from Amazon Bedrock third-party models), AWS Support, WorkSpaces, Cost Explorer, Budgets, AWS Shield, Route 53 or ACM. See [Quotas](https://docs.aws.amazon.com/cost-management/latest/userguide/management-limits.html).
+- **Keep app-wide tags off AWS managed monitors.** A tag added with `Tags.of(app)` or `Tags.of(stack)` replaces the monitor, and the replacement can fail on the one-per-account quota; see [Changes that replace a monitor](#changes-that-replace-a-monitor).
+- **Check the quotas:** 500 customer managed monitors and 100 subscriptions per account, and 10 email recipients and one SNS topic per subscription.
+
+## Build Result
+
+```ts
+interface AnomalyMonitorBuilderResult {
+  monitor: CfnAnomalyMonitor; // ARN: monitor.attrMonitorArn
+  subscriptions: Record<string, CfnAnomalySubscription>; // by addSubscription key
+  topicPolicies: Record<string, TopicPolicy>; // imported topics only
+}
+
+interface AnomalySubscriptionBuilderResult {
+  subscription: CfnAnomalySubscription;
+  topicPolicies: Record<string, TopicPolicy>;
+}
+```

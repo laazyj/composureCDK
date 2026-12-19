@@ -6,16 +6,15 @@ import type { Email } from "./email.js";
 /**
  * Subscribers attached to a budget notification.
  *
- * AWS Budgets enforces an asymmetric per-notification subscriber rule
- * that CloudFormation does not model:
+ * AWS Budgets enforces an asymmetric subscriber rule, per notification
+ * and per budget action, that CloudFormation does not model:
  *
- * - up to 10 subscribers per notification
  * - **at most one** with `SubscriptionType=SNS`
- * - the remainder must be `EMAIL`
+ * - up to 10 with `SubscriptionType=EMAIL`
  *
  * This shape encodes that constraint in the type system: `sns` is
- * singular, so passing two SNS topics is unrepresentable. The
- * combined-count cap is enforced at synth time.
+ * singular, so passing two SNS topics is unrepresentable. The email
+ * cap is enforced at synth time.
  *
  * @see https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_NotificationWithSubscribers.html
  */
@@ -30,8 +29,8 @@ export interface NotifySubscribers {
   sns?: ITopic | Resolvable<ITopic>;
   /**
    * Optional list of validated email addresses. Construct each value
-   * via {@link email}; bare strings are rejected at compile time. The
-   * combined `sns` + `emails` count must be ≤ 10.
+   * via {@link email}; bare strings are rejected at compile time. At
+   * most 10.
    *
    * @default - no email subscribers
    */
@@ -127,4 +126,27 @@ export function toCfnNotificationWithSubscribers(
     },
     subscribers: resolvedSubscribers,
   };
+}
+
+/** AWS Budgets allows at most ten email subscribers, plus one SNS topic, per notification or action. */
+const MAX_EMAIL_SUBSCRIBERS = 10;
+
+/** Whether `subscribers` names an SNS topic or at least one email address. */
+export function hasAnySubscriber(subscribers: NotifySubscribers): boolean {
+  return subscribers.sns !== undefined || (subscribers.emails?.length ?? 0) > 0;
+}
+
+/**
+ * Throws when `subscribers` has more email addresses than AWS Budgets allows.
+ *
+ * @param what - Names the notification or action in the error.
+ */
+export function assertEmailSubscriberLimit(subscribers: NotifySubscribers, what: string): void {
+  const emailCount = subscribers.emails?.length ?? 0;
+  if (emailCount > MAX_EMAIL_SUBSCRIBERS) {
+    throw new Error(
+      `${what} has ${String(emailCount)} email subscribers; AWS Budgets allows at most ` +
+        `${String(MAX_EMAIL_SUBSCRIBERS)} email subscribers per notification or action (plus up to 1 SNS topic).`,
+    );
+  }
 }

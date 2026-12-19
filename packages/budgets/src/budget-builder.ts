@@ -1,18 +1,27 @@
 import { CfnBudget, type CfnBudgetProps } from "aws-cdk-lib/aws-budgets";
 import type { ITopic, TopicPolicy } from "aws-cdk-lib/aws-sns";
 import type { Construct } from "constructs";
-import { Builder, COPY_STATE, type IBuilder, type Lifecycle } from "@composurecdk/core";
+import {
+  Builder,
+  COPY_STATE,
+  type IBuilder,
+  type Lifecycle,
+  sanitizeConstructId,
+} from "@composurecdk/core";
 import {
   type AlarmConfigurer,
   AlarmDefinitionBuilder,
   type AlarmsOf,
   type WithCustomAlarms,
 } from "@composurecdk/cloudwatch";
+import { type BudgetActionEntry, type BudgetActionResult, buildBudgetAction } from "./actions.js";
 import type { BudgetAlarmConfig, BudgetAlarmKey } from "./alarm-config.js";
 import { buildBudgetAlarms } from "./budget-alarm-builder.js";
 import { assertValidBudgetCurrency, warnIfNonUsdCurrency } from "./currency.js";
 import { BUDGET_DEFAULTS } from "./defaults.js";
 import {
+  assertEmailSubscriberLimit,
+  hasAnySubscriber,
   type NotificationEntry,
   type NotificationType,
   type NotifySubscribers,
@@ -20,8 +29,6 @@ import {
   toCfnNotificationWithSubscribers,
 } from "./notifications.js";
 import { createBudgetsTopicPolicies } from "./topic-policy.js";
-
-const MAX_EMAILS_PER_NOTIFICATION = 10;
 
 /**
  * Spend limit for a cost or usage budget.
@@ -147,6 +154,14 @@ export interface BudgetBuilderResult {
    * {@link WithCustomAlarms}.
    */
   alarms: AlarmsOf<BudgetAlarmKey>;
+  /**
+   * The budget's actions, keyed by the key given to
+   * {@link IBudgetBuilder.addAction}, each with the execution role the
+   * builder created for it.
+   *
+   * `{}` when no actions were added.
+   */
+  actions: Record<string, BudgetActionResult>;
 }
 
 /**
@@ -182,6 +197,8 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
   props: Partial<BudgetBuilderProps> = {};
   readonly #notifications: NotificationEntry[] = [];
   readonly #customAlarms: AlarmDefinitionBuilder<CfnBudget>[] = [];
+  /** Keyed by the action's construct-id suffix, which must be unique. */
+  readonly #actions = new Map<string, { key: string; entry: BudgetActionEntry }>();
 
   /**
    * Add a notification that fires when ACTUAL spend crosses the given
@@ -274,10 +291,43 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
     return this;
   }
 
+  /**
+   * Add a budget action: something AWS Budgets does, not just says, when the
+   * threshold is crossed. It can apply a service control policy, attach an
+   * IAM policy, or stop EC2 or RDS instances. Unless the entry supplies an
+   * `executionRole`, the builder creates one with only the permissions the
+   * action needs.
+   *
+   * Budgets data refreshes up to three times a day, so an action is a
+   * backstop, not a real-time cap. The package README covers approval,
+   * reversal and the permissions each action type gets.
+   *
+   * @param key - Names the action in {@link BudgetBuilderResult.actions} and
+   *   in its construct id, so reordering actions does not replace them.
+   * @see https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html
+   */
+  addAction(key: string, entry: BudgetActionEntry): this {
+    if (key === "") throw new Error(`BudgetBuilder: addAction(...) needs a non-empty key.`);
+    if (!hasAnySubscriber(entry.subscribers)) {
+      throw new Error(`BudgetBuilder: action "${key}" needs at least one subscriber.`);
+    }
+    const sanitized = sanitizeConstructId(key);
+    const idSuffix = `${sanitized.charAt(0).toUpperCase()}${sanitized.slice(1)}Action`;
+    const clash = this.#actions.get(idSuffix);
+    if (clash) {
+      throw new Error(
+        `BudgetBuilder: action "${key}" would share a construct id with action "${clash.key}".`,
+      );
+    }
+    this.#actions.set(idSuffix, { key, entry });
+    return this;
+  }
+
   /** @internal — see ADR-0005. */
   [COPY_STATE](target: BudgetBuilder): void {
     target.#notifications.push(...this.#notifications);
     target.#customAlarms.push(...this.#customAlarms);
+    for (const [idSuffix, action] of this.#actions) target.#actions.set(idSuffix, action);
   }
 
   build(
@@ -332,6 +382,21 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
 
     const budget = new CfnBudget(scope, id, cfnProps);
 
+    const actions: Record<string, BudgetActionResult> = {};
+    for (const [idSuffix, { key, entry }] of this.#actions) {
+      const built = buildBudgetAction(
+        scope,
+        `${id}${idSuffix}`,
+        `BudgetBuilder "${id}" action "${key}"`,
+        // Ref returns the budget's name, and orders the action after it.
+        budget.ref,
+        entry,
+        context,
+      );
+      actions[key] = built.result;
+      snsTopics.push(...built.snsTopics);
+    }
+
     const topicPolicies = topicPolicy ? createBudgetsTopicPolicies(scope, id, snsTopics) : {};
     const alarms = buildBudgetAlarms(
       scope,
@@ -343,7 +408,7 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
       },
     );
 
-    return { budget, topicPolicies, alarms };
+    return { budget, topicPolicies, alarms, actions };
   }
 
   #addPercentageNotification(
@@ -371,13 +436,10 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
     const allSnsTopics: ITopic[] = [];
 
     for (const entry of this.#notifications) {
-      const emailCount = entry.subscribers.emails?.length ?? 0;
-      if (emailCount > MAX_EMAILS_PER_NOTIFICATION) {
-        throw new Error(
-          `BudgetBuilder "${id}": ${describeNotification(entry)} has ${String(emailCount)} email subscribers; ` +
-            `AWS Budgets allows at most ${String(MAX_EMAILS_PER_NOTIFICATION)} email subscribers per notification (plus up to 1 SNS topic).`,
-        );
-      }
+      assertEmailSubscriberLimit(
+        entry.subscribers,
+        `BudgetBuilder "${id}": ${describeNotification(entry)}`,
+      );
 
       const resolved = resolveSubscribers(entry.subscribers, context);
       notificationsWithSubscribers.push(toCfnNotificationWithSubscribers(entry, resolved.cfn));
@@ -386,10 +448,6 @@ class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, s
 
     return { notificationsWithSubscribers, snsTopics: allSnsTopics };
   }
-}
-
-function hasAnySubscriber(subscribers: NotifySubscribers): boolean {
-  return subscribers.sns !== undefined || (subscribers.emails?.length ?? 0) > 0;
 }
 
 function describeNotification(entry: NotificationEntry): string {

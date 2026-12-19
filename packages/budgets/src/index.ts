@@ -1,4 +1,10 @@
 import type { ConstraintNamespace } from "@composurecdk/cloudformation";
+import {
+  validateIamPolicyArn,
+  validateScpPolicyId,
+  validateScpTargetId,
+  validateSsmRegion,
+} from "./actions.js";
 import { validateEmail } from "./email.js";
 
 export {
@@ -8,6 +14,14 @@ export {
   type BudgetBuilderResult,
   type BudgetLimit,
 } from "./budget-builder.js";
+export {
+  type BudgetActionDefinition,
+  type BudgetActionEntry,
+  type BudgetActionResult,
+  type BudgetIamPolicyActionDefinition,
+  type BudgetScpActionDefinition,
+  type BudgetSsmActionDefinition,
+} from "./actions.js";
 export {
   createBudgetAlarmBuilder,
   type IBudgetAlarmBuilder,
@@ -38,6 +52,12 @@ export {
  * module-private — this namespace is its only public surface. See ADR-0010.
  */
 export const constraints = {
-  validate: { email: validateEmail },
+  validate: {
+    email: validateEmail,
+    scpPolicyId: validateScpPolicyId,
+    scpTargetId: validateScpTargetId,
+    iamPolicyArn: validateIamPolicyArn,
+    ssmRegion: validateSsmRegion,
+  },
   sanitize: {},
 } satisfies ConstraintNamespace;

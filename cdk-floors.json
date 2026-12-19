@@ -37,6 +37,10 @@
       "floor": "2.85.0",
       "gatedBy": "aws-stepfunctions.DefinitionBody used by target-helpers.test (introduced 2.85.0); also Match.stringLikeRegexp used by rule-alarms.test (2.9.0). Note RuleBuilderProps.eventBus deliberately re-declares the prop as Resolvable<NonNullable<RuleProps[\"eventBus\"]>> rather than naming a bus interface: CDK widened this prop from events.IEventBus to events.IEventBusRef in 2.235.0, so IEventBus narrows what a consumer above that release can pass and IEventBusRef does not exist at this floor. Do not 'simplify' it to either interface without raising the floor; the type-level guard in test/rule-builder.test.ts is what catches that, at typecheck time. The six target helpers in src/targets/ follow the same rule from the other direction, reading their resource parameter from the CDK target constructor they wrap (ConstructorParameters<typeof SnsTopic>[0] and so on) rather than naming ITopic, IQueue, IFunction, IStateMachine, IEventBus or ILogGroup. Do not 'simplify' those to an interface either: the redeclared-prop-must-track-cdk-type lint rule keys on a property inside an Omit<> clause and cannot see a function parameter, so the guards in test/targets/target-helpers.test.ts are the only thing that catches it"
     },
+    "costexplorer": {
+      "floor": "2.182.0",
+      "gatedBy": "aws-sns.ITopic.masterKey (introduced 2.182.0), read to grant costalerts.amazonaws.com use of an alert topic's KMS key. Below it the property is absent, the grant is silently skipped, and alerts to an encrypted topic are never delivered: a broken resource, not a cosmetic gap, so it gates the floor (ADR-0008). Also Annotations.addWarningV2 (2.93.0). Tags on AWS::CE resources degrade gracefully below 2.194.0, when CDK made them taggable: cosmetic, so they do not gate the floor (ADR-0008)."
+    },
     "budgets": {
       "floor": "2.93.0",
       "gatedBy": "Annotations.addWarningV2 used by budget-alarm-builder.ts and currency.ts (introduced 2.93.0)"

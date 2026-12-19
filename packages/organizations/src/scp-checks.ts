@@ -12,6 +12,8 @@ import type { IConstruct, IValidation } from "constructs";
 export const SERVICE_CONTROL_POLICY_QUOTAS = {
   /** Maximum characters in an SCP document, as sent (minified) to AWS. Raised from 5,120 in May 2026. */
   maxCharacters: 10_240,
+  /** Maximum SCPs attached directly to one root, OU or account, `FullAWSAccess` included. */
+  maxAttachmentsPerTarget: 10,
 } as const;
 
 /**

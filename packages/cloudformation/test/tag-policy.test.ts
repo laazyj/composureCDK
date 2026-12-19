@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
+import { warnings, withAnnotationMethods } from "@composurecdk/cdk-testing";
 import { App, Aws, Lazy, Stack, Stage, TagManager, TagType, Tags } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { CfnBucket } from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 import { TAG_POLICY_WARNING_NAME, tagPolicy } from "../src/policies/tag-policy.js";
-import { warnings, withAnnotationMethods } from "./_annotations.js";
 
 const TOO_LONG = "x".repeat(257);
 

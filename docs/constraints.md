@@ -22,6 +22,10 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | Package                        | Constraint                 | Validate                                        | Sanitize                            |
 | ------------------------------ | -------------------------- | ----------------------------------------------- | ----------------------------------- |
 | `@composurecdk/budgets`        | `email`                    | `constraints.validate.email`                    | —                                   |
+| `@composurecdk/budgets`        | `iamPolicyArn`             | `constraints.validate.iamPolicyArn`             | —                                   |
+| `@composurecdk/budgets`        | `scpPolicyId`              | `constraints.validate.scpPolicyId`              | —                                   |
+| `@composurecdk/budgets`        | `scpTargetId`              | `constraints.validate.scpTargetId`              | —                                   |
+| `@composurecdk/budgets`        | `ssmRegion`                | `constraints.validate.ssmRegion`                | —                                   |
 | `@composurecdk/cloudformation` | `logicalId`                | `constraints.validate.logicalId`                | —                                   |
 | `@composurecdk/cloudformation` | `templateText`             | `constraints.validate.templateText`             | `constraints.sanitize.templateText` |
 | `@composurecdk/cloudwatch`     | `alarmName`                | `constraints.validate.alarmName`                | —                                   |

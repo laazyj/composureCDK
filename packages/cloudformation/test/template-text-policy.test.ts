@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { warnings, withAnnotationMethods } from "@composurecdk/cdk-testing";
 import { App, CfnOutput, CfnParameter, CfnResource, Fn, Lazy, Stack } from "aws-cdk-lib";
 import { Alarm, Metric } from "aws-cdk-lib/aws-cloudwatch";
 import { CfnDistribution, CfnFunction, CfnResponseHeadersPolicy } from "aws-cdk-lib/aws-cloudfront";
@@ -9,7 +10,6 @@ import {
   templateTextPolicy,
   type TemplateTextPolicyConfig,
 } from "../src/policies/template-text-policy.js";
-import { warnings, withAnnotationMethods } from "./_annotations.js";
 
 const DIRTY = "low — baseline";
 const CLEAN = "low - baseline";

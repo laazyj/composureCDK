@@ -4,8 +4,9 @@ import type { IConstruct } from "constructs";
 /**
  * Warnings recorded anywhere under `node`, read from construct metadata rather
  * than `aws-cdk-lib/assertions`' `Annotations`. That helper — and
- * `Match.stringLikeRegexp` — postdate this package's declared aws-cdk-lib floor
- * of 2.1.0, and the floor guard typechecks the suite against it (ADR-0008).
+ * `Match.stringLikeRegexp` — postdate the lowest aws-cdk-lib floor in the repo,
+ * 2.1.0, and the floor guard typechecks each suite against its package's floor
+ * (ADR-0008).
  */
 export function warnings(node: IConstruct): { path: string; message: string }[] {
   const here = node.node.metadata
@@ -17,7 +18,7 @@ export function warnings(node: IConstruct): { path: string; message: string }[] 
 /**
  * Swaps the annotation methods on the shared prototype for the duration of
  * `run`. Both branches of the `addWarningV2` shim have to be forced:
- * `addWarningV2` does not exist at this package's 2.1.0 floor, and the
+ * `addWarningV2` does not exist below aws-cdk-lib 2.93.0, and the
  * `addWarning` fallback is unreachable on a current aws-cdk-lib — so whichever
  * version the suite happens to run against, one branch is dead without this.
  */

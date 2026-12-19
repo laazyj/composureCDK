@@ -16,6 +16,12 @@ export {
 export { SERVICE_CONTROL_POLICY_QUOTAS } from "./scp-checks.js";
 export { target, type PolicyTarget } from "./target.js";
 export * as guardrails from "./guardrails.js";
+export {
+  organizationsPolicy,
+  type OrganizationsPolicyConfig,
+  type OrganizationsCheckMode,
+  ORGANIZATIONS_POLICY_WARNINGS,
+} from "./policies/organizations-policy.js";
 
 /**
  * This package's AWS-property constraints, grouped by application strategy.

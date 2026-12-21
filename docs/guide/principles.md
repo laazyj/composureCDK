@@ -68,7 +68,7 @@ Take the expected account from committed configuration or explicit context, such
 
 ### LAYER-5: Install app-wide policy once, on the `App`, before any stack exists
 
-Use the library's [policies](../architecture.md#policies) first. Where none exists, write one in the same shape, so it reaches the resources builders create internally. Once the app enforces something, don't configure it again per builder. Tests that build their own `App` don't get these policies unless they install them, so make that an explicit choice. Alarm routing is ALARM-3's.
+Use the library's [policies](../architecture.md#policies) first. The [policy index](../../packages/core/docs/policies.md) lists them; the copy installed with `@composurecdk/core` lists the ones in your version. Where none exists, write one in the same shape, so it reaches the resources builders create internally. Once the app enforces something, don't configure it again per builder. Tests that build their own `App` don't get these policies unless they install them, so make that an explicit choice. Alarm routing is ALARM-3's.
 
 `core` · `established` · see: [Policies](../architecture.md#policies), [ADR-0002](../adr/0002-policies.md), [ADR-0026](../adr/0026-policies-resolve-refs-from-the-tree.md)
 

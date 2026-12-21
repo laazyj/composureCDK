@@ -273,7 +273,7 @@ A deployment framework that supplies its own `Stack` subclass needs this separat
 
 ## App-wide policy
 
-Install policies once, on the `App` or a stack, before the system builds (LAYER-5). [Policies](../architecture.md#policies) are Aspects, so they reach the resources builders create internally. Use the library's first: `templateTextPolicy` rejects characters CloudFormation would silently rewrite, `tagPolicy` rejects tags AWS would refuse at deploy, and `alarmActionsPolicy` routes every alarm. In an app that manages an AWS organization, add `organizationsPolicy`: it rejects Organizations policies, such as SCPs, attached to the organization root, and attachments over AWS's quotas. Once a policy enforces something, don't configure it again per builder.
+Install policies once, on the `App` or a stack, before the system builds (LAYER-5). [Policies](../architecture.md#policies) are Aspects, so they reach the resources builders create internally. Use the library's first. The [policy index](../../packages/core/docs/policies.md) lists them, with what each does; the copy installed with `@composurecdk/core` lists the ones in your version. Once a policy enforces something, don't configure it again per builder.
 
 Keep the builders' recommended alarms; turn one off only for a reason specific to your system (ALARM-1).
 

@@ -6,7 +6,7 @@ This package provides the foundational types and utilities that all ComposureCDK
 
 Most users interact with these primitives indirectly through resource packages (e.g., `@composurecdk/lambda`, `@composurecdk/s3`). Use this package directly when building a custom ComposureCDK resource package or when composing systems.
 
-**Using a coding agent?** This package ships [rules for coding agents](docs/agent-rules.md) on how to lay out an app or builder library, a [review rubric](docs/review-rubric.md) for checking a change against them, by hand or with a review agent, and an [audit guide](docs/audit.md) for an existing app. Add this to your project's `AGENTS.md`, `CLAUDE.md` or equivalent:
+**Using a coding agent?** This package ships [rules for coding agents](docs/agent-rules.md) on how to lay out an app or builder library, a [review rubric](docs/review-rubric.md) for checking a change against them, by hand or with a review agent, an [audit guide](docs/audit.md) for an existing app, and a [policy index](docs/policies.md) of the policies in your version. Add this to your project's `AGENTS.md`, `CLAUDE.md` or equivalent:
 
 ```md
 ## ComposureCDK

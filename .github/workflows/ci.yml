@@ -182,7 +182,7 @@ jobs:
 
       # Both need Build first: one imports each package's `dist`, the other
       # asserts every `files` entry exists — and `files` lists `dist`.
-      - name: Check constraint catalogue in sync
+      - name: Check the constraint and policy catalogues in sync
         run: npx nx catalogue:check
 
       - name: Check every published package ships what it declares

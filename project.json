@@ -37,12 +37,20 @@
     "zizmor": { "command": "node scripts/zizmor.mjs", "cache": false },
     "ci:covers-verify": { "command": "node scripts/ci-covers-verify.mjs", "cache": false },
     "catalogue": {
-      "command": "node scripts/gen-constraint-catalogue.mjs",
+      "commands": [
+        "node scripts/gen-constraint-catalogue.mjs",
+        "node scripts/gen-policy-catalogue.mjs"
+      ],
+      "parallel": false,
       "dependsOn": [{ "projects": "*", "target": "build" }],
       "cache": false
     },
     "catalogue:check": {
-      "command": "node scripts/gen-constraint-catalogue.mjs --check",
+      "commands": [
+        "node scripts/gen-constraint-catalogue.mjs --check",
+        "node scripts/gen-policy-catalogue.mjs --check"
+      ],
+      "parallel": false,
       "dependsOn": [{ "projects": "*", "target": "build" }],
       "cache": false
     },

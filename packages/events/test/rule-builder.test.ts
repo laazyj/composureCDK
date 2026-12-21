@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Duration, Stack } from "aws-cdk-lib";
+import { Duration, Stack, TagManager } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { EventBus, type RuleProps, Schedule } from "aws-cdk-lib/aws-events";
 import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
@@ -200,6 +200,28 @@ describe("RuleBuilder", () => {
             bucket: { name: [{ Ref: stack.getLogicalId(bucket.node.defaultChild as never) }] },
           },
         },
+      });
+    });
+  });
+
+  describe("tags", () => {
+    it("tags the rule and its alarms where the installed CDK can tag them", () => {
+      const stack = newStack();
+      const result = createRuleBuilder()
+        .schedule(Schedule.rate(Duration.minutes(1)))
+        .tag("CostCentre", "platform")
+        .build(stack, "TestRule");
+
+      // Below the release that made each L1 taggable, CDK's tag aspect skips it.
+      const template = Template.fromStack(stack);
+      const tag = Match.arrayWith([{ Key: "CostCentre", Value: "platform" }]);
+      const expected = (l1: unknown) => (TagManager.isTaggableV2(l1) ? tag : Match.absent());
+      template.hasResourceProperties("AWS::Events::Rule", {
+        Tags: expected(result.rule.node.defaultChild),
+      });
+      const [alarm] = Object.values(result.alarms);
+      template.allResourcesProperties("AWS::CloudWatch::Alarm", {
+        Tags: expected(alarm.node.defaultChild),
       });
     });
   });

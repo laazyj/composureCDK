@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Stack } from "aws-cdk-lib";
+import { Stack, TagManager } from "aws-cdk-lib";
 import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
 import { Metric } from "aws-cdk-lib/aws-cloudwatch";
 import { AnyPrincipal, Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -427,6 +427,44 @@ describe("BudgetBuilder", () => {
           }),
         ]),
       });
+    });
+  });
+
+  describe("tags", () => {
+    it("tags every resource it creates that the installed CDK can tag", () => {
+      const stack = newStack();
+      const result = createBudgetBuilder()
+        .limit({ amount: 10 })
+        .recommendedAlarms({ estimatedCharges: { threshold: 10, currency: "USD" } })
+        .addAction("freeze", {
+          notificationType: "ACTUAL",
+          threshold: 100,
+          approvalModel: "MANUAL",
+          subscribers: { emails: [email("ops@example.com")] },
+          definition: { type: "APPLY_SCP_POLICY", policy: "p-abcd1234", targets: ["123456789012"] },
+        })
+        .tag("CostCentre", "platform")
+        .build(stack, "Tagged");
+
+      const alarm = result.alarms.estimatedCharges;
+      expect(alarm).toBeDefined();
+      const template = Template.fromStack(stack);
+      const tag = Match.arrayWith([{ Key: "CostCentre", Value: "platform" }]);
+      template.hasResourceProperties("AWS::IAM::Role", { Tags: tag });
+
+      // The budget (aws-cdk-lib 2.275.0), its action (2.143.0) and the alarm
+      // (2.138.0) became taggable above this package's floor. Below those
+      // releases, CDK's tag aspect skips them rather than failing synth.
+      const l1s = [
+        ["AWS::Budgets::Budget", "ResourceTags", result.budget],
+        ["AWS::Budgets::BudgetsAction", "ResourceTags", result.actions.freeze.action],
+        ["AWS::CloudWatch::Alarm", "Tags", alarm?.node.defaultChild],
+      ] as const;
+      for (const [type, prop, l1] of l1s) {
+        template.hasResourceProperties(type, {
+          [prop]: TagManager.isTaggableV2(l1) ? tag : Match.absent(),
+        });
+      }
     });
   });
 

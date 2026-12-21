@@ -3,7 +3,7 @@ import type { Node } from "estree";
 
 const taggedSuffix =
   "If the wrapped CFN resource has no Tags property (Route53 records, IAM ManagedPolicy, " +
-  "SNS Subscription, AWS Budgets), disable this rule on the offending line with a directive " +
+  "SNS Subscription), disable this rule on the offending line with a directive " +
   "naming the resource: `// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::… has no Tags property`.";
 
 interface TSTypeReferenceLike {

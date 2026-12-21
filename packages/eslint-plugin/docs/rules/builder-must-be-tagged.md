@@ -32,7 +32,7 @@ export function createBucketBuilder(): ITaggedBuilder<BucketBuilderProps, Bucket
 
 ## Escape hatch
 
-Some CloudFormation resources have no `Tags` property at all — Route53 records, IAM `ManagedPolicy`, SNS `Subscription`, AWS Budgets. A builder wrapping one of those cannot be tagged, so disable the rule on the line and name the resource, keeping the exception visible in review:
+Some CloudFormation resources have no `Tags` property at all — Route53 records, IAM `ManagedPolicy`, SNS `Subscription`. A builder wrapping one of those cannot be tagged, so disable the rule on the line and name the resource, keeping the exception visible in review:
 
 ```ts
 // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::Route53::RecordSet has no Tags property

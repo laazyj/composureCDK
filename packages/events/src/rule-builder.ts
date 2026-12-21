@@ -1,13 +1,7 @@
 import { type IRule, type IRuleTarget, Rule, type RuleProps } from "aws-cdk-lib/aws-events";
 import { type Construct } from "constructs";
-import {
-  Builder,
-  COPY_STATE,
-  type IBuilder,
-  type Lifecycle,
-  resolve,
-  type Resolvable,
-} from "@composurecdk/core";
+import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
+import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
   type AlarmConfigurer,
   AlarmDefinitionBuilder,
@@ -129,8 +123,7 @@ export interface RuleBuilderResult {
  *   .addTarget("stopper", lambdaTarget(idleStopperFn));
  * ```
  */
-// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::Events::Rule has no Tags property
-export type IRuleBuilder = IBuilder<RuleBuilderProps, RuleBuilder>;
+export type IRuleBuilder = ITaggedBuilder<RuleBuilderProps, RuleBuilder>;
 
 interface TargetEntry {
   key: string;
@@ -255,6 +248,5 @@ class RuleBuilder implements Lifecycle<WithCustomAlarms<RuleBuilderResult, strin
  * ```
  */
 export function createRuleBuilder(): IRuleBuilder {
-  // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::Events::Rule has no Tags property
-  return Builder<RuleBuilderProps, RuleBuilder>(RuleBuilder);
+  return taggedBuilder<RuleBuilderProps, RuleBuilder>(RuleBuilder);
 }

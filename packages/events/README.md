@@ -21,6 +21,8 @@ const rule = createRuleBuilder()
 
 Every [RuleProps](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_events.RuleProps.html) property is available as a fluent setter on the builder. The builder requires at least one of `schedule` or `eventPattern` to be set — an EventBridge rule with neither is inert.
 
+`.tag(key, value)` and `.tags({...})` tag the rule and its [alarms](#recommended-alarms). Builder tags reach the rule from aws-cdk-lib 2.214.0, the release in which `AWS::Events::Rule` gained `Tags` in CDK, and the alarms from 2.138.0. On earlier releases CDK leaves those resources untagged.
+
 `Schedule` and `Match` (used for event-pattern matching) are imported directly from `aws-cdk-lib/aws-events` — this package does not re-export them, matching the convention used elsewhere in the library (e.g. `Runtime` from `aws-cdk-lib/aws-lambda`).
 
 ### Cross-component event bus

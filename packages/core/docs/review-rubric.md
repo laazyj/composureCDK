@@ -65,6 +65,10 @@ Some rules are `provisional` in the catalogue: only one app has needed them so f
 
 - **LAYER-2** (should fix) `tryGetContext` or `process.env` is read, or a file is read (`readFileSync`, a JSON import), below the app layer: in a subsystem, a component or a builder.
 - **LAYER-3** (should fix) A context value is used without being checked against a closed set.
+- **LAYER-5** (blocking) The app enforces an app-wide rule with its own Aspect or validation where a library policy does the same, and its version misses resources the library's reaches, such as the roles CDK adds for `crossRegionReferences` after Aspects run. [policies.md](policies.md), in the app's installed `@composurecdk/core`, lists the library's policies. Fix: install the library's policy once, on the `App`.
+- **LAYER-5** (should fix) The same, where the app's version reaches every resource the library's does.
+- **LAYER-5** (should fix) The same policy, with the same settings, is installed on every stack, or on the system's scope after `build()`, rather than once on the `App` before any stack exists. `alarmActionsPolicy` is ALARM-3's.
+- **LAYER-5** (consider) A builder sets what an installed policy enforces, such as `.permissionsBoundary()` naming the same boundary on a role where `permissionsBoundaryPolicy` is installed. A different value set on purpose is not a finding. Fix: drop it.
 - **LAYER-6** (should fix) A stack holds a resource of its own, created in it outside any `compose()` (`new X(stack, …)` or a builder's `.build(stack, …)`) and never passed into the system. Report this rather than INLINE-5. If it is passed in, report DECL-8 instead.
 - **LAYER-6** (should fix) A stack is added per business area rather than per deployment unit (region, lifetime, blast radius, a reference cycle).
 - **LAYER-7** (should fix) A placement (`groupedStacks` or `withStacks`) places a subsystem's inner component rather than the subsystem, other than components a subsystem places itself because they must sit in different stacks, for region or to break a reference cycle.

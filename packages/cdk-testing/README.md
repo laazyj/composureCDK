@@ -84,7 +84,7 @@ A devDependency, because the package needs `aws-cdk-lib` to build and test itsel
 
 Not in [`cdk-floors.json`](../../cdk-floors.json). `cdk-floors enforce` writes `overrides: { "aws-cdk-lib": <floor> }` into the root package.json, which npm applies tree-wide, then runs the test target for the packages at that floor. A helper imported by a consumer's test resolves that hoisted, floor-pinned copy whatever this package declares, so the helpers are already exercised at the floors of the packages that use them.
 
-A single declared floor could not improve on that. There are 12 distinct floors across the packages, from 2.1.0 to 2.225.0; the lowest would constrain helpers on behalf of packages that never run there, and anything higher would miss the low-floor consumers. See [ADR-0008](../../docs/adr/0008-aws-cdk-lib-version-floors.md).
+A single declared floor could not improve on that. The packages' floors differ; the lowest would constrain helpers on behalf of packages that never run there, and anything higher would miss the low-floor consumers. See [ADR-0008](../../docs/adr/0008-aws-cdk-lib-version-floors.md).
 
 ## Adding a helper
 

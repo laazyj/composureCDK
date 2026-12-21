@@ -180,6 +180,18 @@ describe("EmailIdentityBuilder", () => {
     expect(inboundMxRecords).toBeDefined();
   });
 
+  it("tags the identity", () => {
+    const stack = newStack();
+    createEmailIdentityBuilder()
+      .domain("ask.example.com")
+      .tag("CostCentre", "platform")
+      .build(stack, "MailIdentity");
+
+    Template.fromStack(stack).hasResourceProperties("AWS::SES::EmailIdentity", {
+      Tags: Match.arrayWith([{ Key: "CostCentre", Value: "platform" }]),
+    });
+  });
+
   describe("validation", () => {
     it("throws when no identity is set", () => {
       const stack = newStack({ env: testEnv("us-east-1") });

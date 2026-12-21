@@ -102,7 +102,7 @@
     },
     "ses": {
       "floor": "2.93.0",
-      "gatedBy": "Annotations.addWarningV2 used by src (introduced 2.93.0). The SES APIs themselves are all lower: EmailIdentity + DkimIdentity (2.51.0), EmailIdentityProps.mailFromBehaviorOnMxFailure (~2.130.0), the aws-ses-actions module, ReceiptRuleSet/ReceiptRule/ReceiptFilter, and custom_resources.Provider. The published floor is higher: ses peers @composurecdk/route53 for .publishDkim() and inherits its floor."
+      "gatedBy": "Annotations.addWarningV2 used by src (introduced 2.93.0). The SES APIs themselves are all lower: EmailIdentity + DkimIdentity (2.51.0), EmailIdentityProps.mailFromBehaviorOnMxFailure (~2.130.0), the aws-ses-actions module, ReceiptRuleSet/ReceiptRule/ReceiptFilter, and custom_resources.Provider. The published floor is higher: ses peers @composurecdk/route53 for .publishDkim() and inherits its floor. Builder tags reach the email identity only from 2.211.0, where CfnEmailIdentity becomes ITaggableV2; that is below the inherited floor, so the tag test in email-identity-builder.test.ts asserts them unconditionally. Lowering the published floor below 2.211.0 needs that test to probe with TagManager.isTaggableV2."
     },
     "custom-resources": {
       "floor": "2.37.0",

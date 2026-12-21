@@ -9,14 +9,8 @@ import {
   Identity,
 } from "aws-cdk-lib/aws-ses";
 import { type Construct } from "constructs";
-import {
-  Builder,
-  COPY_STATE,
-  type IBuilder,
-  type Lifecycle,
-  resolve,
-  type Resolvable,
-} from "@composurecdk/core";
+import { COPY_STATE, type Lifecycle, resolve, type Resolvable } from "@composurecdk/core";
+import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { type ZoneRecordsBuilderResult } from "@composurecdk/route53/zone";
 import { DEFAULT_MAIL_FROM_BEHAVIOR_ON_MX_FAILURE } from "./defaults.js";
 import { type PublishDkimSpec, publishDkimRecords } from "./publish-dkim.js";
@@ -67,8 +61,7 @@ export interface EmailIdentityBuilderResult {
  *   .build(stack, "MailIdentity");
  * ```
  */
-// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::SES::EmailIdentity has no Tags property
-export type IEmailIdentityBuilder = IBuilder<EmailIdentityBuilderProps, EmailIdentityBuilder>;
+export type IEmailIdentityBuilder = ITaggedBuilder<EmailIdentityBuilderProps, EmailIdentityBuilder>;
 
 /**
  * The mutually-exclusive identity source, set wholesale by exactly one of the
@@ -288,6 +281,5 @@ class EmailIdentityBuilder implements Lifecycle<EmailIdentityBuilderResult> {
  * Creates a fluent builder for an SES email identity.
  */
 export function createEmailIdentityBuilder(): IEmailIdentityBuilder {
-  // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::SES::EmailIdentity has no Tags property
-  return Builder<EmailIdentityBuilderProps, EmailIdentityBuilder>(EmailIdentityBuilder);
+  return taggedBuilder<EmailIdentityBuilderProps, EmailIdentityBuilder>(EmailIdentityBuilder);
 }

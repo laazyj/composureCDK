@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { assertUntaggable } from "@composurecdk/cdk-testing";
 import { compose, ref } from "@composurecdk/core";
 import { App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
@@ -22,7 +23,7 @@ import {
   SvcbRecordValue,
   type TxtRecordProps,
 } from "aws-cdk-lib/aws-route53";
-import { type ARecordBuilderProps } from "../src/a-record-builder.js";
+import { type ARecordBuilderProps, createARecordBuilder } from "../src/a-record-builder.js";
 import { cloudfrontAliasTarget } from "../src/alias-targets.js";
 import {
   createAaaaRecordBuilder,
@@ -438,5 +439,78 @@ describe("SvcbRecordBuilder", () => {
       Type: "SVCB",
       Name: "example.com.",
     });
+  });
+});
+
+describe("tagging", () => {
+  const records: [
+    string,
+    (zone: PublicHostedZone) => { build: (s: Stack, id: string) => object },
+  ][] = [
+    ["A", (zone) => createARecordBuilder().zone(zone).target(RecordTarget.fromValues("1.2.3.4"))],
+    [
+      "Aaaa",
+      (zone) =>
+        createAaaaRecordBuilder().zone(zone).target(RecordTarget.fromIpAddresses("2001:db8::1")),
+    ],
+    [
+      "Caa",
+      (zone) =>
+        createCaaRecordBuilder()
+          .zone(zone)
+          .values([{ flag: 0, tag: CaaTag.ISSUE, value: "amazon.com" }]),
+    ],
+    [
+      "Cname",
+      (zone) =>
+        createCnameRecordBuilder().zone(zone).recordName("sub").domainName("target.example.net"),
+    ],
+    [
+      "Ds",
+      (zone) =>
+        createDsRecordBuilder()
+          .zone(zone)
+          .recordName("sub")
+          .values(["12345 13 2 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"]),
+    ],
+    [
+      "Https",
+      (zone) =>
+        createHttpsRecordBuilder()
+          .zone(zone)
+          .values([HttpsRecordValue.alias("svc.example.com")]),
+    ],
+    [
+      "Mx",
+      (zone) =>
+        createMxRecordBuilder()
+          .zone(zone)
+          .values([{ priority: 10, hostName: "mail.example.com" }]),
+    ],
+    [
+      "Ns",
+      (zone) =>
+        createNsRecordBuilder().zone(zone).recordName("sub").values(["ns-1.awsdns-01.com."]),
+    ],
+    [
+      "Srv",
+      (zone) =>
+        createSrvRecordBuilder()
+          .zone(zone)
+          .values([{ priority: 10, weight: 5, port: 5060, hostName: "sip.example.com" }]),
+    ],
+    [
+      "Svcb",
+      (zone) =>
+        createSvcbRecordBuilder()
+          .zone(zone)
+          .values([SvcbRecordValue.alias("svc.example.com")]),
+    ],
+    ["Txt", (zone) => createTxtRecordBuilder().zone(zone).values(["v=spf1 -all"])],
+  ];
+
+  it.each(records)("%s creates nothing aws-cdk-lib can tag", (id, configured) => {
+    const { stack, zone } = setup();
+    assertUntaggable(configured(zone).build(stack, id));
   });
 });

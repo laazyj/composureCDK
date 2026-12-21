@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { ReceiptFilterPolicy } from "aws-cdk-lib/aws-ses";
-import { newStack, testEnv } from "@composurecdk/cdk-testing";
+import { assertUntaggable, newStack, testEnv } from "@composurecdk/cdk-testing";
 import {
   createAllowListReceiptFilterBuilder,
   createReceiptFilterBuilder,
@@ -38,6 +38,20 @@ describe("AllowListReceiptFilterBuilder", () => {
     const stack = newStack({ env: testEnv("us-east-1") });
     expect(() => createAllowListReceiptFilterBuilder().build(stack, "Allowlist")).toThrow(
       /call \.ips\(\[\.\.\.\]\)/,
+    );
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag: a receipt filter", () => {
+    const stack = newStack({ env: testEnv("us-east-1") });
+    assertUntaggable(createReceiptFilterBuilder().ip("10.0.0.0/24").build(stack, "Blocklist"));
+  });
+
+  it("creates nothing aws-cdk-lib can tag: an allow list", () => {
+    const stack = newStack({ env: testEnv("us-east-1") });
+    assertUntaggable(
+      createAllowListReceiptFilterBuilder().ips(["10.0.0.1/32"]).build(stack, "Allowlist"),
     );
   });
 });

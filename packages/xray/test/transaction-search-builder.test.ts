@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Match } from "aws-cdk-lib/assertions";
-import { buildFixture } from "@composurecdk/cdk-testing";
+import { assertUntaggable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { createTransactionSearchBuilder } from "../src/transaction-search-builder.js";
 
 const buildAndSynth = buildFixture(createTransactionSearchBuilder, "TransactionSearch");
@@ -45,5 +45,11 @@ describe("createTransactionSearchBuilder", () => {
     template.hasResource("AWS::XRay::TransactionSearchConfig", {
       DependsOn: [Match.stringLikeRegexp("LogsPolicy")],
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag", () => {
+    assertUntaggable(createTransactionSearchBuilder().build(newStack(), "TransactionSearch"));
   });
 });

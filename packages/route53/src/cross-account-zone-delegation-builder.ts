@@ -135,7 +135,7 @@ export interface CrossAccountZoneDelegationBuilderResult {
  *   .delegationRole("arn:aws:iam::111122223333:role/delegation-beta");
  * ```
  */
-// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::CloudFormation::CustomResource has no Tags property
+// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::CloudFormation::CustomResource has no Tags property, and providerLogGroup is shared stack-wide
 export type ICrossAccountZoneDelegationBuilder = IBuilder<
   CrossAccountZoneDelegationBuilderProps,
   CrossAccountZoneDelegationBuilder
@@ -251,7 +251,7 @@ class CrossAccountZoneDelegationBuilder implements Lifecycle<CrossAccountZoneDel
  * ```
  */
 export function createCrossAccountZoneDelegationBuilder(): ICrossAccountZoneDelegationBuilder {
-  // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::CloudFormation::CustomResource has no Tags property
+  // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::CloudFormation::CustomResource has no Tags property, and providerLogGroup is shared stack-wide
   return Builder<CrossAccountZoneDelegationBuilderProps, CrossAccountZoneDelegationBuilder>(
     CrossAccountZoneDelegationBuilder,
   );

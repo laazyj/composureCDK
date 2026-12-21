@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assertUntaggable } from "@composurecdk/cdk-testing";
 import { App, CfnResource, Duration, NestedStack, RemovalPolicy, Stack } from "aws-cdk-lib";
 import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
 import { Construct } from "constructs";
@@ -440,5 +441,15 @@ describe("createCrossAccountZoneDelegationBuilder", () => {
       );
       expect(warnings.length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates a delegation record aws-cdk-lib cannot tag", () => {
+    // providerLogGroup is left out: it is a stack-wide singleton shared by every
+    // delegation, so one builder's tags must not reach it. Stack tags do.
+    const { stack, childZone } = setup();
+    const { record } = minimal().delegatedZone(childZone).build(stack, "Delegation");
+    assertUntaggable({ record });
   });
 });

@@ -70,6 +70,10 @@ Applies the AWS Cost Optimization pillar defaults: `ACTUAL` at 80% and `FORECAST
 
 `limit({ amount, unit })` validates `unit` against the AWS-Budgets-supported ISO 4217 set (`DEFAULT_BUDGET_CURRENCIES`). Typos like `"ZZZ"` throw at synth instead of mid-deploy. Because the synth context cannot see an account's billing currency, anything other than `"USD"` also emits a non-fatal warning (`@composurecdk/budgets:limit-currency`) — verify the configured unit matches your billing currency before deploying.
 
+### Tags
+
+`.tag(key, value)` and `.tags({...})` tag everything the builder creates: the budget, its [actions](#budget-actions) and their execution roles, and its [alarms](#recommended-alarms). Each resource is tagged only from the aws-cdk-lib release that made it taggable, and below that CDK leaves its tags off: the budget from 2.275.0, an action from 2.143.0, an alarm from 2.138.0.
+
 ## Budget Actions
 
 A [budget action](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html) does something when a threshold is crossed, not just notifies someone. `addAction(key, entry)` adds one. The trigger has the same shape as `addNotification`'s, and `definition.type` picks what the action does:

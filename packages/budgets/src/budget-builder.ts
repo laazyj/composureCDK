@@ -1,13 +1,8 @@
 import { CfnBudget, type CfnBudgetProps } from "aws-cdk-lib/aws-budgets";
 import type { ITopic, TopicPolicy } from "aws-cdk-lib/aws-sns";
 import type { Construct } from "constructs";
-import {
-  Builder,
-  COPY_STATE,
-  type IBuilder,
-  type Lifecycle,
-  sanitizeConstructId,
-} from "@composurecdk/core";
+import { COPY_STATE, type Lifecycle, sanitizeConstructId } from "@composurecdk/core";
+import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import {
   type AlarmConfigurer,
   AlarmDefinitionBuilder,
@@ -190,8 +185,7 @@ export interface BudgetBuilderResult {
  *   .build(stack, "AgentBudget");
  * ```
  */
-// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::Budgets::Budget has no Tags property
-export type IBudgetBuilder = IBuilder<BudgetBuilderProps, BudgetBuilder>;
+export type IBudgetBuilder = ITaggedBuilder<BudgetBuilderProps, BudgetBuilder>;
 
 class BudgetBuilder implements Lifecycle<WithCustomAlarms<BudgetBuilderResult, string>> {
   props: Partial<BudgetBuilderProps> = {};
@@ -459,6 +453,5 @@ function describeNotification(entry: NotificationEntry): string {
  * Creates a new {@link IBudgetBuilder} for configuring an AWS Budget.
  */
 export function createBudgetBuilder(): IBudgetBuilder {
-  // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::Budgets::Budget has no Tags property
-  return Builder<BudgetBuilderProps, BudgetBuilder>(BudgetBuilder);
+  return taggedBuilder<BudgetBuilderProps, BudgetBuilder>(BudgetBuilder);
 }

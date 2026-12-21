@@ -19,7 +19,7 @@ SCPs [grant nothing](https://docs.aws.amazon.com/organizations/latest/userguide/
 
 - **Start with deny lists.** Leave the AWS-managed `FullAWSAccess` SCP attached everywhere and add `Deny` policies alongside it. That is AWS's recommended starting point. The builder never detaches `FullAWSAccess`. If you move to allow lists, managing `FullAWSAccess` is your job: removing it without an `Allow` replacement blocks every action in the affected accounts.
 - **SCPs do not apply to the management account**, nor to service-linked roles. Attaching a policy to the root does not protect the management account.
-- **Test on a test OU first.** Attach a new SCP to an OU holding a test account before attaching it to production OUs or the root.
+- **Test on a test OU first.** Attach a new SCP to an OU holding a test account before attaching it to production OUs or the root. AWS [strongly recommends](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html) against attaching an SCP to the root without that testing. [`organizationsPolicy`](#organizationspolicy) can enforce it.
 
 ## Service Control Policy Builder
 
@@ -89,7 +89,7 @@ Synthesis fails when the document is longer than `SERVICE_CONTROL_POLICY_QUOTAS.
 
 ### Attachment slots
 
-Each root, OU and account can have [at most 10 SCPs attached](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html), and `FullAWSAccess` takes one of them. To save attachment slots, put several unrelated statements in one policy. The size check is what makes this safe.
+Each root, OU and account can have [at most 10 SCPs attached](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html), and `FullAWSAccess` takes one of them. To save attachment slots, put several unrelated statements in one policy. The size check is what makes this safe. A builder sees only its own policy, so [`organizationsPolicy`](#organizationspolicy) counts the slots across the app.
 
 ## Guardrails
 
@@ -129,6 +129,40 @@ createServiceControlPolicyBuilder()
 Each factory's JSDoc links the AWS example it follows. Extend one with the statement builder's setters, or write your own statements alongside them. The set is kept small on purpose, because each list needs maintaining as AWS adds actions and services.
 
 **`guardrails.GLOBAL_SERVICE_ACTIONS` includes `budgets:*`.** Budgets is a global service served from `us-east-1`. Without the exemption, a region-pinned account could not deploy an `AWS::Budgets::Budget`, a cost kill-switch for example.
+
+## organizationsPolicy
+
+Some mistakes only show across every policy in the app, so no builder can catch them. `organizationsPolicy` is a [Policy](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#policies) that checks for three of them:
+
+```ts
+import { organizationsPolicy } from "@composurecdk/organizations";
+
+organizationsPolicy(app, {
+  allowAtRoot: { types: ["AISERVICES_OPT_OUT_POLICY"] },
+});
+```
+
+| Check              | Finds                                                                                                                                                                   | Why                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rootAttachments`  | A policy of any type attached to the organization root, or a budget action that attaches its SCP to the root when it runs.                                              | A policy on the root reaches every member account at once, so it can't be tried on a test OU first. One bad statement locks every account out at the same moment. |
+| `attachmentQuotas` | More policies of one type attached to one root, OU or account than [AWS allows](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html). | The attachment fails at deploy. For a budget action, it fails when the action runs, so the kill switch doesn't engage.                                            |
+| `duplicateNames`   | Two policies of one type with one name, in stacks that deploy to one account.                                                                                           | Organizations rejects a policy whose name is already in use, so the second policy fails to deploy.                                                                |
+
+Each check takes `"throw"` (the default), `"warn"` or `"off"`. `warn` annotates each construct involved, with an id from `ORGANIZATIONS_POLICY_WARNINGS` that `Annotations.of(construct).acknowledgeWarning(...)` accepts. Use it to adopt the policy on an existing estate: list what it finds, fix it, then switch back to `throw`.
+
+**Allowing a policy at the root.** `allowAtRoot` takes policy `types` and `names`. The AI services opt-out policy is the usual case: it changes no permissions, and [AWS's first example](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ai-opt-out_syntax.html) attaches it to the root. A budget action matches by its SCP's name when that SCP is in the same stack, which is how `@composurecdk/budgets` wires one.
+
+**Counting slots.** The quotas come from AWS's table: 10 for SCPs, declarative, backup, tag and Security Hub policies, and 5 for RCPs, chat applications and AI services opt-out policies. Only direct attachments count; a policy inherited from a parent OU doesn't. `FullAWSAccess` and `RCPFullAWSAccess` take a slot on every target. You can't detach `RCPFullAWSAccess`, but you can replace `FullAWSAccess` once you move to allow-list SCPs. If you have, and you need its slot, set `attachmentQuotas` to `"warn"` and acknowledge the warning. A policy type that isn't in the table isn't counted.
+
+**Duplicate names.** The check compares policies of one type only. AWS doesn't document whether two policies of different types can share a name. Stacks are compared when they name the same account. An environment-agnostic stack is compared only with itself and its nested stacks, because two such stacks could deploy to different organizations.
+
+### What it doesn't cover
+
+- **Anything outside the app.** The policy sees only the policies and budget actions in this app, so it can't count policies attached some other way, such as by Control Tower or the console.
+- **Target IDs and names that aren't known at synth**, such as a `CfnParameter` or an import. Those are skipped.
+- **Nested Stages.** Like CDK's own Aspects, it doesn't reach into a nested `Stage`. Call it on each Stage.
+
+It reads every `AWS::Organizations::Policy` and `AWS::Budgets::BudgetsAction`, however it was made, including property overrides. So it also covers policies made with the L1 or by other libraries.
 
 ## Constraints
 

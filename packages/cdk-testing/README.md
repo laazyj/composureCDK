@@ -46,6 +46,8 @@ const stack = newStack({ env: testEnv("us-east-1") });
 | `policyJson(stack)`                          | The synthesised template as a JSON string, for substring assertions over IAM policy documents.                   |
 | `tagsPerResource(template, type)`            | The tags on each resource of that type — owns the `findResources` cast. For assertions a matcher cannot express. |
 | `CfnTagEntry`                                | A CloudFormation tag (`Key`/`Value`) as it appears in a synthesised template.                                    |
+| `warnings(node)`                             | The warnings recorded under a construct, read from its metadata, as `{ path, message }`.                         |
+| `withAnnotationMethods(methods, run)`        | Runs `run` with `Annotations`' methods swapped, to force each branch of an `addWarningV2` fallback.              |
 | `assertAssignable<Target, Source>()`         | A compile-time assignability assertion — how the ADR-0018 type-level prop guards are written.                    |
 | `assertCapabilitiesCovered(grants, covered)` | Pins a suite's capability table against the keys of the grants object it tests.                                  |
 

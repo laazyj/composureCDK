@@ -49,6 +49,11 @@ const POLICY_TARGET_ID: StringConstraint = {
   source: POLICY_SOURCE,
 };
 
+/** Whether `value` is an Organizations root ID (`r-…`). */
+export function isRootId(value: string): boolean {
+  return ROOT_ID.pattern.test(value);
+}
+
 /** Validates an Organizations root ID (`r-…`). @throws on invalid input. */
 export function validateRootId(value: string): void {
   validateString(value, ROOT_ID);

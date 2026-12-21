@@ -1,3 +1,4 @@
+export { warnings, withAnnotationMethods } from "./annotations.js";
 export { assertAssignable } from "./assert-assignable.js";
 export { stagedBundles } from "./assets.js";
 export { assertCapabilitiesCovered } from "./assert-capabilities-covered.js";

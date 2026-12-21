@@ -2,13 +2,8 @@ import { type CustomResource } from "aws-cdk-lib";
 import { type LogGroup } from "aws-cdk-lib/aws-logs";
 import { type ReceiptRule, ReceiptRuleSet, type ReceiptRuleSetProps } from "aws-cdk-lib/aws-ses";
 import { type Construct } from "constructs";
-import {
-  Builder,
-  COPY_STATE,
-  constructId,
-  type IBuilder,
-  type Lifecycle,
-} from "@composurecdk/core";
+import { COPY_STATE, constructId, type Lifecycle } from "@composurecdk/core";
+import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { createLogGroupBuilder } from "@composurecdk/logs";
 import { activateReceiptRuleSet } from "./activation.js";
 import { createReceiptRuleBuilder, type IReceiptRuleBuilder } from "./receipt-rule-builder.js";
@@ -61,8 +56,10 @@ interface RuleEntry {
  *   .build(stack, "MailRuleSet");
  * ```
  */
-// eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::SES::ReceiptRuleSet has no Tags property
-export type IReceiptRuleSetBuilder = IBuilder<ReceiptRuleSetBuilderProps, ReceiptRuleSetBuilder>;
+export type IReceiptRuleSetBuilder = ITaggedBuilder<
+  ReceiptRuleSetBuilderProps,
+  ReceiptRuleSetBuilder
+>;
 
 class ReceiptRuleSetBuilder implements Lifecycle<ReceiptRuleSetBuilderResult> {
   props: Partial<ReceiptRuleSetBuilderProps> = {};
@@ -138,6 +135,5 @@ class ReceiptRuleSetBuilder implements Lifecycle<ReceiptRuleSetBuilderResult> {
  * Creates a fluent builder for an SES receipt rule set.
  */
 export function createReceiptRuleSetBuilder(): IReceiptRuleSetBuilder {
-  // eslint-disable-next-line composurecdk/builder-must-be-tagged -- AWS::SES::ReceiptRuleSet has no Tags property
-  return Builder<ReceiptRuleSetBuilderProps, ReceiptRuleSetBuilder>(ReceiptRuleSetBuilder);
+  return taggedBuilder<ReceiptRuleSetBuilderProps, ReceiptRuleSetBuilder>(ReceiptRuleSetBuilder);
 }

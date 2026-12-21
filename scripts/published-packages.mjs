@@ -14,7 +14,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PACKAGES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "packages");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PACKAGES = join(ROOT, "packages");
+
+/** `https://github.com/<owner>/<repo>`, from the root manifest's `repository`. */
+export function repositoryUrl() {
+  const { repository } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  return repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
+}
 
 /** Every package npm will publish, with its directory and parsed manifest. */
 export function published() {

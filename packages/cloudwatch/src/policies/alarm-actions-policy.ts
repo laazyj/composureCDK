@@ -144,13 +144,13 @@ function visitAlarms(scope: IConstruct, visit: AlarmVisitor): void {
 }
 
 /**
- * Registers a CDK {@link https://docs.aws.amazon.com/cdk/v2/guide/aspects.html | Aspect}
- * on `scope` that attaches CloudWatch alarm actions to every `Alarm` and
- * `CompositeAlarm` (L2) construct in the subtree at synth time. Call once
- * with any scope — an `App`, a `Stack`, or the scope passed to `.build()`
- * for a composed system; alarms added after the call still pick up the
- * policy, so call ordering is irrelevant as
- * long as it happens before `app.synth()`. In particular, there is no need
+ * Attaches CloudWatch alarm actions to every `Alarm` and `CompositeAlarm`
+ * (L2) construct under `scope`, at synth time. It does so by registering a
+ * CDK {@link https://docs.aws.amazon.com/cdk/v2/guide/aspects.html | Aspect}.
+ * Call once with any scope — an `App`, a `Stack`, or the scope passed to
+ * `.build()` for a composed system; alarms added after the call still pick
+ * up the policy, so call ordering is irrelevant as long as it happens before
+ * `app.synth()`. In particular, there is no need
  * to wrap this call in `afterBuild` — the Aspect runs after the construct
  * tree is finalised, not at call time. The only temporal constraint is that
  * any `IAlarmAction` instances in `config` (e.g. `new SnsAction(topic)`)

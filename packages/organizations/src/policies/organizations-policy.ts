@@ -309,8 +309,9 @@ function duplicateNames(attachments: readonly Attachment[]): Finding[] {
 }
 
 /**
- * Checks the AWS Organizations policies under `scope` against rules no
- * single builder can see, because they span every policy in the app:
+ * Fails synth on AWS Organizations policies attached to the organization
+ * root, over AWS's attachment quotas, or sharing a name. No single builder
+ * can check these rules, because they span every policy in the app:
  *
  * - **Root attachments.** A policy on the organization root reaches every
  *   member account at once, and AWS

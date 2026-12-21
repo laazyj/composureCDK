@@ -82,12 +82,12 @@ function violations(node: IConstruct, tags: TagValues): string[] {
 }
 
 /**
- * Fails synth when a construct would deploy with a tag AWS rejects: one whose
- * key is over 128 characters, whose value is over 256, which uses a character
- * outside the tag character set, or whose key starts with `aws:`. It checks
- * every tag, however it was set — `Tags.of(...).add(...)`, an L1's `tags`
- * prop, a third-party construct's own tags — not only those `.tag()`,
- * `.tags()` and the `tags()` hook validate.
+ * Fails synth when a construct would deploy with a tag AWS rejects. That is a
+ * tag whose key is over 128 characters, whose value is over 256, which uses a
+ * character outside the tag character set, or whose key starts with `aws:`.
+ * It checks every tag, however it was set — `Tags.of(...).add(...)`, an
+ * L1's `tags` prop, a third-party construct's own tags — not only those
+ * `.tag()`, `.tags()` and the `tags()` hook validate.
  *
  * The check runs as construct validation, after every Aspect — `Tags` is one —
  * has applied, so it sees each construct's final tags. Call it once on any

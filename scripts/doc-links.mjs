@@ -33,15 +33,9 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rewriteLinks } from "./markdown-links.mjs";
-import { published } from "./published-packages.mjs";
+import { published, repositoryUrl } from "./published-packages.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-
-/** `https://github.com/<owner>/<repo>`, from the root manifest's `repository`. */
-function repositoryUrl() {
-  const { repository } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-  return repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
-}
 
 /** Every Markdown file under `path`, or `path` itself if it is one. */
 function markdownUnder(path) {

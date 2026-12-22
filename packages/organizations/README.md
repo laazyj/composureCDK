@@ -4,11 +4,11 @@
 
 AWS Organizations builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
-This package provides a fluent builder for **service control policies** (SCPs). CDK ships no Organizations L2, so the builder wraps the [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) L1 construct, following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags.
+This package provides fluent builders for **service control policies** (SCPs) and **organizational units** (OUs). CDK ships no Organizations L2, so the builders wrap the [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) and [`CfnOrganizationalUnit`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnOrganizationalUnit.html) L1 constructs, following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags.
 
 ## Before you deploy
 
-- **Deploy from the management account**, or from a member account that is a [delegated administrator for policy management](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_delegate_policies.html). `CreatePolicy` and `AttachPolicy` work nowhere else.
+- **Deploy from the management account**, or from a member account that is a [delegated administrator for policy management](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_delegate_policies.html). `CreatePolicy` and `AttachPolicy` work nowhere else. Organizational units can only be created from the management account.
 - **Enable the SCP policy type on the root** first. This is a one-time step, done in the console or with `aws organizations enable-policy-type --root-id r-xxxx --policy-type SERVICE_CONTROL_POLICY`. CloudFormation has no resource for it, and the builder does not automate it: `DisablePolicyType` detaches every SCP in the organization, so no single stack should own it.
 - **Turn on termination protection** for the stack that holds your organization's guardrails. Deleting that stack detaches every SCP in it.
 - **Validate before deploying.** IAM Access Analyzer's [`ValidatePolicy`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_ValidatePolicy.html) accepts `policyType: SERVICE_CONTROL_POLICY`. [`cfn-policy-validator`](https://github.com/awslabs/aws-cloudformation-iam-policy-validator) runs it over a synthesised template. The builder doesn't call it, because synth stays offline.
@@ -71,7 +71,7 @@ Statements are IAM statements: SCPs [support the full IAM policy language](https
 
 `attachTo` takes `target.root(id)`, `target.ou(id)` and `target.account(id)`, or a `ref` to a sibling that produces one. The three constructors check the ID's format where you call them, so a typo fails at synth with the expected format in the message, not at deploy. A value holding an unresolved token is passed through unchecked. The builder checks every target again at build, which also covers values from a `ref`.
 
-Organizational units are not created by this package. Pass their IDs in, for example from configuration or the environment.
+For an OU the app creates, attach to the [organizational unit builder](#organizational-unit-builder)'s `target` with a `ref`. For one it doesn't, pass its ID in, for example from configuration.
 
 ### Synth-time checks
 
@@ -90,6 +90,52 @@ Synthesis fails when the document is longer than `SERVICE_CONTROL_POLICY_QUOTAS.
 ### Attachment slots
 
 Each root, OU and account can have [at most 10 SCPs attached](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html), and `FullAWSAccess` takes one of them. To save attachment slots, put several unrelated statements in one policy. The size check is what makes this safe. A builder sees only its own policy, so [`organizationsPolicy`](#organizationspolicy) counts the slots across the app.
+
+## Organizational Unit Builder
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import {
+  createOrganizationalUnitBuilder,
+  createServiceControlPolicyBuilder,
+  guardrails,
+  type OrganizationalUnitBuilderResult,
+  target,
+} from "@composurecdk/organizations";
+
+const ou = (key: string) => ref(key, (r: OrganizationalUnitBuilderResult) => r.target);
+
+compose(
+  {
+    sites: createOrganizationalUnitBuilder().name("Sites").parent(target.root("r-ab12")),
+    prod: createOrganizationalUnitBuilder().name("Prod").parent(ou("sites")),
+    sitesBaseline: createServiceControlPolicyBuilder()
+      .name("SitesBaseline")
+      .addStatements([guardrails.denyLeaveOrganization()])
+      .attachTo([ou("sites")]),
+  },
+  { sites: [], prod: ["sites"], sitesBaseline: ["sites"] },
+);
+```
+
+The result exposes the `CfnOrganizationalUnit` and the OU's `target`, its ID from the resource's `Ref`. Pass `target` through a `ref` to a policy's `attachTo`, or to a child OU's `parent`.
+
+| Method                         | Purpose                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `name(string)`                 | The OU's `Name`. Required; 1 to 128 characters. Renaming updates the OU in place.                        |
+| `parent(target)`               | The root or OU to create it in: `target.root(id)`, `target.ou(id)` or a `ref`. Required; not an account. |
+| `removalPolicy(RemovalPolicy)` | What happens to the OU when it leaves the stack or is replaced. Defaults to `RETAIN`; see below.         |
+| `tag(key, value)` / `tags({})` | Tags the OU.                                                                                             |
+
+**Retained by default.** An OU outlives the stack that declares it: accounts live in it, and policies are attached to it. Removing it from the code leaves it in the organization. CloudFormation's own default, `Delete`, fails while the OU holds accounts or child OUs. Set `RemovalPolicy.DESTROY` for a short-lived OU.
+
+**Keep its logical ID.** Organizations rejects a second OU with the same name under the same parent, so an OU behaves like a resource with a fixed name. A change to its construct path, such as a renamed compose key or a move into a nested `compose()`, creates a new OU with the old name, and the deploy fails with `DuplicateOrganizationalUnitException`. Before you move one that is deployed, pin it with `at()` from `@composurecdk/core`, or `overrideLogicalIds` from `@composurecdk/cloudformation`.
+
+**Changing `parent` replaces the OU.** CloudFormation can't move one. It creates a new, empty OU under the new parent, and the policies attached by `ref` follow it. The old OU is retained with its accounts; move them, then delete it.
+
+**Accounts aren't moved by CloudFormation.** Move an existing account with `aws organizations move-account`. An account created with `AWS::Organizations::Account` is created in the OU its `ParentIds` names. CloudFormation [retains that resource by default](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-organizations-account.html).
+
+**Nesting.** With SCPs enabled, OUs nest at most [five levels](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-organizations-organizationalunit.html) below the root. The builder doesn't check the depth.
 
 ## Guardrails
 
@@ -159,11 +205,11 @@ Each check takes `"throw"` (the default), `"warn"` or `"off"`. `warn` annotates 
 ### What it doesn't cover
 
 - **Anything outside the app.** The policy sees only the policies and budget actions in this app, so it can't count policies attached some other way, such as by Control Tower or the console.
-- **Target IDs and names that aren't known at synth**, such as a `CfnParameter` or an import. Those are skipped.
+- **Target IDs and names that aren't known at synth**, such as an import from another stack. Those are skipped. A target referenced in the same stack, such as an OU from the [organizational unit builder](#organizational-unit-builder), is counted as that resource.
 - **Nested Stages.** Like CDK's own Aspects, it doesn't reach into a nested `Stage`. Call it on each Stage.
 
 It reads every `AWS::Organizations::Policy` and `AWS::Budgets::BudgetsAction`, however it was made, including property overrides. So it also covers policies made with the L1 or by other libraries.
 
 ## Constraints
 
-`constraints.validate` exposes this package's validators: `policyName`, `policyDescription`, `rootId`, `organizationalUnitId`, `accountId` and `policyTargetId`. See [ADR-0010](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0010-aws-property-constraints.md).
+`constraints.validate` exposes this package's validators: `policyName`, `policyDescription`, `rootId`, `organizationalUnitId`, `accountId`, `policyTargetId`, `organizationalUnitName` and `organizationalUnitParentId`. See [ADR-0010](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0010-aws-property-constraints.md).

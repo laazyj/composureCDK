@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { App, CfnParameter, CfnResource, NestedStack, Stack, Stage } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
-import { CfnPolicy } from "aws-cdk-lib/aws-organizations";
+import { CfnOrganizationalUnit, CfnPolicy } from "aws-cdk-lib/aws-organizations";
 import { type Construct } from "constructs";
 import { TEST_ACCOUNT, testEnv, warnings, withAnnotationMethods } from "@composurecdk/cdk-testing";
 import { createStatementBuilder } from "@composurecdk/iam";
@@ -266,6 +266,20 @@ describe("organizationsPolicy — attachment quotas", () => {
     policy(stack, "Tenth", [OU]);
     expect(synthError(app)).toContain(
       `${OU} would have 10 SERVICE_CONTROL_POLICY attachments from this app, plus FullAWSAccess, and AWS allows at most 10 on one target: Org/SERVICE_CONTROL_POLICY0,`,
+    );
+  });
+
+  it("counts an OU referenced in its stack by Ref or GetAtt as one target, and skips an import", () => {
+    const { app, stack } = tree();
+    const ou = new CfnOrganizationalUnit(stack, "Sites", { name: "Sites", parentId: ROOT });
+    many(stack, 9, "SERVICE_CONTROL_POLICY", [ou.ref]);
+    const other = new Stack(app, "Other", { env: testEnv("us-east-1") });
+    for (let i = 0; i < 9; i++) policy(other, `Imported${String(i)}`, [ou.ref]);
+    expect(synthError(app)).toBe("");
+
+    policy(stack, "Tenth", [ou.attrId]);
+    expect(synthError(app)).toContain(
+      "Sites in Org would have 10 SERVICE_CONTROL_POLICY attachments from this app",
     );
   });
 

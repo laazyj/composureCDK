@@ -1,4 +1,5 @@
-import { Effect, type PolicyStatement } from "aws-cdk-lib/aws-iam";
+import type { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { describeStatement, exemptPrincipals } from "./policy-statements.js";
 import { POLICY_TYPES } from "./policy-types.js";
 
 /**
@@ -26,7 +27,7 @@ export function toServiceControlPolicyStatement(
   statement: PolicyStatement,
   exceptPrincipals: readonly string[],
 ): PolicyStatement {
-  const label = statement.sid ? `statement "${statement.sid}"` : "a statement";
+  const label = describeStatement(statement);
   if (statement.principals.length > 0 || statement.notPrincipals.length > 0) {
     throw new Error(
       `Service control policy ${label} has a Principal or NotPrincipal, which SCPs do not support. ` +
@@ -39,23 +40,5 @@ export function toServiceControlPolicyStatement(
     throw new Error(`Service control policy ${label} is invalid: ${errors.join("; ")}`);
   }
 
-  if (exceptPrincipals.length === 0 || statement.effect !== Effect.DENY) return statement;
-
-  // A negated operator with several values matches when the ARN matches none
-  // of them, so the union exempts every listed principal. The union is
-  // computed here because addCondition's merging differs across CDK versions.
-  const arnNotLike = (statement.conditions as Record<string, Record<string, unknown>> | undefined)
-    ?.ArnNotLike;
-  const existing = arnNotLike?.["aws:PrincipalArn"];
-  const exempt = statement.copy();
-  exempt.addCondition("ArnNotLike", {
-    ...arnNotLike,
-    "aws:PrincipalArn": [...new Set([...toArray(existing), ...exceptPrincipals])],
-  });
-  return exempt;
-}
-
-function toArray(value: unknown): unknown[] {
-  if (value === undefined) return [];
-  return Array.isArray(value) ? value : [value];
+  return exemptPrincipals(statement, exceptPrincipals);
 }

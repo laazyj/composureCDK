@@ -19,6 +19,12 @@ export {
 export * as declarative from "./declarative/index.js";
 export type { DeclarativePolicyContent } from "./declarative/content.js";
 export {
+  createResourceControlPolicyBuilder,
+  type IResourceControlPolicyBuilder,
+  type ResourceControlPolicyBuilderProps,
+  type ResourceControlPolicyBuilderResult,
+} from "./resource-control-policy-builder.js";
+export {
   createServiceControlPolicyBuilder,
   type IServiceControlPolicyBuilder,
   type ServiceControlPolicyBuilderProps,

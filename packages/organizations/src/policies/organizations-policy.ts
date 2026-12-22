@@ -1,6 +1,6 @@
 import { Aspects, CfnResource, Stack, Token } from "aws-cdk-lib";
 import { type IConstruct } from "constructs";
-import { SERVICE_CONTROL_POLICY_QUOTAS } from "../scp-checks.js";
+import { type PolicyTypeQuotas, quotasFor } from "../policy-types.js";
 import { isRootId } from "../target.js";
 import { warn } from "./warn.js";
 
@@ -63,28 +63,6 @@ export interface OrganizationsPolicyConfig {
    */
   readonly duplicateNames?: OrganizationsCheckMode;
 }
-
-/**
- * The most policies of each type AWS allows on one root, OU or account,
- * counting only direct attachments, and the AWS-managed policy that takes a
- * slot on every target. Types missing here are not counted. The SCP figure
- * lives with the other SCP quotas.
- *
- * @see https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html
- */
-const ATTACHMENT_QUOTAS: Readonly<Record<string, { max: number; managed?: string }>> = {
-  SERVICE_CONTROL_POLICY: {
-    max: SERVICE_CONTROL_POLICY_QUOTAS.maxAttachmentsPerTarget,
-    managed: "FullAWSAccess",
-  },
-  RESOURCE_CONTROL_POLICY: { max: 5, managed: "RCPFullAWSAccess" },
-  DECLARATIVE_POLICY_EC2: { max: 10 },
-  BACKUP_POLICY: { max: 10 },
-  TAG_POLICY: { max: 10 },
-  CHATBOT_POLICY: { max: 5 },
-  AISERVICES_OPT_OUT_POLICY: { max: 5 },
-  SECURITYHUB_POLICY: { max: 10 },
-};
 
 /** One construct that attaches a policy to targets. */
 interface Attachment {
@@ -234,34 +212,38 @@ function attachmentQuotas(attachments: readonly Attachment[]): Finding[] {
   interface Slots {
     readonly type: string;
     readonly target: string;
+    readonly quotas: PolicyTypeQuotas;
     /** Each policy attached, and the constructs that attach it. */
     readonly policies: Map<unknown, IConstruct[]>;
   }
   const slots = new Map<string, Slots>();
   for (const a of attachments) {
     const { type } = a;
-    if (type === undefined || !(type in ATTACHMENT_QUOTAS)) continue;
+    if (type === undefined) continue;
+    const quotas = quotasFor(type);
+    if (quotas === undefined) continue;
     for (const target of a.targets) {
       const { policies } = entry(slots, `${type} ${target}`, (): Slots => ({
         type,
         target,
+        quotas,
         policies: new Map(),
       }));
       entry(policies, a.policy, (): IConstruct[] => []).push(a.node);
     }
   }
 
-  return [...slots.values()].flatMap(({ type, target, policies }): Finding[] => {
-    const { max, managed } = ATTACHMENT_QUOTAS[type];
-    if (policies.size + (managed === undefined ? 0 : 1) <= max) return [];
+  return [...slots.values()].flatMap(({ type, target, quotas, policies }): Finding[] => {
+    const { maxAttachments, managedPolicy } = quotas;
+    if (policies.size + (managedPolicy === undefined ? 0 : 1) <= maxAttachments) return [];
     const nodes = [...policies.values()].flat();
     return [
       {
         nodes,
         message:
           `${target} would have ${String(policies.size)} ${type} attachments from this app` +
-          `${managed === undefined ? "" : `, plus ${managed}`}, and AWS allows at most ` +
-          `${String(max)} on one target: ${nodes.map((n) => n.node.path).join(", ")}. ` +
+          `${managedPolicy === undefined ? "" : `, plus ${managedPolicy}`}, and AWS allows at most ` +
+          `${String(maxAttachments)} on one target: ${nodes.map((n) => n.node.path).join(", ")}. ` +
           `Combine policies, or attach some to a parent OU, where inherited policies don't count.`,
       },
     ];

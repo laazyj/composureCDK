@@ -75,6 +75,22 @@ describe("ReceiptRuleSetBuilder", () => {
     );
   });
 
+  it("tags the activation log group, the one taggable resource it returns", () => {
+    const stack = newStack({ env: testEnv("us-east-1") });
+    createReceiptRuleSetBuilder()
+      .rule("inbound", (r) => r.recipients(["info@example.com"]))
+      .tag("CostCentre", "platform")
+      .build(stack, "MailRuleSet");
+
+    const template = Template.fromStack(stack);
+    template.hasResourceProperties("AWS::Logs::LogGroup", {
+      Tags: Match.arrayWith([{ Key: "CostCentre", Value: "platform" }]),
+    });
+    for (const type of ["AWS::SES::ReceiptRuleSet", "AWS::SES::ReceiptRule"]) {
+      template.allResourcesProperties(type, { Tags: Match.absent() });
+    }
+  });
+
   it("activates the rule set only after its rules exist", () => {
     const stack = newStack({ env: testEnv("us-east-1") });
     const { rules } = createReceiptRuleSetBuilder()

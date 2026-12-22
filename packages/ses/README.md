@@ -84,6 +84,8 @@ Activation is backed by a purpose-built provider (see [ADR-0016](https://github.
 
 Both provider Lambdas (the handler and CDK's provider framework) write to one declared log group, `activationLogGroup` on the result, carrying the [`@composurecdk/logs`](https://github.com/laazyj/composureCDK/tree/main/packages/logs) defaults (two-year retention, retained on delete). Without it Lambda would create `/aws/lambda/<name>` on first invocation with indefinite retention, outside the template. Change its removal policy with `activationLogGroup.applyRemovalPolicy(...)`.
 
+`.tag()` and `.tags()` reach only that log group: rule sets and rules have no `Tags` property, and the provider Lambdas and their role are not on the result, so only tags applied to the stack reach them.
+
 > Only **one** rule set is active per account/region. If you run multiple rule sets across stacks and need bespoke arbitration, disable activation here and drive `setActiveReceiptRuleSet` yourself with [`@composurecdk/custom-resources`](https://github.com/laazyj/composureCDK/tree/main/packages/custom-resources).
 
 ## Receipt filters

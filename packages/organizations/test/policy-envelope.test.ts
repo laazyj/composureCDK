@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Aws } from "aws-cdk-lib";
+import { Aws, Fn, Lazy, Token } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { newStack } from "@composurecdk/cdk-testing";
 import { PolicyEnvelope } from "../src/policy-envelope.js";
@@ -53,9 +53,19 @@ describe("PolicyEnvelope", () => {
     expect(() => synth("GUARDDUTY_POLICY", contentOf(50_000))).not.toThrow();
   });
 
-  it("skips the size check when plain content holds a token", () => {
-    expect(() =>
-      synth("TAG_POLICY", { ...contentOf(50_000), region: `in-${Aws.REGION}` }),
-    ).not.toThrow();
+  it.each<[string, object]>([
+    ["string", { nested: [{ region: `in-${Aws.REGION}` }] }],
+    ["object", { nested: [{ arn: Fn.getAtt("Topic", "TopicArn") }] }],
+    ["number", { nested: [{ days: Token.asNumber({ Ref: "Days" }) }] }],
+    ["list", { nested: [{ regions: Token.asList({ Ref: "Regions" }) }] }],
+    ["key", { [Lazy.string({ produce: () => "key" })]: 1 }],
+  ])("skips the size check when plain content holds a %s token", (_, content) => {
+    expect(() => synth("TAG_POLICY", { ...contentOf(50_000), ...content })).not.toThrow();
+  });
+
+  it("links the size error to the page that lists every type's quota", () => {
+    expect(() => synth("S3_POLICY", contentOf(10_001))).toThrow(
+      /userguide\/orgs_manage_policies\.html/,
+    );
   });
 });

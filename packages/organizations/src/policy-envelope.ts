@@ -1,4 +1,5 @@
 import { Stack, Token } from "aws-cdk-lib";
+import type { PolicyDocument } from "aws-cdk-lib/aws-iam";
 import { CfnPolicy } from "aws-cdk-lib/aws-organizations";
 import type { Construct, IConstruct, IValidation } from "constructs";
 import { type Resolvable, resolve } from "@composurecdk/core";
@@ -109,14 +110,27 @@ function sizeQuotaValidation(
 ): IValidation {
   return {
     validate: () => {
-      if (Token.isUnresolved(JSON.stringify(content))) return [];
+      // A PolicyDocument is itself a token to CDK, so its JSON is searched instead.
+      const json: unknown = (content as Partial<PolicyDocument>).toJSON?.() ?? content;
+      if (holdsToken(json)) return [];
       const length = JSON.stringify(Stack.of(scope).resolve(content)).length;
       if (length <= maxCharacters) return [];
       return [
         `The policy document is ${String(length)} characters; ${plural} ` +
           `allow at most ${String(maxCharacters)}. Split the ${parts} across more than one policy. ` +
-          `See https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html.`,
+          `See https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html.`,
       ];
     },
   };
+}
+
+/**
+ * Whether a JSON value holds a token anywhere. `JSON.stringify` can't tell: it
+ * writes a token held as an object, number or list as ordinary text.
+ */
+function holdsToken(value: unknown): boolean {
+  // The second test finds a list token that a PolicyStatement rendered as one string.
+  if (Token.isUnresolved(value) || Token.isUnresolved([value])) return true;
+  if (typeof value !== "object" || value === null) return false;
+  return Object.entries(value).some(([key, entry]) => holdsToken(key) || holdsToken(entry));
 }

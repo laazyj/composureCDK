@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Aws } from "aws-cdk-lib";
+import { Aws, Fn } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { AnyPrincipal, Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { buildFixture, newStack, tagsPerResource } from "@composurecdk/cdk-testing";
 import { compose, ref } from "@composurecdk/core";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
-import { createStatementBuilder } from "@composurecdk/iam";
+import { createStatementBuilder, type StatementBuilder } from "@composurecdk/iam";
 import {
   createServiceControlPolicyBuilder,
   type IServiceControlPolicyBuilder,
@@ -258,19 +258,21 @@ describe("ServiceControlPolicyBuilder", () => {
       );
     });
 
-    it("skips the size check when the document holds a token", () => {
+    it.each<[string, (s: StatementBuilder) => StatementBuilder]>([
+      ["string", (s) => s.resources([`arn:${Aws.PARTITION}:s3:::bucket`])],
+      ["list", (s) => s.resources(Fn.split(",", Fn.importValue("BucketArns")))],
+      [
+        "object",
+        (s) =>
+          s
+            .resources(["*"])
+            .conditions({ StringEquals: { "aws:PrincipalOrgID": Fn.getAtt("Org", "Id") } }),
+      ],
+    ])("skips the size check when the document holds a %s token", (_, withToken) => {
       const actions = Array.from({ length: 2000 }, (_, i) => `s3:A${String(i)}`);
+      const statement = withToken(createStatementBuilder().deny().actions(actions));
       expect(() =>
-        buildAndSynth((b) =>
-          b
-            .addStatements([
-              createStatementBuilder()
-                .deny()
-                .actions(actions)
-                .resources([`arn:${Aws.PARTITION}:s3:::bucket`]),
-            ])
-            .attachTo([ROOT]),
-        ),
+        buildAndSynth((b) => b.addStatements([statement]).attachTo([ROOT])),
       ).not.toThrow();
     });
   });

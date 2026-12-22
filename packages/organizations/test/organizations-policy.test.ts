@@ -75,7 +75,9 @@ describe("organizationsPolicy — root attachments", () => {
       .build(stack, "Baseline");
 
     expect(synthError(app)).toContain(
-      'Org/Baseline: the SERVICE_CONTROL_POLICY "OrgBaseline" is attached to the organization root (r-ab12)',
+      'Org/Baseline: the SERVICE_CONTROL_POLICY "OrgBaseline" is attached to the organization root (r-ab12). ' +
+        "A policy on the root reaches every member account at once, and the management account too " +
+        "unless it is an SCP or RCP",
     );
   });
 

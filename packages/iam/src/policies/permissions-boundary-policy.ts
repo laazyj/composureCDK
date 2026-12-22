@@ -13,7 +13,7 @@ export interface PermissionsBoundaryPolicyConfig {
    * `PermissionsBoundary.fromName` accepts, each filled in per stack:
    * `${Qualifier}`, `${AWS::AccountId}`, `${AWS::Region}` and `${AWS::Partition}`.
    *
-   * @example "cdk-${Qualifier}-permissions-boundary-${AWS::AccountId}-${AWS::Region}"
+   * @example "cdk-${Qualifier}-permissions-boundary"
    */
   readonly name: string;
 
@@ -123,7 +123,7 @@ function tooLate(node: IConstruct, ownStage: Stage | undefined): string | undefi
  * ```ts
  * // The boundary `cdk bootstrap --example-permissions-boundary` creates.
  * permissionsBoundaryPolicy(app, {
- *   name: "cdk-${Qualifier}-permissions-boundary-${AWS::AccountId}-${AWS::Region}",
+ *   name: "cdk-${Qualifier}-permissions-boundary",
  * });
  * ```
  */

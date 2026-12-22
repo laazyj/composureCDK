@@ -298,7 +298,7 @@ The statement goes into the role's default policy (`AWS::IAM::Policy`), as any g
 
 ## permissionsBoundaryPolicy
 
-A permissions boundary on every role an app creates stops whoever deploys it from minting a role with more access than the boundary allows. `cdk bootstrap --example-permissions-boundary` creates one, and denies `iam:CreateRole` without it. CDK's own way to apply it, `permissionsBoundary` on a `Stack` or `Stage`, is an Aspect, so it misses the roles CDK creates after Aspects run: the `CustomResourceProvider` roles behind `crossRegionReferences`, which it adds while resolving references. The template then carries roles with no boundary, and nothing at synth says so.
+A permissions boundary on every role an app creates stops whoever deploys it from minting a role with more access than the boundary allows. `cdk bootstrap --example-permissions-boundary` creates one per account, `cdk-${Qualifier}-permissions-boundary`, and denies `iam:CreateRole` without it. CDK's own way to apply it, `permissionsBoundary` on a `Stack` or `Stage`, is an Aspect, so it misses the roles CDK creates after Aspects run: the `CustomResourceProvider` roles behind `crossRegionReferences`, which it adds while resolving references. The template then carries roles with no boundary, and nothing at synth says so.
 
 `permissionsBoundaryPolicy` is a [Policy](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#policies) that reaches those roles too:
 
@@ -306,7 +306,7 @@ A permissions boundary on every role an app creates stops whoever deploys it fro
 import { permissionsBoundaryPolicy } from "@composurecdk/iam";
 
 permissionsBoundaryPolicy(app, {
-  name: "cdk-${Qualifier}-permissions-boundary-${AWS::AccountId}-${AWS::Region}",
+  name: "cdk-${Qualifier}-permissions-boundary",
   // Optional: scopes deployed some other way, such as with CLI credentials.
   exclude: [toolingStack],
 });
@@ -321,3 +321,5 @@ The policy runs as construct validation, which CDK runs after it has resolved re
 - **A nested `Stage` synthesises before its parent's validation runs,** so a policy on the `App` cannot change it. Synth fails on any role or user in one without a boundary. Call `permissionsBoundaryPolicy` on that Stage as well, or exclude it.
 - **A `NestedStack`'s template is hashed for its asset before validation runs,** so a boundary the policy added there would be in the synthesised file but never deploy. Synth fails on any role or user in one without a boundary. Apply one with `PermissionsBoundary.of(nestedStack).apply(policy)` from `aws-cdk-lib/aws-iam`, an Aspect that runs before the hash is taken, or set one on the role, or exclude it.
 - **Synthesising with validation skipped** (`skipValidation`) skips the policy too.
+
+The bootstrap template's commented-out example names a per-region boundary that the CLI never deploys; naming it fails every `iam:CreateRole`. In aws-cdk 2.1149.0 to 2.1151.0, `--example-permissions-boundary` fails on an account that doesn't have the policy yet ([aws/aws-cdk-cli#2249](https://github.com/aws/aws-cdk-cli/issues/2249)). On those versions, create the policy yourself, then bootstrap with `--custom-permissions-boundary cdk-<qualifier>-permissions-boundary`.

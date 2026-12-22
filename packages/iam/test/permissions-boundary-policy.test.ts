@@ -24,7 +24,8 @@ const PermissionsBoundary = (cdk as Record<string, unknown>).PermissionsBoundary
   { fromName(name: string): object } | undefined;
 const isModern = PermissionsBoundary !== undefined;
 
-const NAME = "cdk-${Qualifier}-permissions-boundary-${AWS::AccountId}-${AWS::Region}";
+/** A name with the qualifier, account and region placeholders; not one the CDK CLI creates. */
+const NAME = "pb-${Qualifier}-${AWS::AccountId}-${AWS::Region}";
 
 /** The ARN the policy renders for `name` in a stack on `testEnv`. */
 const boundary = (name: string) => ({
@@ -54,7 +55,7 @@ describe("permissionsBoundaryPolicy", () => {
     new CfnResource(stack, "Bare", { type: "AWS::IAM::User" });
     permissionsBoundaryPolicy(app, { name: NAME });
 
-    const expected = boundary(`cdk-hnb659fds-permissions-boundary-${TEST_ACCOUNT}-eu-west-2`);
+    const expected = boundary(`pb-hnb659fds-${TEST_ACCOUNT}-eu-west-2`);
     expect(Object.values(boundaries(stack))).toEqual([expected]);
     expect(Object.values(boundaries(stack, "AWS::IAM::User"))).toEqual([expected, expected]);
   });
@@ -125,9 +126,10 @@ describe("permissionsBoundaryPolicy", () => {
     const app = new App({ context: { [BOOTSTRAP_QUALIFIER_CONTEXT]: "custom" } });
     const stack = new Stack(app, "Stack", { env: testEnv("eu-west-2") });
     addRole(stack);
-    permissionsBoundaryPolicy(app, { name: "pb-${Qualifier}" });
+    // The account-wide name `cdk bootstrap --example-permissions-boundary` creates.
+    permissionsBoundaryPolicy(app, { name: "cdk-${Qualifier}-permissions-boundary" });
 
-    expect(Object.values(boundaries(stack))).toEqual([boundary("pb-custom")]);
+    expect(Object.values(boundaries(stack))).toEqual([boundary("cdk-custom-permissions-boundary")]);
   });
 
   it("resolves an environment-agnostic stack's account and region at deploy", () => {
@@ -145,7 +147,7 @@ describe("permissionsBoundaryPolicy", () => {
             { Ref: "AWS::Partition" },
             ":iam::",
             { Ref: "AWS::AccountId" },
-            ":policy/cdk-hnb659fds-permissions-boundary-",
+            ":policy/pb-hnb659fds-",
             { Ref: "AWS::AccountId" },
             "-",
             { Ref: "AWS::Region" },

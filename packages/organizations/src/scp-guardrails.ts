@@ -5,6 +5,10 @@ import { createStatementBuilder, type StatementBuilder } from "@composurecdk/iam
  * policies. Each factory returns a fresh statement builder. See the package
  * README for usage and the reasoning behind the set.
  *
+ * They are for SCPs only. {@link restrictRegions} uses `NotAction`, which
+ * resource control policies
+ * [don't support](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps_syntax.html).
+ *
  * @module
  */
 
@@ -188,6 +192,6 @@ export function restrictInstanceTypes(allowedTypes: string[]): StatementBuilder 
 
 function requireSome(guardrail: string, param: string, values: string[]): void {
   if (values.length === 0) {
-    throw new Error(`guardrails.${guardrail}: ${param} must name at least one value.`);
+    throw new Error(`scpGuardrails.${guardrail}: ${param} must name at least one value.`);
   }
 }

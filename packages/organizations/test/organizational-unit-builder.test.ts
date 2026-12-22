@@ -6,7 +6,7 @@ import { compose, ref } from "@composurecdk/core";
 import {
   createOrganizationalUnitBuilder,
   createServiceControlPolicyBuilder,
-  guardrails,
+  scpGuardrails,
   type OrganizationalUnitBuilderResult,
   type PolicyTarget,
   target,
@@ -51,7 +51,7 @@ describe("OrganizationalUnitBuilder", () => {
         prod: createOrganizationalUnitBuilder().name("Prod").parent(ouTarget("sites")),
         baseline: createServiceControlPolicyBuilder()
           .name("SitesBaseline")
-          .addStatements([guardrails.denyLeaveOrganization()])
+          .addStatements([scpGuardrails.denyLeaveOrganization()])
           .attachTo([ouTarget("sites")]),
       },
       { sites: [], prod: ["sites"], baseline: ["sites"] },

@@ -1,6 +1,7 @@
 import type { ConstraintNamespace } from "@composurecdk/cloudformation";
 import { validatePolicyDescription, validatePolicyName } from "./policy-constraints.js";
 import { validateOrganizationalUnitName } from "./organizational-unit-constraints.js";
+import * as scpGuardrails from "./scp-guardrails.js";
 import {
   validateAccountId,
   validateOrganizationalUnitId,
@@ -24,7 +25,15 @@ export {
 export { ORGANIZATIONAL_UNIT_DEFAULTS } from "./defaults.js";
 export { SERVICE_CONTROL_POLICY_QUOTAS } from "./scp-checks.js";
 export { target, type PolicyTarget } from "./target.js";
-export * as guardrails from "./guardrails.js";
+// An `export * as` can't carry @deprecated: editors and lint rules ignore it there.
+export {
+  scpGuardrails,
+  /**
+   * @deprecated Use `scpGuardrails`, the same set under a name that says it is
+   * for SCPs only. This name will be removed in a later breaking release.
+   */
+  scpGuardrails as guardrails,
+};
 export {
   organizationsPolicy,
   type OrganizationsPolicyConfig,

@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { buildFixture } from "@composurecdk/cdk-testing";
 import type { StatementBuilder } from "@composurecdk/iam";
-import { createServiceControlPolicyBuilder, guardrails, target } from "../src/index.js";
+import {
+  createServiceControlPolicyBuilder,
+  guardrails,
+  scpGuardrails,
+  target,
+} from "../src/index.js";
 
-const { GLOBAL_SERVICE_ACTIONS } = guardrails;
+const { GLOBAL_SERVICE_ACTIONS } = scpGuardrails;
 
 const buildAndSynth = buildFixture(
   () =>
@@ -17,9 +22,9 @@ const buildAndSynth = buildFixture(
 const statementOf = (statement: StatementBuilder) =>
   statement.build().toStatementJson() as Record<string, unknown>;
 
-describe("guardrails", () => {
+describe("scpGuardrails", () => {
   it("denyDisablingSecurityServices covers the quieter CloudTrail calls and both GuardDuty names", () => {
-    expect(statementOf(guardrails.denyDisablingSecurityServices())).toEqual({
+    expect(statementOf(scpGuardrails.denyDisablingSecurityServices())).toEqual({
       Sid: "DenyDisableLogging",
       Effect: "Deny",
       Action: [
@@ -41,7 +46,7 @@ describe("guardrails", () => {
 
   describe("restrictRegions", () => {
     it("denies other regions, exempting the global services", () => {
-      expect(statementOf(guardrails.restrictRegions(["eu-west-2"]))).toEqual({
+      expect(statementOf(scpGuardrails.restrictRegions(["eu-west-2"]))).toEqual({
         Sid: "DenyOtherRegions",
         Effect: "Deny",
         NotAction: [...GLOBAL_SERVICE_ACTIONS],
@@ -56,7 +61,7 @@ describe("guardrails", () => {
 
     it("takes several regions and extra exempt actions, without duplicates", () => {
       const statement = statementOf(
-        guardrails.restrictRegions(["eu-west-2", "us-east-1"], {
+        scpGuardrails.restrictRegions(["eu-west-2", "us-east-1"], {
           exemptActions: ["s3:ListAllMyBuckets", "iam:*"],
         }),
       );
@@ -67,13 +72,15 @@ describe("guardrails", () => {
     });
 
     it("rejects an empty region list", () => {
-      expect(() => guardrails.restrictRegions([])).toThrow(/allowedRegions must name at least one/);
+      expect(() => scpGuardrails.restrictRegions([])).toThrow(
+        /^scpGuardrails\.restrictRegions: allowedRegions must name at least one/,
+      );
     });
   });
 
   describe("restrictInstanceTypes", () => {
     it("denies launching types outside the allowlist, wildcards included", () => {
-      expect(statementOf(guardrails.restrictInstanceTypes(["t3.micro", "t4g.*"]))).toEqual({
+      expect(statementOf(scpGuardrails.restrictInstanceTypes(["t3.micro", "t4g.*"]))).toEqual({
         Sid: "DenyDisallowedInstanceTypes",
         Effect: "Deny",
         Action: "ec2:RunInstances",
@@ -83,23 +90,28 @@ describe("guardrails", () => {
     });
 
     it("rejects an empty allowlist", () => {
-      expect(() => guardrails.restrictInstanceTypes([])).toThrow(/allowedTypes must name/);
+      expect(() => scpGuardrails.restrictInstanceTypes([])).toThrow(/allowedTypes must name/);
     });
   });
 
   it("returns a fresh builder each call, so extending one leaves the next untouched", () => {
-    guardrails.denyLeaveOrganization().sid("Changed");
-    expect(statementOf(guardrails.denyLeaveOrganization()).Sid).toBe("DenyLeaveOrg");
+    scpGuardrails.denyLeaveOrganization().sid("Changed");
+    expect(statementOf(scpGuardrails.denyLeaveOrganization()).Sid).toBe("DenyLeaveOrg");
+  });
+
+  it("is still exported under its old name", () => {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated alias until it is removed
+    expect(guardrails).toBe(scpGuardrails);
   });
 
   it("lets several guardrails share one policy", () => {
     const { result, stack } = buildAndSynth((b) =>
       b.addStatements([
-        guardrails.denyLeaveOrganization(),
-        guardrails.denyIamUsers(),
-        guardrails.denyDisablingSecurityServices(),
-        guardrails.restrictRegions(["eu-west-2"]),
-        guardrails.restrictInstanceTypes(["t4g.*"]),
+        scpGuardrails.denyLeaveOrganization(),
+        scpGuardrails.denyIamUsers(),
+        scpGuardrails.denyDisablingSecurityServices(),
+        scpGuardrails.restrictRegions(["eu-west-2"]),
+        scpGuardrails.restrictInstanceTypes(["t4g.*"]),
       ]),
     );
     const { Statement } = stack.resolve(result.document) as { Statement: { Sid: string }[] };

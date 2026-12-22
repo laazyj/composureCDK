@@ -115,6 +115,71 @@ describe("declarative.ec2", () => {
   });
 });
 
+describe("declarative.aiServicesOptOut", () => {
+  const LOCK = { "@@operators_allowed_for_child_policies": ["@@none"] };
+
+  it("opts every service out and locks it, as AWS's root example does", () => {
+    const content = declarative.aiServicesOptOut();
+    expect(content.type).toBe("AISERVICES_OPT_OUT_POLICY");
+    expect(synthContent(content)).toEqual({
+      services: {
+        ...LOCK,
+        default: { ...LOCK, opt_out_policy: { ...LOCK, "@@assign": "optOut" } },
+      },
+    });
+  });
+
+  it("opts named services in alongside the default", () => {
+    expect(declarative.aiServicesOptOut({ optIn: ["lex"] }).document).toEqual({
+      services: {
+        ...LOCK,
+        default: { ...LOCK, opt_out_policy: { ...LOCK, "@@assign": "optOut" } },
+        lex: { ...LOCK, opt_out_policy: { ...LOCK, "@@assign": "optIn" } },
+      },
+    });
+  });
+
+  it("lets child policies add services, but not change the named ones", () => {
+    // AWS's second example.
+    expect(declarative.aiServicesOptOut({ childOverrides: "unlisted-services" }).document).toEqual({
+      services: { default: { ...LOCK, opt_out_policy: { ...LOCK, "@@assign": "optOut" } } },
+    });
+  });
+
+  it("writes no lock when child policies can change anything", () => {
+    expect(
+      declarative.aiServicesOptOut({
+        optOut: ["rekognition"],
+        optIn: ["lex"],
+        childOverrides: "any",
+      }).document,
+    ).toEqual({
+      services: {
+        rekognition: { opt_out_policy: { "@@assign": "optOut" } },
+        lex: { opt_out_policy: { "@@assign": "optIn" } },
+      },
+    });
+  });
+
+  it("writes a child policy that only opts a service in", () => {
+    const { document } = declarative.aiServicesOptOut({ optOut: [], optIn: ["lex"] });
+    expect(document.services).not.toHaveProperty("default");
+    expect(document.services).toHaveProperty(["lex", "opt_out_policy", "@@assign"], "optIn");
+  });
+
+  it("rejects a service that is both opted out and in", () => {
+    expect(() =>
+      declarative.aiServicesOptOut({ optOut: ["lex", "polly"], optIn: ["polly"] }),
+    ).toThrow(/polly can't be in both optOut and optIn/);
+  });
+
+  it("throws when no service is named", () => {
+    expect(() => declarative.aiServicesOptOut({ optOut: [] })).toThrow(
+      /no service is opted out or in/,
+    );
+  });
+});
+
 describe("declarative.raw", () => {
   it("sends the document as written, empty lists included", () => {
     // AWS requires both Inspector lists, even when one is empty.

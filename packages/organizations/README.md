@@ -6,10 +6,10 @@ AWS Organizations builders for [ComposureCDK](https://github.com/laazyj/composur
 
 This package has a builder for [**organizational units**](#organizational-unit-builder) (OUs), and one for each of these kinds of policy:
 
-| Builder                                                                  | Policies                                                                                                                                                              | Written as            |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder) | Service control policies (SCPs)                                                                                                                                       | IAM statements        |
-| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)        | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, EC2, and every other type through `declarative.raw` | One settings document |
+| Builder                                                                  | Policies                                                                                                                                                                                   | Written as            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder) | Service control policies (SCPs)                                                                                                                                                            | IAM statements        |
+| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)        | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, EC2, AI services opt-out, and every other type through `declarative.raw` | One settings document |
 
 CDK ships no Organizations L2, so each builder wraps an L1 construct, [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) or [`CfnOrganizationalUnit`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnOrganizationalUnit.html), following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags. [`organizationsPolicy`](#organizationspolicy) checks the policies in an app against each other.
 
@@ -209,7 +209,7 @@ Three things differ from an SCP:
 
 - **The management account is included.** A declarative policy on the root [affects it](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html), like every other account.
 - **Attaching one changes settings that accounts may already rely on.** Try it on a test OU first. [`organizationsPolicy`](#organizationspolicy) stops any policy going on the root, so list a type you mean to put there in its `allowAtRoot.types`.
-- **Policies combine down the tree.** An account's settings come from every policy between it and the root. By default, a policy lower down [can override](https://docs.aws.amazon.com/organizations/latest/userguide/policy-operators.html) what a parent sets. AWS's S3 and EC2 pages don't describe a way to lock that, so `declarative.s3` and `declarative.ec2` don't offer one.
+- **Policies combine down the tree.** An account's settings come from every policy between it and the root. By default, a policy lower down [can override](https://docs.aws.amazon.com/organizations/latest/userguide/policy-operators.html) what a parent sets. AWS's S3 and EC2 pages don't describe a way to lock that, so only [`declarative.aiServicesOptOut`](#ai-services-opt-out) offers one.
 
 ### S3
 
@@ -248,6 +248,40 @@ The values are AWS's own. The policy holds only what you set: nothing is on by d
 - **Turn on trusted access for EC2** as well as the policy type. AWS [asks for both](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies-ec2_getting-started.html): the console does them together, and the CLI needs `enable-aws-service-access` too. It lets you run the [account status report](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ec2_status-report.html), which shows what each account has set now. Read it before you attach the policy.
 - **Detaching the policy [rolls each attribute back](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html)** to what it was before.
 - **Not covered yet:** allowed images settings, VPC encryption control and networking flexible cost allocation. Use [`declarative.raw`](#other-types) with `DECLARATIVE_POLICY_EC2` for those. A policy has one content, so they go in a second policy, which takes another [attachment slot](#organizationspolicy).
+
+### AI services opt-out
+
+`declarative.aiServicesOptOut(options?)` stops AWS's AI services [storing and using your content](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ai-opt-out.html) to improve themselves. The policy type is `AISERVICES_OPT_OUT_POLICY`. It is usually set once, on the root:
+
+```ts
+createDeclarativePolicyBuilder()
+  .name("AiOptOut")
+  .content(declarative.aiServicesOptOut())
+  .attachTo([target.root("r-ab12")]);
+
+organizationsPolicy(app, { allowAtRoot: { types: ["AISERVICES_OPT_OUT_POLICY"] } });
+```
+
+With no options, every service is opted out, including those AWS adds later, and no policy lower down can change that.
+
+| Option           | Default  | Purpose                                                             |
+| ---------------- | -------- | ------------------------------------------------------------------- |
+| `optOut`         | `"all"`  | The services to opt out: `"all"`, or a list.                        |
+| `optIn`          | none     | Services to opt in. With `optOut: "all"`, these are the exceptions. |
+| `childOverrides` | `"none"` | What policies lower down can change. See below.                     |
+
+`childOverrides` writes [AWS's child control operators](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ai-opt-out_syntax.html) where each value needs them:
+
+| Value                 | A policy lower down can change a service this one names | It can add a service this one doesn't name                    |
+| --------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
+| `"none"`              | No                                                      | No                                                            |
+| `"unlisted-services"` | No                                                      | Yes, so **it can opt a service in even with `optOut: "all"`** |
+| `"any"`               | Yes                                                     | Yes                                                           |
+
+To let one OU opt in to a service, use `"unlisted-services"` on the root, then attach `declarative.aiServicesOptOut({ optOut: [], optIn: ["lex"] })` to the OU.
+
+- **Opting out deletes content.** The service [deletes what it already stored](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ai-opt-out.html) from the account for its own improvement. It keeps what it needs to serve you.
+- **The size limit is small.** The document can hold 2,500 characters, which is about 15 services listed one by one with the default lock. `"all"` counts as one.
 
 ### Other types
 

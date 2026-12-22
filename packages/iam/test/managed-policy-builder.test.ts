@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { buildFixture } from "@composurecdk/cdk-testing";
+import { assertUntaggable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
 import { createManagedPolicyBuilder } from "../src/managed-policy-builder.js";
 import { createStatementBuilder, WildcardResourceError } from "../src/statement-builder.js";
@@ -125,5 +125,15 @@ describe("ManagedPolicyBuilder", () => {
         },
       });
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag", () => {
+    assertUntaggable(
+      createManagedPolicyBuilder()
+        .statements([new PolicyStatement({ actions: ["s3:GetObject"], resources: ["*"] })])
+        .build(newStack(), "Policy"),
+    );
   });
 });

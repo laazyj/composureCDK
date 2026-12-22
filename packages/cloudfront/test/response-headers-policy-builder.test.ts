@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Annotations as CdkAnnotations, App, Duration, Stack } from "aws-cdk-lib";
 import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
 import { HeadersFrameOption } from "aws-cdk-lib/aws-cloudfront";
-import { buildFixture } from "@composurecdk/cdk-testing";
+import { assertUntaggable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
 import { SECURITY_HEADERS_BEHAVIOR } from "../src/defaults.js";
 import {
@@ -185,5 +185,11 @@ describe("ResponseHeadersPolicyBuilder", () => {
         inspect: (template) => policyConfig(template).CustomHeadersConfig,
       });
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag", () => {
+    assertUntaggable(createResponseHeadersPolicyBuilder().build(newStack(), "Headers"));
   });
 });

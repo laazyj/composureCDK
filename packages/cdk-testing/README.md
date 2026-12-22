@@ -50,6 +50,7 @@ const stack = newStack({ env: testEnv("us-east-1") });
 | `withAnnotationMethods(methods, run)`        | Runs `run` with `Annotations`' methods swapped, to force each branch of an `addWarningV2` fallback.              |
 | `assertAssignable<Target, Source>()`         | A compile-time assignability assertion — how the ADR-0018 type-level prop guards are written.                    |
 | `assertCapabilitiesCovered(grants, covered)` | Pins a suite's capability table against the keys of the grants object it tests.                                  |
+| `assertUntaggable(result)`                   | Fails once aws-cdk-lib can tag anything an untagged builder creates, naming each resource the tag reached.       |
 
 ### Why `assertAssignable` and not vitest's `assertType`
 

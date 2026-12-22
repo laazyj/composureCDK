@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { App, Stack } from "aws-cdk-lib";
 import { Match } from "aws-cdk-lib/assertions";
-import { buildFixture } from "@composurecdk/cdk-testing";
+import { assertUntaggable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { createOpenIdConnectProviderBuilder } from "../src/open-id-connect-provider-builder.js";
 
 const OIDC_RESOURCE = "Custom::AWSCDKOpenIdConnectProvider";
 
-const buildAndSynth = buildFixture(
-  () => createOpenIdConnectProviderBuilder().url("https://token.actions.githubusercontent.com"),
-  "TestProvider",
-);
+/** The suite's baseline provider: GitHub Actions' token issuer. */
+const githubProvider = () =>
+  createOpenIdConnectProviderBuilder().url("https://token.actions.githubusercontent.com");
+
+const buildAndSynth = buildFixture(githubProvider, "TestProvider");
 
 describe("OpenIdConnectProviderBuilder", () => {
   describe("build", () => {
@@ -55,5 +56,11 @@ describe("OpenIdConnectProviderBuilder", () => {
 
       expect(() => builder.build(stack, "TestProvider")).toThrow(/must begin with "https:\/\/"/);
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag", () => {
+    assertUntaggable(githubProvider().build(newStack(), "Provider"));
   });
 });

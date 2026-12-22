@@ -9,18 +9,23 @@ import {
 } from "aws-cdk-lib/aws-sns-subscriptions";
 import { Code, Function as LambdaFunction, Runtime } from "aws-cdk-lib/aws-lambda";
 import { Queue } from "aws-cdk-lib/aws-sqs";
-import { buildFixture } from "@composurecdk/cdk-testing";
+import { assertUntaggable, buildFixture, newStack } from "@composurecdk/cdk-testing";
 import { compose, ref } from "@composurecdk/core";
 import { createTopicBuilder } from "../src/topic-builder.js";
 import {
   createSubscriptionBuilder,
+  type ISubscriptionBuilder,
   type SubscriptionBuilderResult,
 } from "../src/subscription-builder.js";
 import type { TopicBuilderResult } from "../src/topic-builder.js";
 
+/** The suite's baseline subscription: an email endpoint on a fresh topic. */
+function seed(b: ISubscriptionBuilder, stack: Stack): ISubscriptionBuilder {
+  return b.topic(new Topic(stack, "Topic")).subscription(new EmailSubscription("ops@example.com"));
+}
+
 const buildAndSynth = buildFixture(createSubscriptionBuilder, "Sub", {
-  seed: (b, stack) =>
-    void b.topic(new Topic(stack, "Topic")).subscription(new EmailSubscription("ops@example.com")),
+  seed: (b, stack) => void seed(b, stack),
 });
 
 function makeLambdaHandler(stack: Stack, id = "Handler") {
@@ -236,5 +241,12 @@ describe("SubscriptionBuilder", () => {
         Principal: "sns.amazonaws.com",
       });
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag", () => {
+    const stack = newStack();
+    assertUntaggable(seed(createSubscriptionBuilder(), stack).build(stack, "Sub"));
   });
 });

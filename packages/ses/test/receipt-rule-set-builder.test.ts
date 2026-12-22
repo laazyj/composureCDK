@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type CfnElement } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { Bucket } from "aws-cdk-lib/aws-s3";
-import { newStack, testEnv } from "@composurecdk/cdk-testing";
+import { assertUntaggable, newStack, testEnv } from "@composurecdk/cdk-testing";
 import { s3Action } from "../src/actions/index.js";
 import { createReceiptRuleSetBuilder } from "../src/receipt-rule-set-builder.js";
 
@@ -169,5 +169,16 @@ describe("ReceiptRuleSetBuilder", () => {
     const { rules, activation } = copy.build(stack, "MailRuleSet");
     expect(rules.inbound).toBeDefined();
     expect(activation).toBeUndefined();
+  });
+});
+
+describe("tagging", () => {
+  it("creates receipt rules aws-cdk-lib cannot tag", () => {
+    // The rule builder is untagged; only the rule set builds it, so test its rules.
+    const stack = newStack({ env: testEnv("us-east-1") });
+    const { rules } = createReceiptRuleSetBuilder()
+      .rule("inbound", (r) => r.recipients(["info@example.com"]))
+      .build(stack, "MailRuleSet");
+    assertUntaggable(rules);
   });
 });

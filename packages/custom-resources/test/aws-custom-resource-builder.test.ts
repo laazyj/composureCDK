@@ -8,7 +8,7 @@ import {
   type AwsSdkCall,
   PhysicalResourceId,
 } from "aws-cdk-lib/custom-resources";
-import { newStack } from "@composurecdk/cdk-testing";
+import { assertUntaggable, newStack } from "@composurecdk/cdk-testing";
 import { ref } from "@composurecdk/core";
 import { assertCopyPreservesState } from "@composurecdk/core/testing";
 import { createAwsCustomResourceBuilder } from "../src/aws-custom-resource-builder.js";
@@ -262,5 +262,20 @@ describe("AwsCustomResourceBuilder", () => {
         inspect: (stack) => Object.keys(onlyCustomResource(stack).Properties).sort(),
       });
     });
+  });
+});
+
+describe("tagging", () => {
+  it("creates nothing aws-cdk-lib can tag", () => {
+    assertUntaggable(
+      createAwsCustomResourceBuilder()
+        .onCreate({
+          service: "SES",
+          action: "setActiveReceiptRuleSet",
+          physicalResourceId: PhysicalResourceId.of("active-rule-set"),
+        })
+        .allow(["ses:SetActiveReceiptRuleSet"], ["*"])
+        .build(newStack(), "Activate"),
+    );
   });
 });

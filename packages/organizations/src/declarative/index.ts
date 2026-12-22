@@ -5,5 +5,11 @@
  *
  * @module
  */
+export {
+  ec2,
+  type Ec2InstanceMetadataDefaults,
+  type Ec2PolicyOptions,
+  type Ec2VpcBlockPublicAccess,
+} from "./ec2.js";
 export { raw } from "./raw.js";
 export { s3, type S3PolicyOptions } from "./s3.js";

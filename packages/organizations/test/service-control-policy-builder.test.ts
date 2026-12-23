@@ -208,6 +208,13 @@ describe("ServiceControlPolicyBuilder", () => {
       );
     });
 
+    it("publishes AWS's SCP quotas", () => {
+      expect(SERVICE_CONTROL_POLICY_QUOTAS).toEqual({
+        maxCharacters: 10_240,
+        maxAttachmentsPerTarget: 10,
+      });
+    });
+
     it("rejects a document over the SCP size quota", () => {
       const { maxCharacters } = SERVICE_CONTROL_POLICY_QUOTAS;
       const actions = Array.from({ length: maxCharacters / 5 }, (_, i) => `s3:A${String(i)}`);

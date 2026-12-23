@@ -1,19 +1,19 @@
 import { Stack, Token } from "aws-cdk-lib";
 import { Effect, type PolicyDocument, type PolicyStatement } from "aws-cdk-lib/aws-iam";
 import type { IConstruct, IValidation } from "constructs";
+import { POLICY_TYPES } from "./policy-types.js";
 
 /**
- * Quotas AWS Organizations applies to service control policies. Kept in one
- * place so a quota change is a one-line edit.
+ * Quotas AWS Organizations applies to service control policies.
  *
  * @see https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html
  * @see https://aws.amazon.com/about-aws/whats-new/2026/05/aws-organizations-increased-scp-quotas/
  */
 export const SERVICE_CONTROL_POLICY_QUOTAS = {
   /** Maximum characters in an SCP document, as sent (minified) to AWS. Raised from 5,120 in May 2026. */
-  maxCharacters: 10_240,
+  maxCharacters: POLICY_TYPES.SERVICE_CONTROL_POLICY.maxCharacters,
   /** Maximum SCPs attached directly to one root, OU or account, `FullAWSAccess` included. */
-  maxAttachmentsPerTarget: 10,
+  maxAttachmentsPerTarget: POLICY_TYPES.SERVICE_CONTROL_POLICY.maxAttachments,
 } as const;
 
 /**

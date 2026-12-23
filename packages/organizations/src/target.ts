@@ -93,7 +93,9 @@ export function validatePolicyTargetId(value: string): void {
 export const target = {
   /**
    * The organization root, e.g. `r-ab12`. Attaching to the root applies the
-   * policy to every member account — but never to the management account.
+   * policy to every member account. SCPs and RCPs never affect the management
+   * account, but declarative policies
+   * [do](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html).
    */
   root: branded(validateRootId),
   /** An organizational unit, e.g. `ou-ab12-cdef3456`. */

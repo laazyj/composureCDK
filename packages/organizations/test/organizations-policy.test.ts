@@ -303,11 +303,25 @@ describe("organizationsPolicy — attachment quotas", () => {
     );
   });
 
+  it.each(["S3_POLICY", "BEDROCK_POLICY", "INSPECTOR_POLICY", "UPGRADE_ROLLOUT_POLICY"])(
+    "takes 10 of %s on a target, and no more",
+    (type) => {
+      const { app, stack } = tree();
+      many(stack, 10, type, [OU]);
+      expect(synthError(app)).toBe("");
+
+      policy(stack, "Eleventh", [OU], type);
+      expect(synthError(app)).toContain(
+        `11 ${type} attachments from this app, and AWS allows at most 10`,
+      );
+    },
+  );
+
   it("counts each type separately, and skips a type it has no quota for", () => {
     const { app, stack } = tree();
     many(stack, 9, "SERVICE_CONTROL_POLICY", [OU]);
     many(stack, 9, "TAG_POLICY", [OU]);
-    many(stack, 20, "S3_POLICY", [OU]);
+    many(stack, 20, "GUARDDUTY_POLICY", [OU]);
     expect(synthError(app)).toBe("");
   });
 

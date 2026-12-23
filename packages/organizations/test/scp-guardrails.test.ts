@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFixture } from "@composurecdk/cdk-testing";
 import type { StatementBuilder } from "@composurecdk/iam";
-import {
-  createServiceControlPolicyBuilder,
-  guardrails,
-  scpGuardrails,
-  target,
-} from "../src/index.js";
+import { createServiceControlPolicyBuilder, scpGuardrails, target } from "../src/index.js";
 
 const { GLOBAL_SERVICE_ACTIONS } = scpGuardrails;
 
@@ -97,11 +92,6 @@ describe("scpGuardrails", () => {
   it("returns a fresh builder each call, so extending one leaves the next untouched", () => {
     scpGuardrails.denyLeaveOrganization().sid("Changed");
     expect(statementOf(scpGuardrails.denyLeaveOrganization()).Sid).toBe("DenyLeaveOrg");
-  });
-
-  it("is still exported under its old name", () => {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- pins the deprecated alias until it is removed
-    expect(guardrails).toBe(scpGuardrails);
   });
 
   it("lets several guardrails share one policy", () => {

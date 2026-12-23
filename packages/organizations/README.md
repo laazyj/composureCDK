@@ -184,7 +184,7 @@ createServiceControlPolicyBuilder()
 | `restrictRegions(regions, opts?)` | Every action requested outside `regions`, except the global services in `scpGuardrails.GLOBAL_SERVICE_ACTIONS`. `opts.exemptActions` adds to that list.                                                              |
 | `restrictInstanceTypes(types)`    | `ec2:RunInstances` for instance types outside `types`. Entries can be wildcards (`"t4g.*"`), matched with `StringNotLike`.                                                                                           |
 
-They are for service control policies only. `restrictRegions` uses `NotAction`, which resource control policies [don't support](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps_syntax.html). The set used to be called `guardrails`. That name still works, but is deprecated and will be removed in a later breaking release.
+They are for service control policies only. `restrictRegions` uses `NotAction`, which resource control policies [don't support](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps_syntax.html).
 
 Each factory's JSDoc links the AWS example it follows. Extend one with the statement builder's setters, or write your own statements alongside them. The set is kept small on purpose, because each list needs maintaining as AWS adds actions and services.
 

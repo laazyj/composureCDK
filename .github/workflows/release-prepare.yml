@@ -53,11 +53,8 @@ jobs:
         # since the previous release, so it needs the full git history.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Deliberate: the release-branch push below authenticates with the credentials
-          # checkout leaves in .git/config.
-          persist-credentials: true
+          persist-credentials: false
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PR_TOKEN || secrets.GITHUB_TOKEN }}
 
       # Versioning skips nx verify (see scripts/release-version.mjs); CI having
       # passed this commit stands in for it. The same check release-tag.yml
@@ -72,10 +69,12 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          # No dependency cache in a job holding credentials; see docs/ci.md#auditing-the-workflows.
+          package-manager-cache: false
 
+      # --ignore-scripts: no install script needs to run in the PAT's job.
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Configure git
         run: |
@@ -124,10 +123,6 @@ jobs:
         env:
           BRANCH: ${{ steps.version.outputs.branch }}
           VERSION: ${{ steps.version.outputs.version }}
-          # `npm ci` installs the husky pre-push hook, which would run `nx verify`
-          # on this push. The "Require green CI" step already vouches for the
-          # base commit, and the runner lacks zizmor, which CI refuses to skip.
-          HUSKY: "0"
         run: |
           git checkout -b "$BRANCH"
           git add -A
@@ -136,7 +131,19 @@ jobs:
             exit 1
           fi
           git commit -m "chore(release): v${VERSION}"
-          git push --force-with-lease origin "$BRANCH"
+
+      # The PAT is only in the env of this step and the next, never in reach of
+      # the install or nx steps while they run. gh hands it to git from there, so
+      # it is not written to .git/config. core.hooksPath stops any git hook from
+      # running beside it.
+      - name: Push release branch
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.version.outputs.branch }}
+        run: |
+          git -c core.hooksPath=/dev/null \
+            -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push --force-with-lease origin "$BRANCH"
 
       - name: Open pull request
         env:

@@ -5,8 +5,8 @@ name: Sandbox Cleanup
 # CloudFront teardown (~15 min per distribution).
 
 on:
-  # zizmor flags every workflow_run. This one reads nothing from the run that
-  # fired it: it checks out the default branch and tears down by stack prefix.
+  # zizmor flags every workflow_run. The job's `if:` ignores runs from forks, and
+  # it checks out the default branch and tears down by stack prefix.
   workflow_run: # zizmor: ignore[dangerous-triggers]
     # Every top-level run of deploy-test.yml — its own workflow_dispatch and
     # its `push: release/**` release gate — fires this, pass or fail. A failed
@@ -34,16 +34,26 @@ permissions:
   contents: read
   id-token: write # AWS OIDC
 
-concurrency:
-  # Shared with deploy-test.yml — see the note there. A cleanup queues behind
-  # any in-flight deploy instead of tearing stacks down mid-deployment. Keep
-  # this group string identical in both workflows.
-  group: sandbox-account-${{ inputs.environment || 'sandbox' }}
-  cancel-in-progress: false
-
 jobs:
   cleanup:
     name: Destroy ComposureCDK example stacks
+    # workflow_run matches by workflow name, and a fork's pull request can add a
+    # pull_request trigger to a workflow named Deploy Test. Only a run of this
+    # repository's own code, by an event that deploys, may start a teardown. Keep
+    # the events in sync with the triggers in deploy-test.yml.
+    if: >-
+      github.event_name != 'workflow_run' || (
+        github.event.workflow_run.head_repository.id == github.repository_id &&
+        contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event)
+      )
+    # On the job, not the workflow, so a run the `if:` skips never joins the
+    # queue, where it would cancel one already waiting.
+    concurrency:
+      # Shared with deploy-test.yml — see the note there. A cleanup queues behind
+      # any in-flight deploy instead of tearing stacks down mid-deployment. Keep
+      # this group string identical in both workflows.
+      group: sandbox-account-${{ inputs.environment || 'sandbox' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ inputs.environment || 'sandbox' }}

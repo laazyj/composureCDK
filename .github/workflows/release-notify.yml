@@ -17,8 +17,8 @@ name: Release Notify
 # below, which is what the script's marker idempotency is built for.
 
 on:
-  # zizmor flags every workflow_run. This one listens only to Release, which
-  # runs only on tag pushes, and it validates the tag before using it.
+  # zizmor flags every workflow_run. The job's `if:` accepts only a push run of
+  # this repository, and the job validates the tag before using it.
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Release]
     types: [completed]
@@ -32,16 +32,24 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-notify-${{ inputs.tag || github.event.workflow_run.head_branch }}
-  cancel-in-progress: false
-
 jobs:
   notify:
     name: Comment on released issues
     # Never announce a release that failed to publish. A manual dispatch names
-    # the tag itself, so it is trusted to know what it is doing.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # the tag itself, so it is trusted to know what it is doing. workflow_run
+    # matches by workflow name, which a fork's pull request can reuse, so the
+    # run must also be a push to this repository.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.head_repository.id == github.repository_id &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success'
+      )
+    # On the job, not the workflow, so a run the `if:` skips never joins the
+    # queue, where it would cancel one already waiting.
+    concurrency:
+      group: release-notify-${{ inputs.tag || github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -26,21 +26,24 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-tag
-  cancel-in-progress: false
-
 jobs:
   tag:
     name: Create and push release tag
     # Cheap prefix filter so non-release runs never spin up a runner; the gate
     # is the authoritative check. A pull_request CI run tests the merge ref, not
-    # a commit on main, so it can never satisfy the gate.
+    # a commit on main, so it can never satisfy the gate. Nor can a fork's run,
+    # which can reuse these workflow names under another pull request event.
     if: >-
       github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.head_repository.id == github.repository_id &&
         github.event.workflow_run.event != 'pull_request' &&
         startsWith(github.event.workflow_run.head_commit.message, 'chore(release): v')
       )
+    # On the job, not the workflow, so a run the `if:` skips never joins the
+    # queue, where it would cancel one already waiting.
+    concurrency:
+      group: release-tag
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

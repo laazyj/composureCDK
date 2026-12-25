@@ -1,5 +1,6 @@
 import { type StringConstraint, validateString } from "@composurecdk/cloudformation";
 import { POLICY_SOURCE } from "./policy-constraints.js";
+import { ORGANIZATIONAL_UNIT_SOURCE } from "./organizational-unit-constraints.js";
 
 declare const policyTargetBrand: unique symbol;
 
@@ -42,6 +43,13 @@ const ACCOUNT_ID: StringConstraint = {
   source: POLICY_SOURCE,
 };
 
+const PARENT_ID: StringConstraint = {
+  name: "Organizations organizational unit ParentId",
+  pattern: new RegExp(`^(?:${ROOT_BODY}|${OU_BODY})$`),
+  allowed: 'a root ID ("r-…") or an organizational unit ID ("ou-…-…")',
+  source: ORGANIZATIONAL_UNIT_SOURCE,
+};
+
 const POLICY_TARGET_ID: StringConstraint = {
   name: "Organizations policy target ID",
   pattern: new RegExp(`^(?:${ROOT_BODY}|${OU_BODY}|${ACCOUNT_BODY})$`),
@@ -67,6 +75,14 @@ export function validateOrganizationalUnitId(value: string): void {
 /** Validates a 12-digit AWS account ID. @throws on invalid input. */
 export function validateAccountId(value: string): void {
   validateString(value, ACCOUNT_ID);
+}
+
+/**
+ * Validates the parent of an organizational unit: a root or another OU,
+ * never an account. @throws on invalid input.
+ */
+export function validateOrganizationalUnitParentId(value: string): void {
+  validateString(value, PARENT_ID);
 }
 
 /**

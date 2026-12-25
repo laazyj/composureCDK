@@ -1,8 +1,10 @@
 import type { ConstraintNamespace } from "@composurecdk/cloudformation";
 import { validatePolicyDescription, validatePolicyName } from "./policy-constraints.js";
+import { validateOrganizationalUnitName } from "./organizational-unit-constraints.js";
 import {
   validateAccountId,
   validateOrganizationalUnitId,
+  validateOrganizationalUnitParentId,
   validatePolicyTargetId,
   validateRootId,
 } from "./target.js";
@@ -13,6 +15,13 @@ export {
   type ServiceControlPolicyBuilderProps,
   type ServiceControlPolicyBuilderResult,
 } from "./service-control-policy-builder.js";
+export {
+  createOrganizationalUnitBuilder,
+  type IOrganizationalUnitBuilder,
+  type OrganizationalUnitBuilderProps,
+  type OrganizationalUnitBuilderResult,
+} from "./organizational-unit-builder.js";
+export { ORGANIZATIONAL_UNIT_DEFAULTS } from "./defaults.js";
 export { SERVICE_CONTROL_POLICY_QUOTAS } from "./scp-checks.js";
 export { target, type PolicyTarget } from "./target.js";
 export * as guardrails from "./guardrails.js";
@@ -37,6 +46,8 @@ export const constraints = {
     organizationalUnitId: validateOrganizationalUnitId,
     accountId: validateAccountId,
     policyTargetId: validatePolicyTargetId,
+    organizationalUnitName: validateOrganizationalUnitName,
+    organizationalUnitParentId: validateOrganizationalUnitParentId,
   },
   sanitize: {},
 } satisfies ConstraintNamespace;

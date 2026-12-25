@@ -35,6 +35,15 @@ describe("target", () => {
     }).not.toThrow();
   });
 
+  it("validates an organizational unit's parent as a root or an OU, not an account", () => {
+    expect(() => {
+      constraints.validate.organizationalUnitParentId("ou-ab12-cdef3456");
+    }).not.toThrow();
+    expect(() => {
+      constraints.validate.organizationalUnitParentId(TEST_ACCOUNT);
+    }).toThrow(/ParentId .* is invalid\. Allowed: a root ID/);
+  });
+
   it("rejects a value that is no kind of target", () => {
     expect(() => {
       constraints.validate.policyTargetId("arn:aws:organizations::1:ou/o-1/ou-1");

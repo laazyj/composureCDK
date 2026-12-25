@@ -72,7 +72,7 @@ interface Attachment {
   readonly policy: unknown;
   readonly type: string | undefined;
   readonly name: string | undefined;
-  /** The targets whose IDs are known at synth. */
+  /** The targets whose IDs are known at synth, and those referenced in the same stack. */
   readonly targets: readonly string[];
 }
 
@@ -99,10 +99,20 @@ function text(value: unknown): string | undefined {
   return typeof value === "string" && !Token.isUnresolved(value) ? value : undefined;
 }
 
-/** The IDs in a `TargetIds` that are known at synth; a `Ref` or import is skipped. */
-function targetsIn(value: unknown): string[] {
+/**
+ * The targets in a `TargetIds`: each ID known at synth, and each `Ref` to a
+ * resource in `stack`, such as an OU from `createOrganizationalUnitBuilder`,
+ * named by its logical ID and stack. An import from another stack is skipped.
+ */
+function targetsIn(value: unknown, stack: Stack): string[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.map(text).filter((t): t is string => t !== undefined))];
+  const targets = value.flatMap((v): string[] => {
+    const id = text(v);
+    if (id !== undefined) return [id];
+    const logicalId = referencedLogicalId(v);
+    return logicalId === undefined ? [] : [`${logicalId} in ${stack.node.path}`];
+  });
+  return [...new Set(targets)];
 }
 
 /** The logical ID a resolved `Ref` or `Fn::GetAtt` points at, if it is one. */
@@ -127,16 +137,17 @@ function attachmentsOf(resources: Iterable<CfnResource>): Attachment[] {
       actions.push(node);
       continue;
     }
+    const stack = Stack.of(node);
     const { logicalId, props } = render(node);
     const policy: Attachment = {
       node,
       policy: node,
       type: text(props.Type),
       name: text(props.Name),
-      targets: targetsIn(props.TargetIds),
+      targets: targetsIn(props.TargetIds, stack),
     };
     policies.push(policy);
-    entry(byLogicalId, Stack.of(node), () => new Map()).set(logicalId, policy);
+    entry(byLogicalId, stack, () => new Map()).set(logicalId, policy);
   }
 
   const applied = actions.flatMap((node): Attachment[] => {
@@ -154,7 +165,7 @@ function attachmentsOf(resources: Iterable<CfnResource>): Attachment[] {
         policy: policy?.node ?? JSON.stringify(scp.PolicyId),
         type: "SERVICE_CONTROL_POLICY",
         name: policy?.name,
-        targets: targetsIn(scp.TargetIds),
+        targets: targetsIn(scp.TargetIds, Stack.of(node)),
       },
     ];
   });
@@ -311,7 +322,9 @@ function duplicateNames(attachments: readonly Attachment[]): Finding[] {
  * `AWS::Organizations::Policy` and `AWS::Budgets::BudgetsAction` resources
  * however they were made, so it covers policies from the builder, from the
  * L1, and from other libraries. It sees only this app: policies attached
- * outside it, and target IDs that are not known at synth, are not counted.
+ * outside it, and target IDs that are not known at synth, are not counted. A
+ * target referenced in the same stack, such as an OU built in the app, is
+ * counted as that resource.
  *
  * Call it once on any scope, before `app.synth()`; constructs added
  * afterwards are still covered. Like any Aspect, it does not reach into a

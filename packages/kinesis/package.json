@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/kinesis",
-  "version": "0.18.2",
+  "version": "0.18.3",
   "description": "Composable Kinesis Data Streams builder with well-architected defaults",
   "repository": {
     "type": "git",

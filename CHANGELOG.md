@@ -1,3 +1,28 @@
+## 0.18.3 (2026-12-26)
+
+### 🚀 Features
+
+- **budgets:** add budget actions that apply an SCP or IAM policy, or stop instances ([#1087](https://github.com/laazyj/composureCDK/pull/1087), [#1086](https://github.com/laazyj/composureCDK/issues/1086))
+- **budgets:** tag budgets, their actions and alarms with .tag() ([#1095](https://github.com/laazyj/composureCDK/pull/1095))
+- **events:** tag rules and their alarms with .tag() ([#1097](https://github.com/laazyj/composureCDK/pull/1097))
+- **organizations:** add organizationsPolicy, which checks policy attachments across the app ([#1089](https://github.com/laazyj/composureCDK/pull/1089), [#1083](https://github.com/laazyj/composureCDK/issues/1083))
+- **organizations:** an organizational unit builder that policies attach to by ref ([#1106](https://github.com/laazyj/composureCDK/pull/1106), [#1081](https://github.com/laazyj/composureCDK/issues/1081))
+- **organizations:** rename guardrails to scpGuardrails ([#1109](https://github.com/laazyj/composureCDK/pull/1109))
+- **organizations:** add a declarative policy builder, with S3 policies ([#1110](https://github.com/laazyj/composureCDK/pull/1110), [#1078](https://github.com/laazyj/composureCDK/issues/1078))
+- **organizations:** add EC2 declarative policy content ([#1111](https://github.com/laazyj/composureCDK/pull/1111), [#1079](https://github.com/laazyj/composureCDK/issues/1079))
+- **organizations:** add AI services opt-out policy content ([#1112](https://github.com/laazyj/composureCDK/pull/1112), [#1080](https://github.com/laazyj/composureCDK/issues/1080))
+- **organizations:** add a resource control policy builder ([#1113](https://github.com/laazyj/composureCDK/pull/1113))
+- **ses:** tag email identities with .tag() ([#1099](https://github.com/laazyj/composureCDK/pull/1099))
+- **ses:** tag receipt rule sets' activation log group with .tag() ([#1103](https://github.com/laazyj/composureCDK/pull/1103))
+
+### 🩹 Fixes
+
+- **organizations:** count S3, Bedrock, Inspector and upgrade rollout policies in organizationsPolicy ([#1107](https://github.com/laazyj/composureCDK/pull/1107))
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.18.2 (2026-12-18)
 
 ### 🚀 Features

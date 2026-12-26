@@ -4,14 +4,21 @@
 
 AWS Organizations builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
-This package provides fluent builders for **service control policies** (SCPs) and **organizational units** (OUs). CDK ships no Organizations L2, so the builders wrap the [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) and [`CfnOrganizationalUnit`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnOrganizationalUnit.html) L1 constructs, following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags.
+This package has a builder for [**organizational units**](#organizational-unit-builder) (OUs), and one for each of these kinds of policy:
+
+| Builder                                                                  | Policies                                                                                                                                                         | Written as            |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder) | Service control policies (SCPs)                                                                                                                                  | IAM statements        |
+| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)        | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, and every other type through `declarative.raw` | One settings document |
+
+CDK ships no Organizations L2, so each builder wraps an L1 construct, [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) or [`CfnOrganizationalUnit`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnOrganizationalUnit.html), following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags. [`organizationsPolicy`](#organizationspolicy) checks the policies in an app against each other.
 
 ## Before you deploy
 
 - **Deploy from the management account**, or from a member account that is a [delegated administrator for policy management](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_delegate_policies.html). `CreatePolicy` and `AttachPolicy` work nowhere else. Organizational units can only be created from the management account.
-- **Enable the SCP policy type on the root** first. This is a one-time step, done in the console or with `aws organizations enable-policy-type --root-id r-xxxx --policy-type SERVICE_CONTROL_POLICY`. CloudFormation has no resource for it, and the builder does not automate it: `DisablePolicyType` detaches every SCP in the organization, so no single stack should own it.
-- **Turn on termination protection** for the stack that holds your organization's guardrails. Deleting that stack detaches every SCP in it.
-- **Validate before deploying.** IAM Access Analyzer's [`ValidatePolicy`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_ValidatePolicy.html) accepts `policyType: SERVICE_CONTROL_POLICY`. [`cfn-policy-validator`](https://github.com/awslabs/aws-cloudformation-iam-policy-validator) runs it over a synthesised template. The builder doesn't call it, because synth stays offline.
+- **Enable each policy type on the root** first. This is [a one-time step](https://docs.aws.amazon.com/organizations/latest/userguide/enable-policy-type.html) for each type you use, done in the console or with `aws organizations enable-policy-type --root-id r-xxxx --policy-type SERVICE_CONTROL_POLICY` (or `S3_POLICY`, and so on). CloudFormation has no resource for it, and the builders do not automate it: `DisablePolicyType` detaches every policy of that type in the organization, so no single stack should own it.
+- **Turn on termination protection** for the stack that holds your organization's guardrails. Deleting that stack detaches every policy in it.
+- **Validate SCPs before deploying.** Pass the policy's `Content` from the synthesised template to IAM Access Analyzer's [`ValidatePolicy`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_ValidatePolicy.html), with `aws accessanalyzer validate-policy --policy-type SERVICE_CONTROL_POLICY --policy-document file://content.json`. The builder doesn't call it, because synth stays offline.
 
 ## How SCPs behave
 
@@ -182,6 +189,55 @@ Each factory's JSDoc links the AWS example it follows. Extend one with the state
 
 **`scpGuardrails.GLOBAL_SERVICE_ACTIONS` includes `budgets:*`.** Budgets is a global service served from `us-east-1`. Without the exemption, a region-pinned account could not deploy an `AWS::Budgets::Budget`, a cost kill-switch for example.
 
+## Declarative Policy Builder
+
+A declarative policy sets a service's configuration across accounts, rather than allowing or denying requests. Each one is a single settings document, which a `declarative.*` function writes:
+
+```ts
+import { createDeclarativePolicyBuilder, declarative, target } from "@composurecdk/organizations";
+
+createDeclarativePolicyBuilder()
+  .name("S3BlockPublic")
+  .content(declarative.s3({ blockPublicAccess: "all" }))
+  .attachTo([target.ou("ou-ab12-cdef3456")])
+  .build(stack, "S3BlockPublic");
+```
+
+The content decides the policy's `Type`. `content` also takes a `ref` that produces one, for a document that names another component's resource. `name`, `description`, `attachTo`, `detached` and tags work as they do on the SCP builder, including the [target checks](#targets). `build()` also throws when `content` is unset or didn't come from a `declarative.*` function, and synthesis fails when the document is over [its type's size limit](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html). The result exposes the `CfnPolicy`.
+
+Three things differ from an SCP:
+
+- **The management account is included.** A declarative policy on the root [affects it](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html), like every other account.
+- **Attaching one changes settings that accounts may already rely on.** Try it on a test OU first. [`organizationsPolicy`](#organizationspolicy) stops any policy going on the root, so list a type you mean to put there in its `allowAtRoot.types`.
+- **Policies combine down the tree.** An account's settings come from every policy between it and the root. By default, a policy lower down [can override](https://docs.aws.amazon.com/organizations/latest/userguide/policy-operators.html) what a parent sets. AWS's S3 pages don't describe a way to lock that, so `declarative.s3` doesn't offer one.
+
+### S3
+
+`declarative.s3({ blockPublicAccess })` sets [S3 Block Public Access](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html) and overrides each account's own settings. The policy type is `S3_POLICY`.
+
+- **`"all"` turns all four settings on, and `"none"` turns all four off.** Those are the only values AWS accepts, so there is no option for a single setting.
+- **`"none"` does not hand the choice back to accounts**, because it overrides their settings too. For that, leave the accounts without an S3 policy.
+- **Detaching the policy restores each account's earlier settings.** They may be less strict, so deleting the stack can make buckets public again.
+
+### Other types
+
+`declarative.raw(type, document)` takes any other type, and a document in [AWS's own syntax](https://docs.aws.amazon.com/organizations/latest/userguide/syntax-inheritance.html), operators included:
+
+```ts
+declarative.raw("INSPECTOR_POLICY", {
+  inspector: {
+    enablement: {
+      ec2_scanning: {
+        enable_in_regions: { "@@assign": ["eu-west-2"] },
+        disable_in_regions: { "@@assign": [] },
+      },
+    },
+  },
+});
+```
+
+Only the document's size is checked, so a mistake in it fails at deploy. A type this package doesn't know is passed through. A type can also have setup and detach behaviour of its own: Inspector, for example, [needs](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_inspector.html) trusted access and a delegated administrator first, and stays on after its policy is detached. `raw` rejects `SERVICE_CONTROL_POLICY` and `RESOURCE_CONTROL_POLICY`, because those hold IAM statements. The first has [its own builder](#service-control-policy-builder); the second has none yet.
+
 ## organizationsPolicy
 
 Some mistakes only show across every policy in the app, so no builder can catch them. `organizationsPolicy` is a [Policy](https://github.com/laazyj/composureCDK/blob/main/docs/architecture.md#policies) that checks for three of them:
@@ -194,11 +250,11 @@ organizationsPolicy(app, {
 });
 ```
 
-| Check              | Finds                                                                                                                                                                  | Why                                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rootAttachments`  | A policy of any type attached to the organization root, or a budget action that attaches its SCP to the root when it runs.                                             | A policy on the root reaches every member account at once, so it can't be tried on a test OU first. One bad statement locks every account out at the same moment. |
-| `attachmentQuotas` | More policies of one type attached to one root, OU or account than [AWS allows](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html). | The attachment fails at deploy. For a budget action, it fails when the action runs, so the kill switch doesn't engage.                                            |
-| `duplicateNames`   | Two policies of one type with one name, in stacks that deploy to one account.                                                                                          | Organizations rejects a policy whose name is already in use, so the second policy fails to deploy.                                                                |
+| Check              | Finds                                                                                                                                                                  | Why                                                                                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rootAttachments`  | A policy of any type attached to the organization root, or a budget action that attaches its SCP to the root when it runs.                                             | A policy on the root reaches every member account at once, and the management account too unless it is an SCP or RCP, so it can't be tried on a test OU first. One bad SCP statement locks every member account out at the same moment. |
+| `attachmentQuotas` | More policies of one type attached to one root, OU or account than [AWS allows](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html). | The attachment fails at deploy. For a budget action, it fails when the action runs, so the kill switch doesn't engage.                                                                                                                  |
+| `duplicateNames`   | Two policies of one type with one name, in stacks that deploy to one account.                                                                                          | Organizations rejects a policy whose name is already in use, so the second policy fails to deploy.                                                                                                                                      |
 
 Each check takes `"throw"` (the default), `"warn"` or `"off"`. `warn` annotates each construct involved, with an id from `ORGANIZATIONS_POLICY_WARNINGS` that `Annotations.of(construct).acknowledgeWarning(...)` accepts. Use it to adopt the policy on an existing estate: list what it finds, fix it, then switch back to `throw`.
 

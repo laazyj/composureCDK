@@ -205,8 +205,9 @@ function rootAttachments(
         nodes: [a.node],
         message:
           `${a.node.node.path}: ${what}. A policy on the root reaches every member account at once, ` +
-          `so it can't be tried on a test OU first. Attach it to organizational units, or ` +
-          `list it in allowAtRoot if the root is intended.`,
+          `and the management account too unless it is an SCP or RCP, so it can't be tried on a ` +
+          `test OU first. Attach it to organizational units, or list it in allowAtRoot if the root ` +
+          `is intended.`,
       },
     ];
   });
@@ -307,7 +308,8 @@ function duplicateNames(attachments: readonly Attachment[]): Finding[] {
  * can check these rules, because they span every policy in the app:
  *
  * - **Root attachments.** A policy on the organization root reaches every
- *   member account at once, and AWS
+ *   member account at once, and the management account too unless it is an
+ *   SCP or RCP. AWS
  *   [strongly recommends](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)
  *   testing an SCP on an OU before it goes there. A budget action that
  *   attaches an SCP to the root when it runs is checked too. `allowAtRoot`
@@ -320,11 +322,11 @@ function duplicateNames(attachments: readonly Attachment[]): Finding[] {
  *
  * Every check is on, and throws, unless configured otherwise. It reads
  * `AWS::Organizations::Policy` and `AWS::Budgets::BudgetsAction` resources
- * however they were made, so it covers policies from the builder, from the
- * L1, and from other libraries. It sees only this app: policies attached
- * outside it, and target IDs that are not known at synth, are not counted. A
- * target referenced in the same stack, such as an OU built in the app, is
- * counted as that resource.
+ * however they were made, so it covers policies from this package's builders,
+ * from the L1, and from other libraries. It sees only this app: policies
+ * attached outside it, and target IDs that are not known at synth, are not
+ * counted. A target referenced in the same stack, such as an OU built in the
+ * app, is counted as that resource.
  *
  * Call it once on any scope, before `app.synth()`; constructs added
  * afterwards are still covered. Like any Aspect, it does not reach into a

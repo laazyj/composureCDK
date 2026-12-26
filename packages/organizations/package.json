@@ -1,7 +1,7 @@
 {
   "name": "@composurecdk/organizations",
   "version": "0.18.2",
-  "description": "Composable AWS Organizations service control policy and organizational unit builders with synth-time guardrails",
+  "description": "Composable AWS Organizations policy and organizational unit builders with synth-time guardrails",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/laazyj/composureCDK.git",
@@ -22,6 +22,8 @@
     "organizations",
     "scp",
     "service-control-policy",
+    "declarative-policy",
+    "s3-block-public-access",
     "organizational-unit",
     "guardrails",
     "governance"

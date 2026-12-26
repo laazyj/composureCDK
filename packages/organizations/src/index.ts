@@ -11,6 +11,14 @@ import {
 } from "./target.js";
 
 export {
+  createDeclarativePolicyBuilder,
+  type DeclarativePolicyBuilderProps,
+  type DeclarativePolicyBuilderResult,
+  type IDeclarativePolicyBuilder,
+} from "./declarative-policy-builder.js";
+export * as declarative from "./declarative/index.js";
+export type { DeclarativePolicyContent } from "./declarative/content.js";
+export {
   createServiceControlPolicyBuilder,
   type IServiceControlPolicyBuilder,
   type ServiceControlPolicyBuilderProps,

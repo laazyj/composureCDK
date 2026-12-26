@@ -1,12 +1,12 @@
-import { CfnPolicy } from "aws-cdk-lib/aws-organizations";
+import type { CfnPolicy } from "aws-cdk-lib/aws-organizations";
 import { PolicyDocument, type PolicyStatement } from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
-import { COPY_STATE, type Lifecycle, type Resolvable, resolve } from "@composurecdk/core";
+import { COPY_STATE, type Lifecycle, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
 import { isStatementBuilder, type StatementBuilder } from "@composurecdk/iam";
-import { sizeQuotaValidation, toServiceControlPolicyStatement } from "./scp-checks.js";
-import { validatePolicyDescription, validatePolicyName } from "./policy-constraints.js";
-import { type PolicyTarget, validatePolicyTargetId } from "./target.js";
+import { PolicyEnvelope } from "./policy-envelope.js";
+import { toServiceControlPolicyStatement } from "./scp-checks.js";
+import type { PolicyTarget } from "./target.js";
 
 /**
  * Configuration properties for the service control policy builder.
@@ -73,8 +73,7 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
   props: Partial<ServiceControlPolicyBuilderProps> = {};
   readonly #statements: (PolicyStatement | StatementBuilder)[] = [];
   readonly #exceptPrincipals: string[] = [];
-  readonly #targets: Resolvable<PolicyTarget>[] = [];
-  #detached = false;
+  readonly #envelope = new PolicyEnvelope();
 
   /**
    * Append statements to the policy. Statement builders are built during
@@ -105,7 +104,7 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
    * produces one. Repeated calls add to the list.
    */
   attachTo(targets: Resolvable<PolicyTarget>[]): this {
-    this.#targets.push(...targets);
+    this.#envelope.attachTo(targets);
     return this;
   }
 
@@ -115,7 +114,7 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
    * which is almost always a mistake.
    */
   detached(): this {
-    this.#detached = true;
+    this.#envelope.detach();
     return this;
   }
 
@@ -123,8 +122,7 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
   [COPY_STATE](target: ServiceControlPolicyBuilder): void {
     target.#statements.push(...this.#statements);
     target.#exceptPrincipals.push(...this.#exceptPrincipals);
-    target.#targets.push(...this.#targets);
-    target.#detached = this.#detached;
+    this.#envelope.copyInto(target.#envelope);
   }
 
   build(
@@ -133,26 +131,8 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
     context: Record<string, object> = {},
   ): ServiceControlPolicyBuilderResult {
     const label = `ServiceControlPolicyBuilder "${id}"`;
-    const { name, description } = this.props;
-
-    if (name === undefined) throw new Error(`${label}: name(...) must be set.`);
-    validatePolicyName(name);
-    if (description !== undefined) validatePolicyDescription(description);
-
     if (this.#statements.length === 0) {
       throw new Error(`${label}: the policy has no statements. Add some with addStatements(...).`);
-    }
-
-    const targetIds = this.#targets.map((t) => resolve(t, context));
-    targetIds.forEach(validatePolicyTargetId);
-    if (this.#detached && targetIds.length > 0) {
-      throw new Error(`${label}: detached() and attachTo(...) cannot both be set.`);
-    }
-    if (!this.#detached && targetIds.length === 0) {
-      throw new Error(
-        `${label}: the policy has no targets, so it would deploy and do nothing. ` +
-          `Attach it with attachTo(...), or call detached() if that is intended.`,
-      );
     }
 
     const document = new PolicyDocument({
@@ -163,15 +143,15 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
         ),
       ),
     });
-    const policy = new CfnPolicy(scope, id, {
-      name,
-      description,
+    const policy = this.#envelope.build(scope, id, context, {
+      label,
+      name: this.props.name,
+      description: this.props.description,
       type: "SERVICE_CONTROL_POLICY",
       content: document,
-      targetIds: targetIds.length > 0 ? targetIds : undefined,
+      plural: "service control policies",
+      parts: "statements",
     });
-
-    policy.node.addValidation(sizeQuotaValidation(policy, document));
 
     return { policy, document };
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CfnParameter } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { newStack } from "@composurecdk/cdk-testing";
 import {
@@ -8,8 +9,7 @@ import {
 } from "../src/index.js";
 
 /** The policy's `Content` as CloudFormation receives it. */
-function synthContent(content: DeclarativePolicyContent): unknown {
-  const stack = newStack();
+function synthContent(content: DeclarativePolicyContent, stack = newStack()): unknown {
   createDeclarativePolicyBuilder().name("P").content(content).detached().build(stack, "Policy");
   const [policy] = Object.values(
     Template.fromStack(stack).findResources("AWS::Organizations::Policy"),
@@ -23,6 +23,94 @@ describe("declarative.s3", () => {
     expect(content.type).toBe("S3_POLICY");
     expect(content.document).toEqual({
       s3_attributes: { public_access_block_configuration: { "@@assign": value } },
+    });
+  });
+});
+
+describe("declarative.ec2", () => {
+  it("writes every attribute in AWS's syntax", () => {
+    const content = declarative.ec2({
+      imageBlockPublicAccess: "block_new_sharing",
+      snapshotBlockPublicAccess: "block_all_sharing",
+      serialConsoleAccess: "disabled",
+      instanceMetadataDefaults: {
+        httpTokens: "required",
+        httpTokensEnforced: "enabled",
+        httpPutResponseHopLimit: 2,
+        httpEndpoint: "enabled",
+        instanceMetadataTags: "no_preference",
+      },
+      vpcBlockPublicAccess: { mode: "block_ingress", exclusionsAllowed: "enabled" },
+      exceptionMessage: "Blocked. See https://wiki.example.com/ec2",
+    });
+
+    expect(content.type).toBe("DECLARATIVE_POLICY_EC2");
+    expect(synthContent(content)).toEqual({
+      ec2_attributes: {
+        image_block_public_access: { state: { "@@assign": "block_new_sharing" } },
+        snapshot_block_public_access: { state: { "@@assign": "block_all_sharing" } },
+        serial_console_access: { status: { "@@assign": "disabled" } },
+        instance_metadata_defaults: {
+          http_tokens: { "@@assign": "required" },
+          http_tokens_enforced: { "@@assign": "enabled" },
+          // A string, as in AWS's example.
+          http_put_response_hop_limit: { "@@assign": "2" },
+          http_endpoint: { "@@assign": "enabled" },
+          instance_metadata_tags: { "@@assign": "no_preference" },
+        },
+        vpc_block_public_access: {
+          internet_gateway_block: {
+            mode: { "@@assign": "block_ingress" },
+            exclusions_allowed: { "@@assign": "enabled" },
+          },
+        },
+        exception_message: { "@@assign": "Blocked. See https://wiki.example.com/ec2" },
+      },
+    });
+  });
+
+  it("leaves out what isn't set, and a group with nothing set", () => {
+    const { document } = declarative.ec2({
+      serialConsoleAccess: "disabled",
+      instanceMetadataDefaults: { httpTokens: undefined },
+      vpcBlockPublicAccess: {},
+    });
+    expect(document).toEqual({
+      ec2_attributes: { serial_console_access: { status: { "@@assign": "disabled" } } },
+    });
+    expect(Object.keys(document.ec2_attributes as object)).toEqual(["serial_console_access"]);
+  });
+
+  it.each([
+    {},
+    { imageBlockPublicAccess: undefined },
+    { instanceMetadataDefaults: {}, vpcBlockPublicAccess: {} },
+  ])("throws when nothing is set: %j", (options) => {
+    expect(() => declarative.ec2(options)).toThrow(/declarative\.ec2: nothing is set/);
+  });
+
+  describe("httpPutResponseHopLimit", () => {
+    const withHops = (hops: number) =>
+      declarative.ec2({ instanceMetadataDefaults: { httpPutResponseHopLimit: hops } });
+
+    it.each([-1, 64])("accepts %d", (hops) => {
+      expect(JSON.stringify(withHops(hops).document)).toContain(`{"@@assign":"${String(hops)}"}`);
+    });
+
+    it.each([-2, 65, 1.5, NaN])("rejects %d", (hops) => {
+      expect(() => withHops(hops)).toThrow(/a whole number from -1 to 64/);
+    });
+
+    it("passes a token through unchecked", () => {
+      const stack = newStack();
+      const hops = new CfnParameter(stack, "Hops", { type: "Number" });
+      expect(synthContent(withHops(hops.valueAsNumber), stack)).toEqual({
+        ec2_attributes: {
+          instance_metadata_defaults: {
+            http_put_response_hop_limit: { "@@assign": { Ref: "Hops" } },
+          },
+        },
+      });
     });
   });
 });

@@ -6,10 +6,10 @@ AWS Organizations builders for [ComposureCDK](https://github.com/laazyj/composur
 
 This package has a builder for [**organizational units**](#organizational-unit-builder) (OUs), and one for each of these kinds of policy:
 
-| Builder                                                                  | Policies                                                                                                                                                         | Written as            |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder) | Service control policies (SCPs)                                                                                                                                  | IAM statements        |
-| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)        | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, and every other type through `declarative.raw` | One settings document |
+| Builder                                                                  | Policies                                                                                                                                                              | Written as            |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder) | Service control policies (SCPs)                                                                                                                                       | IAM statements        |
+| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)        | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, EC2, and every other type through `declarative.raw` | One settings document |
 
 CDK ships no Organizations L2, so each builder wraps an L1 construct, [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) or [`CfnOrganizationalUnit`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnOrganizationalUnit.html), following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags. [`organizationsPolicy`](#organizationspolicy) checks the policies in an app against each other.
 
@@ -209,7 +209,7 @@ Three things differ from an SCP:
 
 - **The management account is included.** A declarative policy on the root [affects it](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html), like every other account.
 - **Attaching one changes settings that accounts may already rely on.** Try it on a test OU first. [`organizationsPolicy`](#organizationspolicy) stops any policy going on the root, so list a type you mean to put there in its `allowAtRoot.types`.
-- **Policies combine down the tree.** An account's settings come from every policy between it and the root. By default, a policy lower down [can override](https://docs.aws.amazon.com/organizations/latest/userguide/policy-operators.html) what a parent sets. AWS's S3 pages don't describe a way to lock that, so `declarative.s3` doesn't offer one.
+- **Policies combine down the tree.** An account's settings come from every policy between it and the root. By default, a policy lower down [can override](https://docs.aws.amazon.com/organizations/latest/userguide/policy-operators.html) what a parent sets. AWS's S3 and EC2 pages don't describe a way to lock that, so `declarative.s3` and `declarative.ec2` don't offer one.
 
 ### S3
 
@@ -219,9 +219,39 @@ Three things differ from an SCP:
 - **`"none"` does not hand the choice back to accounts**, because it overrides their settings too. For that, leave the accounts without an S3 policy.
 - **Detaching the policy restores each account's earlier settings.** They may be less strict, so deleting the stack can make buckets public again.
 
+### EC2
+
+`declarative.ec2(options)` sets [account attributes for EC2, VPC and EBS](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ec2_syntax.html), which the accounts then can't change. The policy type is `DECLARATIVE_POLICY_EC2`.
+
+```ts
+declarative.ec2({
+  imageBlockPublicAccess: "block_new_sharing",
+  snapshotBlockPublicAccess: "block_all_sharing",
+  serialConsoleAccess: "disabled",
+  instanceMetadataDefaults: { httpTokens: "required", httpPutResponseHopLimit: 2 },
+  exceptionMessage: "Blocked by the organization. See https://wiki.example.com/ec2",
+});
+```
+
+| Option                      | Sets                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `imageBlockPublicAccess`    | Public sharing of AMIs: `"block_new_sharing"` or `"unblocked"`.                                                                                                    |
+| `snapshotBlockPublicAccess` | Public sharing of EBS snapshots: `"block_all_sharing"`, `"block_new_sharing"` or `"unblocked"`.                                                                    |
+| `serialConsoleAccess`       | The EC2 serial console: `"enabled"` or `"disabled"`.                                                                                                               |
+| `instanceMetadataDefaults`  | The metadata service settings new instances launch with: `httpTokens`, `httpTokensEnforced`, `httpPutResponseHopLimit`, `httpEndpoint` and `instanceMetadataTags`. |
+| `vpcBlockPublicAccess`      | VPC Block Public Access: `mode` (`"block_bidirectional"`, `"block_ingress"` or `"off"`) and `exclusionsAllowed`.                                                   |
+| `exceptionMessage`          | What users see when the policy blocks a request.                                                                                                                   |
+
+The values are AWS's own. The policy holds only what you set: nothing is on by default, and `ec2` throws when nothing is set.
+
+- **Block Public Access for VPCs can cut off running workloads.** `"block_bidirectional"` stops internet egress as well as ingress. `"block_ingress"` still lets traffic out through NAT gateways and egress-only internet gateways, but nothing else. `exclusionsAllowed: "disabled"` stops accounts exempting a VPC or subnet. Set it along with `mode`, because AWS doesn't say what leaving it out means.
+- **Turn on trusted access for EC2** as well as the policy type. AWS [asks for both](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies-ec2_getting-started.html): the console does them together, and the CLI needs `enable-aws-service-access` too. It lets you run the [account status report](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ec2_status-report.html), which shows what each account has set now. Read it before you attach the policy.
+- **Detaching the policy [rolls each attribute back](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html)** to what it was before.
+- **Not covered yet:** allowed images settings, VPC encryption control and networking flexible cost allocation. Use [`declarative.raw`](#other-types) with `DECLARATIVE_POLICY_EC2` for those. A policy has one content, so they go in a second policy, which takes another [attachment slot](#organizationspolicy).
+
 ### Other types
 
-`declarative.raw(type, document)` takes any other type, and a document in [AWS's own syntax](https://docs.aws.amazon.com/organizations/latest/userguide/syntax-inheritance.html), operators included:
+`declarative.raw(type, document)` takes any other type, or a setting the functions above don't cover, and a document in [AWS's own syntax](https://docs.aws.amazon.com/organizations/latest/userguide/syntax-inheritance.html), operators included:
 
 ```ts
 declarative.raw("INSPECTOR_POLICY", {

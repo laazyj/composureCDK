@@ -98,8 +98,8 @@ import { compose, ref } from "@composurecdk/core";
 import {
   createOrganizationalUnitBuilder,
   createServiceControlPolicyBuilder,
-  guardrails,
   type OrganizationalUnitBuilderResult,
+  scpGuardrails,
   target,
 } from "@composurecdk/organizations";
 
@@ -111,7 +111,7 @@ compose(
     prod: createOrganizationalUnitBuilder().name("Prod").parent(ou("sites")),
     sitesBaseline: createServiceControlPolicyBuilder()
       .name("SitesBaseline")
-      .addStatements([guardrails.denyLeaveOrganization()])
+      .addStatements([scpGuardrails.denyLeaveOrganization()])
       .attachTo([ou("sites")]),
   },
   { sites: [], prod: ["sites"], sitesBaseline: ["sites"] },
@@ -137,20 +137,24 @@ The result exposes the `CfnOrganizationalUnit` and the OU's `target`, its ID fro
 
 **Nesting.** With SCPs enabled, OUs nest at most [five levels](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-organizations-organizationalunit.html) below the root. The builder doesn't check the depth.
 
-## Guardrails
+## SCP guardrails
 
-`guardrails.*` are curated `Deny` statements for the common deny-list SCPs. Each call returns a fresh `@composurecdk/iam` statement builder, so a guardrail can be its own policy or share one with others:
+`scpGuardrails.*` are curated `Deny` statements for the common deny-list SCPs. Each call returns a fresh `@composurecdk/iam` statement builder, so a guardrail can be its own policy or share one with others:
 
 ```ts
-import { createServiceControlPolicyBuilder, guardrails, target } from "@composurecdk/organizations";
+import {
+  createServiceControlPolicyBuilder,
+  scpGuardrails,
+  target,
+} from "@composurecdk/organizations";
 
 // Org-wide baseline, in one policy (see Attachment slots).
 createServiceControlPolicyBuilder()
   .name("OrgBaseline")
   .addStatements([
-    guardrails.denyLeaveOrganization(),
-    guardrails.denyIamUsers(),
-    guardrails.denyDisablingSecurityServices(),
+    scpGuardrails.denyLeaveOrganization(),
+    scpGuardrails.denyIamUsers(),
+    scpGuardrails.denyDisablingSecurityServices(),
   ])
   .attachTo([target.root("r-ab12")]);
 
@@ -158,8 +162,8 @@ createServiceControlPolicyBuilder()
 createServiceControlPolicyBuilder()
   .name("SandboxLimits")
   .addStatements([
-    guardrails.restrictRegions(["eu-west-2"]),
-    guardrails.restrictInstanceTypes(["t3.*", "t4g.*"]),
+    scpGuardrails.restrictRegions(["eu-west-2"]),
+    scpGuardrails.restrictInstanceTypes(["t3.*", "t4g.*"]),
   ])
   .attachTo([target.ou("ou-ab12-cdef3456")]);
 ```
@@ -169,12 +173,14 @@ createServiceControlPolicyBuilder()
 | `denyLeaveOrganization()`         | `organizations:LeaveOrganization`.                                                                                                                                                                                   |
 | `denyIamUsers()`                  | Creating IAM users, access keys and console passwords, so access goes through IAM Identity Center and roles. Existing users are untouched.                                                                           |
 | `denyDisablingSecurityServices()` | Stopping, deleting or narrowing CloudTrail, AWS Config and GuardDuty. This includes `cloudtrail:UpdateTrail` and `cloudtrail:PutEventSelectors`, and both the current and deprecated GuardDuty disassociate actions. |
-| `restrictRegions(regions, opts?)` | Every action requested outside `regions`, except the global services in `guardrails.GLOBAL_SERVICE_ACTIONS`. `opts.exemptActions` adds to that list.                                                                 |
+| `restrictRegions(regions, opts?)` | Every action requested outside `regions`, except the global services in `scpGuardrails.GLOBAL_SERVICE_ACTIONS`. `opts.exemptActions` adds to that list.                                                              |
 | `restrictInstanceTypes(types)`    | `ec2:RunInstances` for instance types outside `types`. Entries can be wildcards (`"t4g.*"`), matched with `StringNotLike`.                                                                                           |
+
+They are for service control policies only. `restrictRegions` uses `NotAction`, which resource control policies [don't support](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps_syntax.html). The set used to be called `guardrails`. That name still works, but is deprecated and will be removed in a later breaking release.
 
 Each factory's JSDoc links the AWS example it follows. Extend one with the statement builder's setters, or write your own statements alongside them. The set is kept small on purpose, because each list needs maintaining as AWS adds actions and services.
 
-**`guardrails.GLOBAL_SERVICE_ACTIONS` includes `budgets:*`.** Budgets is a global service served from `us-east-1`. Without the exemption, a region-pinned account could not deploy an `AWS::Budgets::Budget`, a cost kill-switch for example.
+**`scpGuardrails.GLOBAL_SERVICE_ACTIONS` includes `budgets:*`.** Budgets is a global service served from `us-east-1`. Without the exemption, a region-pinned account could not deploy an `AWS::Budgets::Budget`, a cost kill-switch for example.
 
 ## organizationsPolicy
 

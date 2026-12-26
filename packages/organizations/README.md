@@ -6,19 +6,20 @@ AWS Organizations builders for [ComposureCDK](https://github.com/laazyj/composur
 
 This package has a builder for [**organizational units**](#organizational-unit-builder) (OUs), and one for each of these kinds of policy:
 
-| Builder                                                                  | Policies                                                                                                                                                                                   | Written as            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder) | Service control policies (SCPs)                                                                                                                                                            | IAM statements        |
-| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)        | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, EC2, AI services opt-out, and every other type through `declarative.raw` | One settings document |
+| Builder                                                                    | Policies                                                                                                                                                                                   | Written as                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| [`createServiceControlPolicyBuilder()`](#service-control-policy-builder)   | Service control policies (SCPs)                                                                                                                                                            | IAM statements                      |
+| [`createResourceControlPolicyBuilder()`](#resource-control-policy-builder) | Resource control policies (RCPs)                                                                                                                                                           | IAM statements, with stricter rules |
+| [`createDeclarativePolicyBuilder()`](#declarative-policy-builder)          | [Declarative policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html): S3, EC2, AI services opt-out, and every other type through `declarative.raw` | One settings document               |
 
 CDK ships no Organizations L2, so each builder wraps an L1 construct, [`CfnPolicy`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnPolicy.html) or [`CfnOrganizationalUnit`](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_organizations.CfnOrganizationalUnit.html), following the same pattern as `@composurecdk/budgets`: typed setters, synth-time validation, and builder tags. [`organizationsPolicy`](#organizationspolicy) checks the policies in an app against each other.
 
 ## Before you deploy
 
 - **Deploy from the management account**, or from a member account that is a [delegated administrator for policy management](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_delegate_policies.html). `CreatePolicy` and `AttachPolicy` work nowhere else. Organizational units can only be created from the management account.
-- **Enable each policy type on the root** first. This is [a one-time step](https://docs.aws.amazon.com/organizations/latest/userguide/enable-policy-type.html) for each type you use, done in the console or with `aws organizations enable-policy-type --root-id r-xxxx --policy-type SERVICE_CONTROL_POLICY` (or `S3_POLICY`, and so on). CloudFormation has no resource for it, and the builders do not automate it: `DisablePolicyType` detaches every policy of that type in the organization, so no single stack should own it.
+- **Enable each policy type on the root** first. This is [a one-time step](https://docs.aws.amazon.com/organizations/latest/userguide/enable-policy-type.html) for each type you use, done in the console or with `aws organizations enable-policy-type --root-id r-xxxx --policy-type SERVICE_CONTROL_POLICY` (or `RESOURCE_CONTROL_POLICY`, `S3_POLICY`, and so on). CloudFormation has no resource for it, and the builders do not automate it: `DisablePolicyType` detaches every policy of that type in the organization, so no single stack should own it.
 - **Turn on termination protection** for the stack that holds your organization's guardrails. Deleting that stack detaches every policy in it.
-- **Validate SCPs before deploying.** Pass the policy's `Content` from the synthesised template to IAM Access Analyzer's [`ValidatePolicy`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_ValidatePolicy.html), with `aws accessanalyzer validate-policy --policy-type SERVICE_CONTROL_POLICY --policy-document file://content.json`. The builder doesn't call it, because synth stays offline.
+- **Validate SCPs and RCPs before deploying.** Pass the policy's `Content` from the synthesised template to IAM Access Analyzer's [`ValidatePolicy`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_ValidatePolicy.html), with `aws accessanalyzer validate-policy --policy-type SERVICE_CONTROL_POLICY --policy-document file://content.json` (or `RESOURCE_CONTROL_POLICY`). The builders don't call it, because synth stays offline.
 
 ## How SCPs behave
 
@@ -189,6 +190,60 @@ Each factory's JSDoc links the AWS example it follows. Extend one with the state
 
 **`scpGuardrails.GLOBAL_SERVICE_ACTIONS` includes `budgets:*`.** Budgets is a global service served from `us-east-1`. Without the exemption, a region-pinned account could not deploy an `AWS::Budgets::Budget`, a cost kill-switch for example.
 
+## Resource Control Policy Builder
+
+An SCP limits what the principals in your accounts can do. A **resource control policy** (RCP) limits what can be done to the resources in your accounts, [whoever is asking](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html), including principals outside your organization. Like SCPs, RCPs grant nothing, and they don't affect the management account's resources or service-linked roles.
+
+```ts
+import { createStatementBuilder } from "@composurecdk/iam";
+import { createResourceControlPolicyBuilder, target } from "@composurecdk/organizations";
+
+createResourceControlPolicyBuilder()
+  .name("OrgIdentitiesOnly")
+  .addStatements([
+    createStatementBuilder()
+      .sid("EnforceOrgIdentities")
+      .deny()
+      .actions(["s3:*", "sqs:*"])
+      .resources(["*"])
+      .conditions({
+        StringNotEqualsIfExists: { "aws:PrincipalOrgID": "o-exampleorgid" },
+        BoolIfExists: { "aws:PrincipalIsAWSService": "false" },
+      }),
+  ])
+  .exceptPrincipals(["arn:aws:iam::111122223333:role/Partner"])
+  .attachTo([target.ou("ou-ab12-cdef3456")])
+  .build(stack, "OrgIdentitiesOnly");
+```
+
+The methods are the same as the [SCP builder's](#service-control-policy-builder), and so are the target, name and size checks. `Type` is always `RESOURCE_CONTROL_POLICY`.
+
+- **RCPs cover only [the services AWS lists](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html#rcp-supported-services).** The builder doesn't check actions against that list, because it changes.
+- **The quotas are tighter.** A document can be [at most 5,120 characters](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html), and each root, OU and account can have at most 5 RCPs. `RCPFullAWSAccess` always takes one, which leaves 4.
+
+### RCP statements
+
+RCPs accept [less of the IAM language](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps_syntax.html) than SCPs. `build()` throws when a statement:
+
+- is an `Allow`;
+- has a `NotPrincipal` or a `NotAction`;
+- has the action `"*"`, which names no service;
+- has no action or no resource;
+- has a principal other than `"*"`.
+
+A statement you add to the returned `document` after `build()` gets only the size check.
+
+Leave the principal out. Every RCP statement needs exactly `"Principal": "*"`, and the builder adds it, to a copy of your statement. CDK's `StarPrincipal` renders the same and is accepted. `AnyPrincipal` renders `{ "AWS": "*" }`, so it is rejected. Scope principals with a condition instead, such as `aws:PrincipalOrgID` or `aws:PrincipalArn`.
+
+### Exempting principals and AWS services
+
+`exceptPrincipals` writes the same `ArnNotLike` condition on `aws:PrincipalArn` as it does for an SCP. Two things differ in an RCP:
+
+- **Name the account in each ARN.** An RCP also applies to principals outside your organization, so `arn:aws:iam::*:role/Admin` exempts a role of that name in any AWS account.
+- **AWS services need their own exemption.** Some services call your resources as a service principal, as CloudTrail does to deliver logs. AWS describes [`aws:PrincipalArn`](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalarn) for IAM principals only, so don't rely on `exceptPrincipals` for these calls. Add `BoolIfExists: { "aws:PrincipalIsAWSService": "false" }` to the statement, as the example does. [That key](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalisawsservice) is false when a service uses a service role, so exempt the role by its ARN. `BoolIfExists` matters: anonymous requests don't carry the key, and with a plain `Bool` the statement would no longer deny them.
+
+AWS publishes [example RCPs](https://github.com/aws-samples/resource-control-policy-examples) and a set for [data perimeters](https://github.com/aws-samples/data-perimeter-policy-examples).
+
 ## Declarative Policy Builder
 
 A declarative policy sets a service's configuration across accounts, rather than allowing or denying requests. Each one is a single settings document, which a `declarative.*` function writes:
@@ -300,7 +355,7 @@ declarative.raw("INSPECTOR_POLICY", {
 });
 ```
 
-Only the document's size is checked, so a mistake in it fails at deploy. A type this package doesn't know is passed through. A type can also have setup and detach behaviour of its own: Inspector, for example, [needs](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_inspector.html) trusted access and a delegated administrator first, and stays on after its policy is detached. `raw` rejects `SERVICE_CONTROL_POLICY` and `RESOURCE_CONTROL_POLICY`, because those hold IAM statements. The first has [its own builder](#service-control-policy-builder); the second has none yet.
+Only the document's size is checked, so a mistake in it fails at deploy. A type this package doesn't know is passed through. A type can also have setup and detach behaviour of its own: Inspector, for example, [needs](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_inspector.html) trusted access and a delegated administrator first, and stays on after its policy is detached. `raw` rejects `SERVICE_CONTROL_POLICY` and `RESOURCE_CONTROL_POLICY`, because those hold IAM statements. Use the [SCP](#service-control-policy-builder) or [RCP](#resource-control-policy-builder) builder for them.
 
 ## organizationsPolicy
 

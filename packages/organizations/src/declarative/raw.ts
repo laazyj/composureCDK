@@ -1,12 +1,9 @@
 import { type DeclarativePolicyContent, declarativePolicyContent } from "./content.js";
 
-/** The types whose content is IAM statements, and what to use for each instead. */
-const STATEMENT_POLICY_TYPES: ReadonlyMap<string, string> = new Map([
-  ["SERVICE_CONTROL_POLICY", "Use createServiceControlPolicyBuilder()."],
-  [
-    "RESOURCE_CONTROL_POLICY",
-    "This package has no builder for them yet, so use CDK's CfnPolicy from aws-cdk-lib/aws-organizations.",
-  ],
+/** The types whose content is IAM statements, and the builder to use for each instead. */
+const STATEMENT_POLICY_BUILDERS: ReadonlyMap<string, string> = new Map([
+  ["SERVICE_CONTROL_POLICY", "createServiceControlPolicyBuilder"],
+  ["RESOURCE_CONTROL_POLICY", "createResourceControlPolicyBuilder"],
 ]);
 
 /**
@@ -43,10 +40,11 @@ export function raw(
   type: string,
   document: Readonly<Record<string, unknown>>,
 ): DeclarativePolicyContent {
-  const instead = STATEMENT_POLICY_TYPES.get(type);
-  if (instead !== undefined) {
+  const builder = STATEMENT_POLICY_BUILDERS.get(type);
+  if (builder !== undefined) {
     throw new Error(
-      `declarative.raw: ${type} policies hold IAM statements, not declarative settings. ${instead}`,
+      `declarative.raw: ${type} policies hold IAM statements, not declarative settings. ` +
+        `Use ${builder}().`,
     );
   }
   return declarativePolicyContent(type, document);

@@ -207,7 +207,7 @@ describe("declarative.raw", () => {
       /hold IAM statements.*Use createServiceControlPolicyBuilder\(\)/,
     );
     expect(() => declarative.raw("RESOURCE_CONTROL_POLICY", {})).toThrow(
-      /hold IAM statements.*use CDK's CfnPolicy/,
+      /hold IAM statements.*Use createResourceControlPolicyBuilder\(\)/,
     );
   });
 });

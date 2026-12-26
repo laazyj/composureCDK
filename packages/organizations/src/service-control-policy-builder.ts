@@ -1,10 +1,11 @@
 import type { CfnPolicy } from "aws-cdk-lib/aws-organizations";
-import { PolicyDocument, type PolicyStatement } from "aws-cdk-lib/aws-iam";
+import type { PolicyDocument, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 import { COPY_STATE, type Lifecycle, type Resolvable } from "@composurecdk/core";
 import { type ITaggedBuilder, taggedBuilder } from "@composurecdk/cloudformation";
-import { isStatementBuilder, type StatementBuilder } from "@composurecdk/iam";
+import type { StatementBuilder } from "@composurecdk/iam";
 import { PolicyEnvelope } from "./policy-envelope.js";
+import { toPolicyDocument } from "./policy-statements.js";
 import { toServiceControlPolicyStatement } from "./scp-checks.js";
 import type { PolicyTarget } from "./target.js";
 
@@ -131,18 +132,9 @@ class ServiceControlPolicyBuilder implements Lifecycle<ServiceControlPolicyBuild
     context: Record<string, object> = {},
   ): ServiceControlPolicyBuilderResult {
     const label = `ServiceControlPolicyBuilder "${id}"`;
-    if (this.#statements.length === 0) {
-      throw new Error(`${label}: the policy has no statements. Add some with addStatements(...).`);
-    }
-
-    const document = new PolicyDocument({
-      statements: this.#statements.map((s) =>
-        toServiceControlPolicyStatement(
-          isStatementBuilder(s) ? s.build() : s,
-          this.#exceptPrincipals,
-        ),
-      ),
-    });
+    const document = toPolicyDocument(label, this.#statements, (statement) =>
+      toServiceControlPolicyStatement(statement, this.#exceptPrincipals),
+    );
     const policy = this.#envelope.build(scope, id, context, {
       label,
       name: this.props.name,

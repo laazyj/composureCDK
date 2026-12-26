@@ -22,6 +22,8 @@
     "organizations",
     "scp",
     "service-control-policy",
+    "rcp",
+    "resource-control-policy",
     "declarative-policy",
     "s3-block-public-access",
     "organizational-unit",

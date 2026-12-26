@@ -6,6 +6,11 @@
  * @module
  */
 export {
+  aiServicesOptOut,
+  type AiService,
+  type AiServicesOptOutOptions,
+} from "./ai-services-opt-out.js";
+export {
   ec2,
   type Ec2InstanceMetadataDefaults,
   type Ec2PolicyOptions,

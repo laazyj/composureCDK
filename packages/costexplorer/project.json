@@ -1,0 +1,7 @@
+{
+  "name": "@composurecdk/costexplorer",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "sandbox": { "command": "cdk", "options": { "cwd": "{projectRoot}/sandbox" } }
+  }
+}

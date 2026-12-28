@@ -25,6 +25,7 @@
     "@composurecdk/cloudfront": "^0.18.0",
     "@composurecdk/cloudwatch": "^0.18.0",
     "@composurecdk/core": "^0.18.0",
+    "@composurecdk/costexplorer": "^0.18.0",
     "@composurecdk/custom-resources": "^0.18.0",
     "@composurecdk/dynamodb": "^0.18.0",
     "@composurecdk/ec2": "^0.18.0",

@@ -1,3 +1,13 @@
+## 0.18.4 (2026-12-28)
+
+### 🚀 Features
+
+- **costexplorer:** add Cost Anomaly Detection monitor and subscription builders ([#1088](https://github.com/laazyj/composureCDK/pull/1088), [#1085](https://github.com/laazyj/composureCDK/issues/1085))
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.18.3 (2026-12-26)
 
 ### 🚀 Features

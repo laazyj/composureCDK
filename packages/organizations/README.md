@@ -179,7 +179,7 @@ createServiceControlPolicyBuilder()
 | Guardrail                         | Denies                                                                                                                                                                                                               |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `denyLeaveOrganization()`         | `organizations:LeaveOrganization`.                                                                                                                                                                                   |
-| `denyIamUsers()`                  | Creating IAM users, access keys and console passwords, so access goes through IAM Identity Center and roles. Existing users are untouched.                                                                           |
+| `denyIamUsers(opts?)`             | Creating IAM users and their long-lived credentials: access keys, console passwords, service-specific credentials, SSH keys and signing certificates. Existing users are untouched.                                  |
 | `denyDisablingSecurityServices()` | Stopping, deleting or narrowing CloudTrail, AWS Config and GuardDuty. This includes `cloudtrail:UpdateTrail` and `cloudtrail:PutEventSelectors`, and both the current and deprecated GuardDuty disassociate actions. |
 | `restrictRegions(regions, opts?)` | Every action requested outside `regions`, except the global services in `scpGuardrails.GLOBAL_SERVICE_ACTIONS`. `opts.exemptActions` adds to that list.                                                              |
 | `restrictInstanceTypes(types)`    | `ec2:RunInstances` for instance types outside `types`. Entries can be wildcards (`"t4g.*"`), matched with `StringNotLike`.                                                                                           |
@@ -187,6 +187,10 @@ createServiceControlPolicyBuilder()
 They are for service control policies only. `restrictRegions` uses `NotAction`, which resource control policies [don't support](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps_syntax.html). The set used to be called `guardrails`. That name still works, but is deprecated and will be removed in a later breaking release.
 
 Each factory's JSDoc links the AWS example it follows. Extend one with the statement builder's setters, or write your own statements alongside them. The set is kept small on purpose, because each list needs maintaining as AWS adds actions and services.
+
+**`denyIamUsers` leaves `iam:UpdateAccessKey` allowed.** It is also how you deactivate a leaked key, and an SCP has no condition key for the key's new status, so denying it would block incident response.
+
+**An IAM user exemption follows the user, not the caller.** For a deliberate exception, such as a backup tool that can only sign in with an access key, create those users under one path and pass it: `denyIamUsers({ exceptUserPaths: ["/arq/"] })`. The statement then denies every user's ARN except `arn:aws:iam::*:user/arq/*`. `exceptPrincipals()` doesn't fit here, because the caller is an administrator. A user matches only if it was created with that path, and creating a user under the path is allowed too.
 
 **`scpGuardrails.GLOBAL_SERVICE_ACTIONS` includes `budgets:*`.** Budgets is a global service served from `us-east-1`. Without the exemption, a region-pinned account could not deploy an `AWS::Budgets::Budget`, a cost kill-switch for example.
 

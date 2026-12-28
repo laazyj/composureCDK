@@ -44,6 +44,58 @@ describe("scpGuardrails", () => {
     });
   });
 
+  describe("denyIamUsers", () => {
+    const ACTIONS = [
+      "iam:CreateUser",
+      "iam:CreateAccessKey",
+      "iam:CreateLoginProfile",
+      "iam:CreateServiceSpecificCredential",
+      "iam:UploadSSHPublicKey",
+      "iam:UploadSigningCertificate",
+    ];
+
+    it("denies creating users and every long-lived credential a user can hold", () => {
+      expect(statementOf(scpGuardrails.denyIamUsers())).toEqual({
+        Sid: "DenyIamUserCreation",
+        Effect: "Deny",
+        Action: ACTIONS,
+        Resource: "*",
+      });
+    });
+
+    it("leaves UpdateAccessKey allowed, so a leaked key can still be deactivated", () => {
+      expect(statementOf(scpGuardrails.denyIamUsers()).Action).not.toContain("iam:UpdateAccessKey");
+    });
+
+    it("exempts the users under each exceptUserPaths entry with NotResource", () => {
+      expect(
+        statementOf(scpGuardrails.denyIamUsers({ exceptUserPaths: ["/arq/", "/ci/deploy/"] })),
+      ).toEqual({
+        Sid: "DenyIamUserCreation",
+        Effect: "Deny",
+        Action: ACTIONS,
+        NotResource: ["arn:aws:iam::*:user/arq/*", "arn:aws:iam::*:user/ci/deploy/*"],
+      });
+    });
+
+    it("treats an empty exceptUserPaths as no exemption", () => {
+      expect(statementOf(scpGuardrails.denyIamUsers({ exceptUserPaths: [] })).Resource).toBe("*");
+    });
+
+    it.each([
+      ["the root path, which would exempt every user", "/"],
+      ["a path without a leading slash", "arq/"],
+      ["a path without a trailing slash", "/arq"],
+      ["a wildcard", "/arq*/"],
+      ["a space", "/my path/"],
+      ["an over-long path", `/${"a".repeat(512)}/`],
+    ])("rejects %s", (_reason, path) => {
+      expect(() => scpGuardrails.denyIamUsers({ exceptUserPaths: [path] })).toThrow(
+        /exceptUserPaths entry/,
+      );
+    });
+  });
+
   describe("restrictRegions", () => {
     it("denies other regions, exempting the global services", () => {
       expect(statementOf(scpGuardrails.restrictRegions(["eu-west-2"]))).toEqual({

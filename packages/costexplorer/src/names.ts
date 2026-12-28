@@ -22,6 +22,16 @@ const SUBSCRIPTION_NAME = nameConstraint(
   SUBSCRIPTION_SOURCE,
 );
 
+/** A cost allocation tag key, as `UpdateCostAllocationTagsStatus` takes it. */
+const COST_ALLOCATION_TAG_KEY: StringConstraint = {
+  ...nameConstraint(
+    "Cost Explorer cost allocation tag key",
+    "https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_CostAllocationTagStatusEntry.html",
+  ),
+  minLength: 1,
+  allowed: "any characters, 1 to 1,024",
+};
+
 /**
  * A 12-digit AWS account ID, as a customer managed linked-account monitor
  * lists them. Copied from `@composurecdk/organizations`' `ACCOUNT_ID`.
@@ -46,4 +56,9 @@ export function validateSubscriptionName(value: string): void {
 /** Validates a 12-digit AWS account ID. @throws on invalid input. */
 export function validateAccountId(value: string): void {
   validateString(value, ACCOUNT_ID);
+}
+
+/** Validates a cost allocation tag key. @throws on invalid input. */
+export function validateCostAllocationTagKey(value: string): void {
+  validateString(value, COST_ALLOCATION_TAG_KEY);
 }

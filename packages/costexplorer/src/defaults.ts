@@ -59,3 +59,22 @@ export const ANOMALY_SUBSCRIPTION_DEFAULTS: AnomalySubscriptionDefaults = {
   minImpact: { absolute: 100, percentage: 40, match: "all" },
   topicPolicy: true,
 };
+
+/**
+ * Defaults applied to every activation built with
+ * {@link createCostAllocationTagsBuilder}. Each can be overridden through the
+ * builder's fluent API.
+ */
+export interface CostAllocationTagsDefaults {
+  /**
+   * Keys stay active when they leave the builder or the stack. Activation
+   * applies to the whole account, so other stacks, reports, budgets and cost
+   * categories may depend on a key.
+   */
+  readonly removalPolicy: RemovalPolicy.RETAIN | RemovalPolicy.DESTROY;
+}
+
+/** See {@link CostAllocationTagsDefaults}. */
+export const COST_ALLOCATION_TAGS_DEFAULTS: CostAllocationTagsDefaults = {
+  removalPolicy: RemovalPolicy.RETAIN,
+};

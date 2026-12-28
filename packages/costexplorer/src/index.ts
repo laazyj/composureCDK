@@ -1,6 +1,11 @@
 import type { ConstraintNamespace } from "@composurecdk/cloudformation";
 import { validateEmail } from "./email.js";
-import { validateAccountId, validateMonitorName, validateSubscriptionName } from "./names.js";
+import {
+  validateAccountId,
+  validateCostAllocationTagKey,
+  validateMonitorName,
+  validateSubscriptionName,
+} from "./names.js";
 
 export {
   createAnomalyMonitorBuilder,
@@ -20,12 +25,20 @@ export {
   type ImmediateAnomalyAlert,
   type SummaryAnomalyAlert,
 } from "./alert.js";
+export {
+  createCostAllocationTagsBuilder,
+  type ICostAllocationTagsBuilder,
+  type CostAllocationTagsBuilderProps,
+  type CostAllocationTagsBuilderResult,
+} from "./cost-allocation-tags-builder.js";
 export { type AnomalyMonitorCoverage } from "./coverage.js";
 export {
   ANOMALY_MONITOR_DEFAULTS,
   ANOMALY_SUBSCRIPTION_DEFAULTS,
+  COST_ALLOCATION_TAGS_DEFAULTS,
   type AnomalyMonitorDefaults,
   type AnomalySubscriptionDefaults,
+  type CostAllocationTagsDefaults,
 } from "./defaults.js";
 export { email, type Email } from "./email.js";
 export { type ImpactMatch, type MinImpact } from "./min-impact.js";
@@ -43,6 +56,7 @@ export {
 export const constraints = {
   validate: {
     accountId: validateAccountId,
+    costAllocationTagKey: validateCostAllocationTagKey,
     email: validateEmail,
     monitorName: validateMonitorName,
     subscriptionName: validateSubscriptionName,

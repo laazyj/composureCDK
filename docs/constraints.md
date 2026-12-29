@@ -40,6 +40,10 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | `@composurecdk/ec2`            | `securityGroupName`          | `constraints.validate.securityGroupName`          | —                                   |
 | `@composurecdk/kinesis`        | `streamConsumerName`         | `constraints.validate.streamConsumerName`         | —                                   |
 | `@composurecdk/kinesis`        | `streamName`                 | `constraints.validate.streamName`                 | —                                   |
+| `@composurecdk/logs`           | `filterPattern`              | `constraints.validate.filterPattern`              | —                                   |
+| `@composurecdk/logs`           | `metricFilterName`           | `constraints.validate.metricFilterName`           | —                                   |
+| `@composurecdk/logs`           | `metricName`                 | `constraints.validate.metricName`                 | —                                   |
+| `@composurecdk/logs`           | `metricNamespace`            | `constraints.validate.metricNamespace`            | —                                   |
 | `@composurecdk/organizations`  | `accountId`                  | `constraints.validate.accountId`                  | —                                   |
 | `@composurecdk/organizations`  | `organizationalUnitId`       | `constraints.validate.organizationalUnitId`       | —                                   |
 | `@composurecdk/organizations`  | `organizationalUnitName`     | `constraints.validate.organizationalUnitName`     | —                                   |

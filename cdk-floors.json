@@ -30,8 +30,8 @@
       "gatedBy": "aws-iam.PolicyStatement.resources getter used by statement-builder.test.ts (introduced 2.26.0); also Match.stringLikeRegexp used by role-builder.test.ts (2.9.0)"
     },
     "logs": {
-      "floor": "2.1.0",
-      "gatedBy": "aws-cdk-lib ESM subpath exports (aws-cdk-lib/aws-logs). Note LogGroupBuilderProps.encryptionKey deliberately re-declares the prop as Resolvable<NonNullable<LogGroupProps[\"encryptionKey\"]>> rather than naming a key interface: CDK widened this prop from kms.IKey to kms.IKeyRef in 2.215.0, so IKey narrows what a consumer above that release can pass and IKeyRef does not exist at this floor. Do not 'simplify' it to either interface without raising the floor — `enforce` runs the unit suite, which does not typecheck, so nothing catches it here."
+      "floor": "2.93.0",
+      "gatedBy": "Annotations.addWarningV2 used by metric-filter-alarm-guard.ts (introduced 2.93.0); also aws-cdk-lib ESM subpath exports (aws-cdk-lib/aws-logs, 2.1.0). MetricFilterBuilderProps.logGroup re-declares its prop from MetricFilterProps for the same reason as encryptionKey below. Note LogGroupBuilderProps.encryptionKey deliberately re-declares the prop as Resolvable<NonNullable<LogGroupProps[\"encryptionKey\"]>> rather than naming a key interface: CDK widened this prop from kms.IKey to kms.IKeyRef in 2.215.0, so IKey narrows what a consumer above that release can pass and IKeyRef does not exist at this floor. Do not 'simplify' it to either interface without raising the floor — `enforce` runs the unit suite, which does not typecheck, so nothing catches it here."
     },
     "events": {
       "floor": "2.85.0",

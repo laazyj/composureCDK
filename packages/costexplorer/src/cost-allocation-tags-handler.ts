@@ -13,6 +13,13 @@ export interface CostAllocationTagsProperties {
   readonly TagKeys: readonly string[];
   /** `"true"` to deactivate a key when it leaves the resource, or the resource is deleted. */
   readonly Deactivate: string;
+  /**
+   * How many months before the current one a backfill starts from, `"0"` to
+   * `"12"`, requested when a deploy activates a key it hadn't before.
+   *
+   * @default - no backfill
+   */
+  readonly BackfillMonths?: string;
 }
 
 /** The CloudFormation custom-resource event fields the handler reads. */
@@ -33,7 +40,7 @@ export interface CostAllocationTagStatusError {
   readonly Message?: string;
 }
 
-/** What the handler needs from Cost Explorer, abstracted so the logic is testable. */
+/** What the handler needs from Cost Explorer and the runtime, abstracted so the logic is testable. */
 export interface CostAllocationTagsApi {
   /**
    * Calls `UpdateCostAllocationTagsStatus` with at most 20 entries, and
@@ -42,6 +49,10 @@ export interface CostAllocationTagsApi {
   updateStatus(
     entries: { TagKey: string; Status: "Active" | "Inactive" }[],
   ): Promise<readonly CostAllocationTagStatusError[]>;
+  /** Calls `StartCostAllocationTagBackfill` from `backfillFrom`, an ISO 8601 date. */
+  startBackfill(backfillFrom: string): Promise<unknown>;
+  /** The current time. */
+  now(): Date;
   /** Logs a problem that doesn't fail the deploy. */
   warn(message: string): void;
 }
@@ -54,11 +65,21 @@ export interface CostAllocationTagsApi {
  *
  * Deactivation never fails the deploy. A key that can't be found can't be
  * active, and failing would block the stack's delete or rollback.
+ *
+ * With `BackfillMonths`, a deploy that activates a key it hadn't before then
+ * requests a backfill, so cost data from that month on uses each key's
+ * current status. A backfill AWS refuses, because another ran in the last
+ * 24 hours, is logged rather than failing a deploy whose keys are already
+ * active. `Data.Backfill` reports what happened: `"requested"`, `"refused"`
+ * or `"none"`.
  */
 export async function runCostAllocationTags(
   event: CostAllocationTagsEvent,
   api: CostAllocationTagsApi,
-): Promise<{ PhysicalResourceId: string }> {
+): Promise<{
+  PhysicalResourceId: string;
+  Data?: { Backfill: "requested" | "refused" | "none" };
+}> {
   const PhysicalResourceId = "cost-allocation-tags";
   const { TagKeys: keys, Deactivate } = event.ResourceProperties;
   const listErrors = (errors: readonly CostAllocationTagStatusError[]) =>
@@ -116,5 +137,28 @@ export async function runCostAllocationTags(
 
   const old = event.OldResourceProperties?.TagKeys ?? [];
   await deactivate(old.filter((k) => !keys.includes(k)));
-  return { PhysicalResourceId };
+
+  const { BackfillMonths } = event.ResourceProperties;
+  if (BackfillMonths === undefined || !keys.some((k) => !old.includes(k))) {
+    return { PhysicalResourceId, Data: { Backfill: "none" } };
+  }
+  // The first day of the month, BackfillMonths before the current one, as
+  // the API takes it: no milliseconds.
+  const now = api.now();
+  const backfillFrom =
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - Number(BackfillMonths), 1))
+      .toISOString()
+      .slice(0, 19) + "Z";
+  try {
+    await api.startBackfill(backfillFrom);
+  } catch (error) {
+    if ((error as Error).name !== "BackfillLimitExceededException") throw error;
+    api.warn(
+      `Didn't backfill cost allocation tags: ${(error as Error).message} Request one from the ` +
+        "Billing console's Cost allocation tags page, or with " +
+        "`aws ce start-cost-allocation-tag-backfill`.",
+    );
+    return { PhysicalResourceId, Data: { Backfill: "refused" } };
+  }
+  return { PhysicalResourceId, Data: { Backfill: "requested" } };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/costexplorer",
-  "version": "0.18.4",
+  "version": "0.18.5",
   "description": "Composable AWS Cost Anomaly Detection builders with well-architected defaults and automatic SNS topic and KMS key grants",
   "repository": {
     "type": "git",

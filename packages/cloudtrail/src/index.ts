@@ -9,6 +9,8 @@ export {
   type TrailCloudWatchLogsConfig,
   type TrailLogBucketConfig,
 } from "./trail-builder.js";
+export { IAM_IDENTITY_CHANGES_FILTER_PATTERN } from "./iam-identity-filter-pattern.js";
+export { SECURITY_HUB_FILTER_PATTERNS } from "./security-hub-filter-patterns.js";
 export { DEFAULT_TRAIL_BUCKET_LIFECYCLE_RULES, TRAIL_DEFAULTS } from "./defaults.js";
 export {
   LOG_BUCKET_NOT_GRANTED_WARNING_ID,

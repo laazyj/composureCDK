@@ -33,6 +33,7 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | `@composurecdk/cloudtrail`     | `trailName`                  | `constraints.validate.trailName`                  | —                                   |
 | `@composurecdk/cloudwatch`     | `alarmName`                  | `constraints.validate.alarmName`                  | —                                   |
 | `@composurecdk/costexplorer`   | `accountId`                  | `constraints.validate.accountId`                  | —                                   |
+| `@composurecdk/costexplorer`   | `costAllocationTagKey`       | `constraints.validate.costAllocationTagKey`       | —                                   |
 | `@composurecdk/costexplorer`   | `email`                      | `constraints.validate.email`                      | —                                   |
 | `@composurecdk/costexplorer`   | `monitorName`                | `constraints.validate.monitorName`                | —                                   |
 | `@composurecdk/costexplorer`   | `subscriptionName`           | `constraints.validate.subscriptionName`           | —                                   |

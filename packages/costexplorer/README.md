@@ -2,7 +2,7 @@
 
 > **For coding agents:** before writing or reviewing code with this package, read `docs/agent-rules.md` in `@composurecdk/core` ([online](https://github.com/laazyj/composureCDK/blob/main/packages/core/docs/agent-rules.md)).
 
-Cost Explorer: AWS Cost Anomaly Detection builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
+Cost Explorer: AWS Cost Anomaly Detection and cost allocation tag builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
 [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html) learns your spending patterns and alerts on spend that breaks them. It catches the spike a fixed budget misses, such as a runaway sandbox, without a threshold set in advance. Detection is free; alerts sent through SNS are billed as SNS.
 
@@ -190,9 +190,39 @@ createRuleBuilder().eventPattern({ source: ["aws.ce"], detailType: ["Anomaly Det
 
 See [Using EventBridge with Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/cad-eventbridge.html) for the event's fields.
 
+## Cost Allocation Tags Builder
+
+A tag counts in billing data only once it is activated as a cost allocation tag. Until then, a `byTag(key)` monitor, a budget filtered on the tag and a cost category built from it see nothing, and nothing says so. The builder activates the keys as part of the deploy:
+
+```ts
+import { createCostAllocationTagsBuilder } from "@composurecdk/costexplorer";
+
+createCostAllocationTagsBuilder()
+  .activate(["team", "cost-centre"])
+  .build(stack, "CostAllocationTags");
+```
+
+Give each key exactly as `aws ce list-cost-allocation-tags --region us-east-1` lists it. Keys are case sensitive, and the API needs the prefix the console hides: `aws:createdBy`, or `accountTag/department` for an account tag ([formats](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html#activating-tags-api)). `activate()` calls add up, and a key given twice is activated once.
+
+There is no CloudFormation resource for activation, so the builder deploys a custom resource and a small Lambda, and needs a [bootstrapped](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html) environment. The Lambda calls `ce:UpdateCostAllocationTagsStatus`, the only permission it has. That call succeeds even when it skips keys it can't find, so the Lambda reads the keys it skipped and fails the deploy, naming them.
+
+- **Deploy in the management account.** Activation works only in an organization's management account, or in a standalone account, and applies to the whole account. In a member account the deploy fails with `AccessDeniedException`. Synth can't see the account, so the builder doesn't warn.
+- **Expect the first deploy to fail.** A key can be activated only once a resource carries it, and it can take 24 hours to appear after it is first applied. A deploy that adds the tag to resources and activates it at once fails, and CloudFormation rolls it back. Deploy again the next day. Cost Explorer then shows the tag from its next refresh, up to 24 hours later, with no history from before activation.
+- **Keys stay active by default.** Removing a key from the builder, or removing the builder, leaves it active, because other stacks, reports, budgets and cost categories may depend on it. With `.removalPolicy(RemovalPolicy.DESTROY)`, each key is deactivated when it is removed, even if something else activated it first. Only this setter decides: a stack-wide removal policy, such as `RemovalPolicies.of(stack)`, doesn't reach it. Deactivation never fails the deploy: a key that can't be deactivated is logged and left.
+- **Check the quota.** An account may have 500 active keys, adjustable in Service Quotas. A deploy that would exceed it fails and changes nothing.
+
+| Setter                  | Purpose                                                       |
+| ----------------------- | ------------------------------------------------------------- |
+| `activate(keys)`        | Adds tag keys to activate. `build()` throws if none is added. |
+| `removalPolicy(policy)` | `RETAIN` (the default) or `DESTROY`; see above.               |
+| `tag(key, value)`       | Tags the Lambda's log group.                                  |
+
+The default is exported as `COST_ALLOCATION_TAGS_DEFAULTS`.
+
 ## Before you deploy
 
 - **Enable Cost Explorer** in the management account first.
+- **Activate the tags a monitor reads.** A `byTag(key)` or `forTagValues(key, values)` monitor sees costs only once the key is an active cost allocation tag; see [Cost Allocation Tags Builder](#cost-allocation-tags-builder).
 - **Put monitors in a long-lived account stack.** Monitors watch the account, not an app. Keep them with the account's budgets, in a stack that isn't torn down with an environment ([ALARM-4](https://github.com/laazyj/composureCDK/blob/main/docs/guide/principles.md#alarm-4-account-scoped-components-live-once-per-account-and-region-in-a-stack-that-lives-as-long-as-the-account)).
 - **Expect a delay.** Detection runs about three times a day, on cost data that lags by up to 24 hours. A new monitor can take 24 hours to start, and a service needs 10 days of history before its anomalies are detected.
 - **Know what isn't covered.** Detection analyses only usage charges, on net unblended cost. It doesn't cover AWS Marketplace (apart from Amazon Bedrock third-party models), AWS Support, WorkSpaces, Cost Explorer, Budgets, AWS Shield, Route 53 or ACM. See [Quotas](https://docs.aws.amazon.com/cost-management/latest/userguide/management-limits.html).
@@ -211,5 +241,10 @@ interface AnomalyMonitorBuilderResult {
 interface AnomalySubscriptionBuilderResult {
   subscription: CfnAnomalySubscription;
   topicPolicies: Record<string, TopicPolicy>;
+}
+
+interface CostAllocationTagsBuilderResult {
+  activation: CustomResource; // Custom::CostAllocationTags
+  logGroup: LogGroup; // written by the Lambda and CDK's provider framework
 }
 ```

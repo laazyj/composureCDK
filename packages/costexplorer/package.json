@@ -1,7 +1,7 @@
 {
   "name": "@composurecdk/costexplorer",
   "version": "0.18.5",
-  "description": "Composable AWS Cost Anomaly Detection builders with well-architected defaults and automatic SNS topic and KMS key grants",
+  "description": "Composable AWS Cost Anomaly Detection and cost allocation tag builders with well-architected defaults and automatic SNS topic and KMS key grants",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/laazyj/composureCDK.git",
@@ -42,6 +42,7 @@
   "peerDependencies": {
     "@composurecdk/cloudformation": "^0.18.0",
     "@composurecdk/core": "^0.18.0",
+    "@composurecdk/logs": "^0.18.0",
     "aws-cdk-lib": "^2.182.0",
     "constructs": "^10.0.0"
   },

@@ -389,48 +389,33 @@ Notes:
 
 ### npm publishing setup
 
-Publishing uses [trusted publishers](https://docs.npmjs.com/trusted-publishers/) (OIDC) — no long-lived npm tokens. Trusted publishers cannot be configured until each package exists on the registry, so the first publish must use token or OTP auth.
+Publishing uses [trusted publishers](https://docs.npmjs.com/trusted-publishers/) (OIDC) — no long-lived npm tokens. Trusted publishers cannot be configured until each package exists on the registry, so the first publish is manual, and you confirm it with your npm account's two-factor authentication.
 
 **One-time setup:**
 
 1. Create the `@composurecdk` org on [npmjs.com](https://www.npmjs.com).
 2. Create a GitHub Environment called `npm` on the repository.
-3. Initial publish from a local checkout:
-
-   ```sh
-   # Option A: granular access token, type "Automation" (no OTP prompt),
-   # scoped to the @composurecdk org.
-   npm config set //registry.npmjs.org/:_authToken=YOUR_AUTOMATION_TOKEN
-   npx nx release publish
-   npm config delete //registry.npmjs.org/:_authToken
-
-   # Option B: OTP from authenticator app
-   npm login
-   npx nx release publish --otp=CODE
-   ```
-
+3. Publish each package once, as in step 2 of [Adding a new package](#adding-a-new-package).
 4. Configure a trusted publisher for each package:
 
    ```sh
-   npm trust github @composurecdk/<name> --file release.yml --repo laazyj/composureCDK --env npm --allow-publish
+   npx -y npm@11 trust github @composurecdk/<name> --file release.yml --repo laazyj/composureCDK --env npm --allow-publish
    ```
 
-   `--allow-publish` is required by npm 11.6+ (`npm trust` no longer defaults to a permission). Use `--allow-publish` to match the release flow, which publishes immediately-installable versions; `--allow-stage-publish` would only permit staged publishes that need a separate promotion step.
+   `npm trust` needs npm 11.15 or later, and a permission flag. Use `--allow-publish` to match the release flow, which publishes immediately-installable versions; `--allow-stage-publish` would only permit staged publishes that need a separate promotion step.
 
-**Adding a new package:**
+#### Adding a new package
 
 1. Add `"publishConfig": { "access": "public" }` to its `package.json`, and do not mark it `private` ([Versioning](#versioning)).
-2. Publish only the new package once. A full `npx nx release publish` also works — nx skips any package whose current version is already on the registry — but naming the project keeps the blast radius to the one package you intend to publish:
+2. Publish the package once, before the next release. In a terminal, from an up-to-date `main` with its dependencies installed:
 
    ```sh
-   # Option A: automation token
-   npm config set //registry.npmjs.org/:_authToken=YOUR_AUTOMATION_TOKEN
-   npx nx run @composurecdk/<name>:nx-release-publish
-   npm config delete //registry.npmjs.org/:_authToken
-
-   # Option B: OTP
-   npx nx run @composurecdk/<name>:nx-release-publish --otp=CODE
+   npx nx build @composurecdk/<name>
+   npx -y npm@11 login
+   npx -y npm@11 publish ./packages/<name>
    ```
+
+   npm asks you to confirm in the browser, where a passkey works, or with a code from an authenticator app. `npx nx release publish` can't show that prompt, so it fails unless you pass a code as `--otp`. Keep the `./`, or npm reads the path as a GitHub repository.
 
 3. Configure its trusted publisher (same `npm trust` command as above).
 

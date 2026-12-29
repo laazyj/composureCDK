@@ -1,3 +1,15 @@
+## 0.18.5 (2026-12-29)
+
+### 🚀 Features
+
+- **cloudtrail:** add a trail builder, with organization trail support ([#1127](https://github.com/laazyj/composureCDK/pull/1127), [#1074](https://github.com/laazyj/composureCDK/issues/1074))
+- **cloudtrail:** add filter patterns for Security Hub and IAM changes ([#1130](https://github.com/laazyj/composureCDK/pull/1130), [#1128](https://github.com/laazyj/composureCDK/issues/1128))
+- **logs:** add a metric filter builder, with alarms ([#1129](https://github.com/laazyj/composureCDK/pull/1129))
+
+### 💀 Thank You
+
+- Jason Duffett
+
 ## 0.18.4 (2026-12-28)
 
 ### 🚀 Features

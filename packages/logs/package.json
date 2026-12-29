@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/logs",
-  "version": "0.18.4",
+  "version": "0.18.5",
   "description": "Composable CloudWatch Logs builders for log groups and metric filters, with secure defaults",
   "repository": {
     "type": "git",

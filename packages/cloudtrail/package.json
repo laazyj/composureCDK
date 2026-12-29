@@ -1,6 +1,6 @@
 {
   "name": "@composurecdk/cloudtrail",
-  "version": "0.18.4",
+  "version": "0.18.5",
   "description": "Composable CloudTrail trail builder with well-architected defaults, organization trails and generated S3 and KMS policies",
   "repository": {
     "type": "git",

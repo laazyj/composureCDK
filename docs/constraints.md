@@ -28,6 +28,9 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | `@composurecdk/budgets`        | `ssmRegion`                  | `constraints.validate.ssmRegion`                  | —                                   |
 | `@composurecdk/cloudformation` | `logicalId`                  | `constraints.validate.logicalId`                  | —                                   |
 | `@composurecdk/cloudformation` | `templateText`               | `constraints.validate.templateText`               | `constraints.sanitize.templateText` |
+| `@composurecdk/cloudtrail`     | `organizationId`             | `constraints.validate.organizationId`             | —                                   |
+| `@composurecdk/cloudtrail`     | `s3KeyPrefix`                | `constraints.validate.s3KeyPrefix`                | —                                   |
+| `@composurecdk/cloudtrail`     | `trailName`                  | `constraints.validate.trailName`                  | —                                   |
 | `@composurecdk/cloudwatch`     | `alarmName`                  | `constraints.validate.alarmName`                  | —                                   |
 | `@composurecdk/costexplorer`   | `accountId`                  | `constraints.validate.accountId`                  | —                                   |
 | `@composurecdk/costexplorer`   | `email`                      | `constraints.validate.email`                      | —                                   |

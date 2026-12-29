@@ -9,6 +9,7 @@
     "cdk-testing": [],
     "cloudformation": ["aws-cloudformation"],
     "cloudfront": ["aws-cloudfront", "aws-cloudfront-origins", "aws-logs"],
+    "cloudtrail": ["aws-cloudtrail"],
     "cloudwatch": ["aws-cloudwatch", "aws-cloudwatch-actions"],
     "core": ["core"],
     "costexplorer": ["aws-ce"],

@@ -23,6 +23,7 @@
     "@composurecdk/budgets": "^0.18.0",
     "@composurecdk/cloudformation": "^0.18.0",
     "@composurecdk/cloudfront": "^0.18.0",
+    "@composurecdk/cloudtrail": "^0.18.0",
     "@composurecdk/cloudwatch": "^0.18.0",
     "@composurecdk/core": "^0.18.0",
     "@composurecdk/costexplorer": "^0.18.0",

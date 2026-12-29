@@ -17,17 +17,26 @@ import { validateCostAllocationTagKey } from "./names.js";
  * single endpoint whatever the Lambda's Region.
  */
 const HANDLER = `
-const { CostExplorerClient, UpdateCostAllocationTagsStatusCommand } = require("@aws-sdk/client-cost-explorer");
+const {
+  CostExplorerClient,
+  StartCostAllocationTagBackfillCommand,
+  UpdateCostAllocationTagsStatusCommand,
+} = require("@aws-sdk/client-cost-explorer");
 ${runCostAllocationTags.toString()}
 exports.handler = async (event) => {
   const ce = new CostExplorerClient({});
   return runCostAllocationTags(event, {
     updateStatus: async (CostAllocationTagsStatus) =>
       (await ce.send(new UpdateCostAllocationTagsStatusCommand({ CostAllocationTagsStatus }))).Errors ?? [],
+    startBackfill: (BackfillFrom) => ce.send(new StartCostAllocationTagBackfillCommand({ BackfillFrom })),
+    now: () => new Date(),
     warn: (message) => console.warn(message),
   });
 };
 `;
+
+/** How many months back AWS lets a backfill start. */
+const MAX_BACKFILL_MONTHS = 12;
 
 /**
  * Configuration for the cost allocation tags builder. Name the keys with
@@ -41,11 +50,24 @@ export interface CostAllocationTagsBuilderProps {
    * @default RemovalPolicy.RETAIN — see {@link COST_ALLOCATION_TAGS_DEFAULTS}
    */
   removalPolicy?: RemovalPolicy.RETAIN | RemovalPolicy.DESTROY;
+  /**
+   * Requests a backfill when a deploy activates a key it hadn't before, so
+   * the key's costs count from the first day of the month `months` before the
+   * current one: `0` for the current month, up to `12`. A backfill applies
+   * every key's current status in the account, not only these keys'.
+   *
+   * @default - no backfill
+   */
+  backfill?: { months: number };
 }
 
 /** The constructs created by the cost allocation tags builder. */
 export interface CostAllocationTagsBuilderResult {
-  /** The `Custom::CostAllocationTags` resource that activates the keys. */
+  /**
+   * The `Custom::CostAllocationTags` resource that activates the keys. Its
+   * `Backfill` attribute says what the last create or update did about a
+   * backfill: `requested`, `refused` or `none`.
+   */
   activation: CustomResource;
   /** The log group that the handler and CDK's provider framework write to. */
   logGroup: LogGroup;
@@ -91,9 +113,19 @@ class CostAllocationTagsBuilder implements Lifecycle<CostAllocationTagsBuilderRe
     context: Record<string, object> = {},
   ): CostAllocationTagsBuilderResult {
     const describe = `CostAllocationTagsBuilder "${id}"`;
-    const { removalPolicy = COST_ALLOCATION_TAGS_DEFAULTS.removalPolicy } = this.props;
+    const { removalPolicy = COST_ALLOCATION_TAGS_DEFAULTS.removalPolicy, backfill } = this.props;
     if (this.#tagKeys.size === 0) {
       throw new Error(`${describe}: name the tag keys to activate with activate().`);
+    }
+    const months = backfill?.months;
+    if (
+      months !== undefined &&
+      (!Number.isInteger(months) || months < 0 || months > MAX_BACKFILL_MONTHS)
+    ) {
+      throw new Error(
+        `${describe}: backfill months must be a whole number from 0 to ${String(MAX_BACKFILL_MONTHS)}, ` +
+          `the furthest back AWS allows, not ${String(months)}.`,
+      );
     }
 
     // Declared so Lambda does not create `/aws/lambda/<name>` on first
@@ -114,7 +146,10 @@ class CostAllocationTagsBuilder implements Lifecycle<CostAllocationTagsBuilderRe
     onEvent.addToRolePolicy(
       new PolicyStatement({
         effect: Effect.ALLOW,
-        actions: ["ce:UpdateCostAllocationTagsStatus"],
+        actions: [
+          "ce:UpdateCostAllocationTagsStatus",
+          ...(months !== undefined ? ["ce:StartCostAllocationTagBackfill"] : []),
+        ],
         resources: ["*"],
       }),
     );
@@ -126,6 +161,7 @@ class CostAllocationTagsBuilder implements Lifecycle<CostAllocationTagsBuilderRe
       properties: {
         TagKeys: [...this.#tagKeys].sort(),
         Deactivate: String(removalPolicy === RemovalPolicy.DESTROY),
+        ...(months !== undefined && { BackfillMonths: String(months) }),
       },
     });
     return { activation, logGroup };

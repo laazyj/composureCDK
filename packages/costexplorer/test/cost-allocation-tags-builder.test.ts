@@ -44,8 +44,9 @@ describe("CostAllocationTagsBuilder", () => {
     template.hasResourceProperties(ACTIVATION, { Deactivate: "true" });
   });
 
-  it("grants the handler only UpdateCostAllocationTagsStatus", () => {
+  it("grants the handler only UpdateCostAllocationTagsStatus, and doesn't backfill, by default", () => {
     const { template } = synth((b) => b.activate(["team"]));
+    template.hasResourceProperties(ACTIVATION, { BackfillMonths: Match.absent() });
     template.hasResourceProperties("AWS::IAM::Policy", {
       PolicyDocument: {
         Statement: [
@@ -53,6 +54,28 @@ describe("CostAllocationTagsBuilder", () => {
         ],
       },
     });
+  });
+
+  it("grants StartCostAllocationTagBackfill, and passes the months, with backfill", () => {
+    const { template } = synth((b) => b.activate(["team"]).backfill({ months: 12 }));
+    template.hasResourceProperties(ACTIVATION, { BackfillMonths: "12" });
+    template.hasResourceProperties("AWS::IAM::Policy", {
+      PolicyDocument: {
+        Statement: [
+          {
+            Action: ["ce:UpdateCostAllocationTagsStatus", "ce:StartCostAllocationTagBackfill"],
+            Effect: "Allow",
+            Resource: "*",
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([-1, 13, 1.5])("throws on backfill months %d", (months) => {
+    expect(() => synth((b) => b.activate(["team"]).backfill({ months }))).toThrow(
+      /backfill months must be a whole number from 0 to 12/,
+    );
   });
 
   it("runs the handler inline on the current Node.js LTS, logging to its own log group", () => {

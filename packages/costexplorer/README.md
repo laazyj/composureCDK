@@ -204,10 +204,10 @@ createCostAllocationTagsBuilder()
 
 Give each key exactly as `aws ce list-cost-allocation-tags --region us-east-1` lists it. Keys are case sensitive, and the API needs the prefix the console hides: `aws:createdBy`, or `accountTag/department` for an account tag ([formats](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html#activating-tags-api)). `activate()` calls add up, and a key given twice is activated once.
 
-There is no CloudFormation resource for activation, so the builder deploys a custom resource and a small Lambda, and needs a [bootstrapped](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html) environment. The Lambda calls `ce:UpdateCostAllocationTagsStatus`, the only permission it has. That call succeeds even when it skips keys it can't find, so the Lambda reads the keys it skipped and fails the deploy, naming them.
+There is no CloudFormation resource for activation, so the builder deploys a custom resource and a small Lambda, and needs a [bootstrapped](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html) environment. The Lambda calls `ce:UpdateCostAllocationTagsStatus`, the only permission it has unless it [backfills](#backfilling-history). That call succeeds even when it skips keys it can't find, so the Lambda reads the keys it skipped and fails the deploy, naming them.
 
 - **Deploy in the management account.** Activation works only in an organization's management account, or in a standalone account, and applies to the whole account. In a member account the deploy fails with `AccessDeniedException`. Synth can't see the account, so the builder doesn't warn.
-- **Expect the first deploy to fail.** A key can be activated only once a resource carries it, and it can take 24 hours to appear after it is first applied. A deploy that adds the tag to resources and activates it at once fails, and CloudFormation rolls it back. Deploy again the next day. Cost Explorer then shows the tag from its next refresh, up to 24 hours later, with no history from before activation.
+- **Expect the first deploy to fail.** A key can be activated only once a resource carries it, and it can take 24 hours to appear after it is first applied. A deploy that adds the tag to resources and activates it at once fails, and CloudFormation rolls it back. Deploy again the next day. Cost Explorer then shows the tag from its next refresh, up to 24 hours later, with no history from before activation unless you [backfill](#backfilling-history).
 - **Keys stay active by default.** Removing a key from the builder, or removing the builder, leaves it active, because other stacks, reports, budgets and cost categories may depend on it. With `.removalPolicy(RemovalPolicy.DESTROY)`, each key is deactivated when it is removed, even if something else activated it first. Only this setter decides: a stack-wide removal policy, such as `RemovalPolicies.of(stack)`, doesn't reach it. Deactivation never fails the deploy: a key that can't be deactivated is logged and left.
 - **Check the quota.** An account may have 500 active keys, adjustable in Service Quotas. A deploy that would exceed it fails and changes nothing.
 
@@ -215,9 +215,28 @@ There is no CloudFormation resource for activation, so the builder deploys a cus
 | ----------------------- | ------------------------------------------------------------- |
 | `activate(keys)`        | Adds tag keys to activate. `build()` throws if none is added. |
 | `removalPolicy(policy)` | `RETAIN` (the default) or `DESTROY`; see above.               |
+| `backfill({ months })`  | Backfills history; see below. Off by default.                 |
 | `tag(key, value)`       | Tags the Lambda's log group.                                  |
 
 The default is exported as `COST_ALLOCATION_TAGS_DEFAULTS`.
+
+### Backfilling history
+
+A newly activated key counts only from its activation. A [backfill](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html) rewrites cost data from the first of an earlier month, so the key's costs count from then:
+
+```ts
+createCostAllocationTagsBuilder()
+  .activate(["team", "cost-centre"])
+  .backfill({ months: 12 }) // from the first of the month a year ago
+  .build(stack, "CostAllocationTags");
+```
+
+`months` counts back from the current month: `0` is the current month, and `12` is as far as AWS goes. The Lambda works out the date when it runs, so the setting stays valid as time passes.
+
+- **A backfill applies to every key in the account,** not only the builder's. It gives each backfilled month every key's _current_ status, so a key deactivated elsewhere loses its history for those months too.
+- **It runs only when a deploy activates a key it hadn't before:** on the first deploy, and when a key is added. A deploy that only removes keys doesn't backfill, but a later one that adds a key does, and it erases the history of any key deactivated meanwhile.
+- **AWS allows one backfill a day.** If another ran in the last 24 hours, or is still running, the Lambda logs the refusal and the deploy succeeds, because the keys are already active. Later deploys don't retry it. Request it again from the Billing console's **Cost allocation tags** page, or with `aws ce start-cost-allocation-tag-backfill`. The activation's `Backfill` attribute records what the deploy did, `requested`, `refused` or `none`, so `new CfnOutput(stack, "Backfill", { value: result.activation.getAttString("Backfill") })` shows it in the deploy's output.
+- **It finishes after the deploy.** Check its progress with `aws ce list-cost-allocation-tag-backfill-history --region us-east-1`.
 
 ## Before you deploy
 

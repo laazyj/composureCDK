@@ -146,7 +146,7 @@ Anyone who reads the logs needs `kms:Decrypt` as well as access to the bucket: g
 
 ## CloudWatch Logs and alerts
 
-`cloudWatchLogs(true)` also delivers events to a log group with `@composurecdk/logs`' defaults, and creates the role CloudTrail writes with. For an organization trail, that is every account's events, billed per GB, so the cost grows with the organization. Pass `configure` to customize the log group, or `logGroup` to use your own, in the trail's account and Region:
+`cloudWatchLogs(true)` also delivers events to a log group with `@composurecdk/logs`' defaults, and creates the role CloudTrail writes with. For an organization trail, that is every account's events, billed per GB, so the cost grows with the organization. A short retention limits only the storage cost; the log files in S3 are the archive. Pass `configure` to customize the log group, or `logGroup` to use your own, in the trail's account and Region:
 
 ```ts
 createTrailBuilder().cloudWatchLogs({
@@ -156,7 +156,67 @@ createTrailBuilder().cloudWatchLogs({
 
 There are two ways to alert on an event:
 
-- **A metric filter and alarm on the log group.** For an organization trail, one log group receives every account's events, so this is the way to alert on member accounts from the management account. AWS lists [filter patterns](https://docs.aws.amazon.com/securityhub/latest/userguide/cloudwatch-controls.html) for changes to IAM policies, root sign-ins and more.
+- **A metric filter and alarm on the log group.** For an organization trail, one log group receives every account's events, so this is the way to alert on member accounts from the management account. The package exports [AWS's patterns](#security-hub-filter-patterns) for changes to IAM policies, root sign-ins and more.
 - **An EventBridge rule,** which costs nothing extra and doesn't need `cloudWatchLogs`. CloudTrail sends events to the default event bus of [each Region](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html), and IAM's arrive in `us-east-1`. A rule in the management account sees that account's own events, such as its root sign-ins and calls to AWS Organizations. AWS doesn't document that member accounts' events reach the management account's bus, so don't rely on it: for those, put a rule in each account.
 
 CloudTrail publishes no metrics AWS recommends alarms for, so the builder creates none.
+
+### Security Hub filter patterns
+
+`SECURITY_HUB_FILTER_PATTERNS` has the pattern AWS prescribes for each of Security Hub's [CloudWatch.1 to CloudWatch.14](https://docs.aws.amazon.com/securityhub/latest/userguide/cloudwatch-controls.html) controls. Use one with [`createMetricFilterBuilder`](https://github.com/laazyj/composureCDK/blob/main/packages/logs/README.md#metric-filter-builder) from `@composurecdk/logs`:
+
+```ts
+const { iamPolicyChanges } = SECURITY_HUB_FILTER_PATTERNS;
+
+compose(
+  {
+    trail: createTrailBuilder()
+      .trailName("organization")
+      .organizationId("o-exampleorgid")
+      .cloudWatchLogs({ configure: (logs) => logs.retention(RetentionDays.THREE_MONTHS) }),
+    iamChanges: createMetricFilterBuilder()
+      .logGroup(ref("trail", (r: TrailBuilderResult) => r.logGroup!))
+      .filterPattern(iamPolicyChanges)
+      .metricNamespace("LogMetrics")
+      .metricName("IamPolicyChanges")
+      .addAlarm("iamPolicyChange", (alarm) =>
+        alarm
+          .metric((filter) => filter.metric({ statistic: "Sum" }))
+          .threshold(1)
+          .greaterThanOrEqual()
+          .description(
+            `An IAM policy changed in one of the organization's accounts. ` +
+              `Matched in the trail's log group by: ${iamPolicyChanges.logPatternString}`,
+          ),
+      ),
+  },
+  { trail: [], iamChanges: ["trail"] },
+);
+```
+
+| Pattern                   | Control       | Matches                                                              |
+| ------------------------- | ------------- | -------------------------------------------------------------------- |
+| `rootUserUsage`           | CloudWatch.1  | Use of the root user                                                 |
+| `unauthorizedApiCalls`    | CloudWatch.2  | API calls denied for lack of permission                              |
+| `consoleSignInWithoutMfa` | CloudWatch.3  | Console sign-ins by an IAM user without MFA                          |
+| `iamPolicyChanges`        | CloudWatch.4  | Changes to IAM policies                                              |
+| `cloudTrailChanges`       | CloudWatch.5  | Trails created, changed, deleted, started or stopped                 |
+| `consoleSignInFailures`   | CloudWatch.6  | Failed console sign-ins                                              |
+| `kmsKeyDisabledOrDeleted` | CloudWatch.7  | Customer managed keys disabled or scheduled for deletion             |
+| `s3BucketPolicyChanges`   | CloudWatch.8  | Changes to S3 bucket policies, ACLs, CORS, lifecycle and replication |
+| `configChanges`           | CloudWatch.9  | Changes to AWS Config recording and delivery                         |
+| `securityGroupChanges`    | CloudWatch.10 | Changes to security groups                                           |
+| `networkAclChanges`       | CloudWatch.11 | Changes to network ACLs                                              |
+| `networkGatewayChanges`   | CloudWatch.12 | Changes to customer and internet gateways                            |
+| `routeTableChanges`       | CloudWatch.13 | Changes to route tables                                              |
+| `vpcChanges`              | CloudWatch.14 | Changes to VPCs, VPC peering and ClassicLink                         |
+
+- **The pattern alone doesn't pass a control.** AWS's steps also need an alarm that notifies an SNS topic with at least one subscription. Add the topic with [`alarmActionsPolicy`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudwatch/README.md#alarmactionspolicy). With an organization trail, Security Hub reports `NO_DATA` for these controls in member accounts.
+- **Don't edit a pattern to match more events.** Every control but CloudWatch.4 and CloudWatch.13 fails unless the pattern is exact. Add a second metric filter with your own pattern.
+- **The alarm says only that something matched,** not what, or in which account. The example puts the pattern in the alarm's [description](https://github.com/laazyj/composureCDK/blob/main/packages/logs/README.md#alarms), so whoever gets the email can search the log group for the event. To name the account in the alarm, give the filter an account dimension, such as `$.recipientAccountId`, and add an alarm for each account. AWS only lets a dimension use a field the pattern names, so add `&& ($.recipientAccountId = "*")` to a pattern of your own. Each account is then [billed as a custom metric](https://github.com/laazyj/composureCDK/blob/main/packages/logs/README.md#dimensions).
+
+### Other IAM changes
+
+`iamPolicyChanges` matches changes to policies only. `IAM_IDENTITY_CHANGES_FILTER_PATTERN` matches the changes to who can get in: roles and their trust policies, users, access keys, console passwords and identity providers. It also matches `SetDefaultPolicyVersion`, which changes the version of a policy that applies. The two have no event in common, so for alerts on both, use a metric filter for each.
+
+This list is ours, not one AWS prescribes, and no Security Hub control checks for it. It leaves out rarer changes, such as SSH keys and service-specific credentials, because it is close to the 1,024 characters a pattern can have. That also leaves no room for it in an alarm's description, so describe it in words there. The list can change between releases, as IAM adds actions.

@@ -4,7 +4,12 @@
 
 CloudWatch Logs builders for [ComposureCDK](https://github.com/laazyj/composureCDK/blob/main/README.md).
 
-This package provides a fluent builder for CloudWatch log groups with secure, AWS-recommended defaults. It wraps the CDK [LogGroup](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.LogGroup.html) construct — refer to the CDK documentation for the full set of configurable properties.
+This package provides fluent builders with AWS-recommended defaults:
+
+- [Log groups](#log-group-builder), wrapping the CDK [LogGroup](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.LogGroup.html) construct.
+- [Metric filters](#metric-filter-builder), which turn matching log events into a metric an alarm can watch, wrapping the CDK [MetricFilter](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.MetricFilter.html) construct.
+
+Refer to the CDK documentation for the full set of configurable properties.
 
 ## Log Group Builder
 
@@ -90,3 +95,86 @@ new ResourcePolicy(stack, "ServiceLogsPolicy", {
   ],
 });
 ```
+
+## Metric Filter Builder
+
+A metric filter adds to a CloudWatch metric each time a log event matches its pattern:
+
+```ts
+import { compose, ref } from "@composurecdk/core";
+import {
+  createLogGroupBuilder,
+  createMetricFilterBuilder,
+  type LogGroupBuilderResult,
+} from "@composurecdk/logs";
+import { FilterPattern } from "aws-cdk-lib/aws-logs";
+
+compose(
+  {
+    logs: createLogGroupBuilder(),
+    errors: createMetricFilterBuilder()
+      .logGroup(ref<LogGroupBuilderResult>("logs").get("logGroup"))
+      .filterPattern(FilterPattern.stringValue("$.level", "=", "ERROR"))
+      .metricNamespace("MyApp")
+      .metricName("Errors")
+      .addAlarm("errors", (alarm) =>
+        alarm
+          .metric((filter) => filter.metric({ statistic: "Sum" }))
+          .threshold(1)
+          .greaterThanOrEqual()
+          .description("The application logged an error."),
+      ),
+  },
+  { logs: [], errors: ["logs"] },
+);
+```
+
+`logGroup`, `filterPattern`, `metricNamespace` and `metricName` are required. Every other [MetricFilterProps](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.MetricFilterProps.html) property is a setter too. The build result has the `metricFilter` and its `alarms`.
+
+The builder checks the pattern's length and the filter, metric and namespace names at synth. The same checks are exported as `constraints.validate` (`filterPattern`, `metricFilterName`, `metricName` and `metricNamespace`). The builder doesn't check the pattern's [syntax](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html). A filter only sees events that arrive after it is created, so try the pattern on existing logs with `aws logs filter-log-events --filter-pattern`.
+
+### Metric filter defaults
+
+| Property       | Default | Rationale                                                                                                                                                                                        |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultValue` | `0`     | Leaves [no gaps](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntaxForMetricFilters.html) while logs arrive without a match. Yields to [`dimensions`](#dimensions). |
+
+It is exported as `METRIC_FILTER_DEFAULTS`. When `metricValue` reads a number from the log, such as `$.latency`, those zeros pull down the average and the minimum. Turn the default off with `.defaultValue(undefined)`.
+
+### Alarms
+
+There are no recommended alarms, because what a match means depends on the pattern. Add your own with [`addAlarm` or `addAlarms`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudwatch/README.md#custom-alarms), and route them with [`alarmActionsPolicy`](https://github.com/laazyj/composureCDK/blob/main/packages/cloudwatch/README.md#alarmactionspolicy).
+
+**Count matches with `Sum`.** `filter.metric()` averages by default, and the zeros from `defaultValue` can pull the average below a threshold of 1, so the alarm would miss matches.
+
+**A quiet log group counts as OK.** The default value is only reported while logs arrive, so with no logs there is no data. Alarms from `addAlarm` treat missing data as not breaching unless you set `treatMissingData`.
+
+**Say what matched.** A notification has the alarm's description but not the log event. Put the pattern in the `description`, which can have 1,024 characters, and whoever gets the notification can paste it into the log group's search.
+
+### Dimensions
+
+`dimensions` splits the metric by up to three fields the pattern names:
+
+```ts
+createMetricFilterBuilder()
+  // …
+  .filterPattern(FilterPattern.exists("$.errorCode"))
+  .dimensions({ ErrorCode: "$.errorCode" })
+  .addAlarm("accessDenied", (alarm) =>
+    alarm
+      .metric((filter) =>
+        filter.metric({ statistic: "Sum", dimensionsMap: { ErrorCode: "AccessDenied" } }),
+      )
+      .threshold(1)
+      .greaterThanOrEqual(),
+  );
+```
+
+- **An alarm must name a value for every dimension,** as above. The metric doesn't exist without its dimensions, so an alarm that leaves one out never gets data. By default it shows OK forever. The builder warns about it at synth, with `METRIC_FILTER_ALARM_DIMENSIONS_WARNING_ID`.
+- **Each distinct value is billed as a separate custom metric.** Don't use a field with many values, such as an IP address or request ID. CloudWatch Logs may disable a filter that produces [1,000 different name and value pairs in an hour](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutMetricFilter.html).
+- **There is no default value.** AWS doesn't allow one with dimensions, so the builder leaves its `0` out, and throws if you set both.
+
+### Limits
+
+- The log group must be in the [Standard log class](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html).
+- A log group can have [100 metric filters](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutMetricFilter.html), and five regular expressions across its filter patterns, with at most two in one pattern.

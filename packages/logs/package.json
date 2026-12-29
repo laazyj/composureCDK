@@ -1,7 +1,7 @@
 {
   "name": "@composurecdk/logs",
   "version": "0.18.4",
-  "description": "Composable CloudWatch log group builder with secure defaults",
+  "description": "Composable CloudWatch Logs builders for log groups and metric filters, with secure defaults",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/laazyj/composureCDK.git",
@@ -22,6 +22,7 @@
     "cloudwatch-logs",
     "logs",
     "log-group",
+    "metric-filter",
     "logging"
   ],
   "author": "Jason Duffett (https://github.com/laazyj)",
@@ -41,8 +42,9 @@
   },
   "peerDependencies": {
     "@composurecdk/cloudformation": "^0.18.0",
+    "@composurecdk/cloudwatch": "^0.18.0",
     "@composurecdk/core": "^0.18.0",
-    "aws-cdk-lib": "^2.1.0",
+    "aws-cdk-lib": "^2.93.0",
     "constructs": "^10.0.0"
   },
   "devDependencies": {

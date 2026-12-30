@@ -48,6 +48,7 @@ Cross-cutting tag key/value validation is not listed here; it is applied automat
 | `@composurecdk/organizations`  | `organizationalUnitId`       | `constraints.validate.organizationalUnitId`       | —                                   |
 | `@composurecdk/organizations`  | `organizationalUnitName`     | `constraints.validate.organizationalUnitName`     | —                                   |
 | `@composurecdk/organizations`  | `organizationalUnitParentId` | `constraints.validate.organizationalUnitParentId` | —                                   |
+| `@composurecdk/organizations`  | `organizationId`             | `constraints.validate.organizationId`             | —                                   |
 | `@composurecdk/organizations`  | `policyDescription`          | `constraints.validate.policyDescription`          | —                                   |
 | `@composurecdk/organizations`  | `policyName`                 | `constraints.validate.policyName`                 | —                                   |
 | `@composurecdk/organizations`  | `policyTargetId`             | `constraints.validate.policyTargetId`             | —                                   |

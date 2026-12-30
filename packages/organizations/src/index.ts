@@ -1,5 +1,9 @@
 import type { ConstraintNamespace } from "@composurecdk/cloudformation";
-import { validatePolicyDescription, validatePolicyName } from "./policy-constraints.js";
+import {
+  validateOrganizationId,
+  validatePolicyDescription,
+  validatePolicyName,
+} from "./policy-constraints.js";
 import { validateOrganizationalUnitName } from "./organizational-unit-constraints.js";
 import * as scpGuardrails from "./scp-guardrails.js";
 import {
@@ -17,6 +21,7 @@ export {
   type IDeclarativePolicyBuilder,
 } from "./declarative-policy-builder.js";
 export * as declarative from "./declarative/index.js";
+export * as dataPerimeter from "./rcp-data-perimeter.js";
 export type { DeclarativePolicyContent } from "./declarative/content.js";
 export {
   createResourceControlPolicyBuilder,
@@ -71,6 +76,7 @@ export const constraints = {
     policyTargetId: validatePolicyTargetId,
     organizationalUnitName: validateOrganizationalUnitName,
     organizationalUnitParentId: validateOrganizationalUnitParentId,
+    organizationId: validateOrganizationId,
   },
   sanitize: {},
 } satisfies ConstraintNamespace;

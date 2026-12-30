@@ -3,3 +3,5 @@
 package-lock.json
 **/cdk.out
 **/coverage
+# `attw --pack` (check:exports) writes one into each package, then deletes it.
+**/*.tgz

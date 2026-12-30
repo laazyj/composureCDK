@@ -441,11 +441,6 @@ exports[`fulfilment-workflow-app > matches the expected synthesised template 1`]
                     ],
                   },
                 },
-                "StringEquals": {
-                  "aws:SourceAccount": {
-                    "Ref": "AWS::AccountId",
-                  },
-                },
               },
               "Effect": "Allow",
               "Principal": {

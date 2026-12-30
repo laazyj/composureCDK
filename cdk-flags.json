@@ -122,6 +122,11 @@
       "recommended": true,
       "because": "Logical-name churn only, on a launch template CDK creates internally. No guarantee at stake, and adopting it replaces the resource in any deployed stack."
     },
+    "@aws-cdk/aws-events-targets:awsApiDedicatedFunction": {
+      "status": "no-effect",
+      "recommended": true,
+      "because": "Only the AwsApi target reads it, and packages/events does not wrap that target."
+    },
     "@aws-cdk/aws-events:eventsTargetQueueSameAccount": {
       "status": "no-effect",
       "recommended": true
@@ -197,6 +202,11 @@
     "@aws-cdk/aws-route53-targets:userPoolDomainNameMethodWithoutCustomResource": {
       "status": "no-effect",
       "recommended": true
+    },
+    "@aws-cdk/aws-s3-deployment:modernResource": {
+      "status": "declined",
+      "recommended": true,
+      "because": "Swaps the BucketDeployment handler (a Python Lambda and its AWS CLI layer, in the static-website stack only) for a new Node.js one that CDK leaves off by default until it is proven in practice. Revisit when CDK changes that default."
     },
     "@aws-cdk/aws-s3:createDefaultLoggingPolicy": {
       "status": "no-effect",

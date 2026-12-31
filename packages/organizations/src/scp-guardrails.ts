@@ -1,3 +1,4 @@
+import { type StringConstraint, validateString } from "@composurecdk/cloudformation";
 import { createStatementBuilder, type StatementBuilder } from "@composurecdk/iam";
 
 /**
@@ -83,20 +84,68 @@ export function denyLeaveOrganization(): StatementBuilder {
     .resources(["*"]);
 }
 
+/** Options for {@link denyIamUsers}. */
+export interface DenyIamUsersOptions {
+  /**
+   * IAM user paths, such as `"/arq/"`, whose users the statement leaves out:
+   * a deliberate exception, such as a backup tool that can only sign in with
+   * an access key. Each path is written as a `NotResource` user ARN
+   * (`arn:aws:iam::*:user/arq/*`), so the exemption follows the user, not
+   * the caller.
+   *
+   * A user matches only if it was created with that path, and creating a
+   * user with that path is allowed too.
+   *
+   * @default - no exemption
+   */
+  exceptUserPaths?: string[];
+}
+
 /**
- * Denies creating IAM users, access keys and console passwords, so access
- * goes through IAM Identity Center and roles rather than long-lived
- * credentials. Existing users and keys are not touched.
+ * Denies creating IAM users and every long-lived credential an IAM user can
+ * hold, so access goes through IAM Identity Center and roles: access keys,
+ * console passwords, service-specific credentials (Bedrock API keys,
+ * CodeCommit HTTPS and Keyspaces credentials), CodeCommit SSH keys and X.509
+ * signing certificates. Existing users and credentials are not touched.
  *
+ * `iam:UpdateAccessKey` is left out on purpose: it is also how a leaked key
+ * is deactivated, and an SCP has no condition key for the new status, so
+ * denying it would block incident response.
+ *
+ * @throws If an `exceptUserPaths` entry is not an IAM user path, or is `/`
+ *   alone or has a wildcard, either of which would widen the exemption.
  * @see https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_identities_unique.html
  */
-export function denyIamUsers(): StatementBuilder {
-  return createStatementBuilder()
+export function denyIamUsers(options: DenyIamUsersOptions = {}): StatementBuilder {
+  const paths = options.exceptUserPaths ?? [];
+  for (const path of paths) validateString(path, USER_PATH);
+  const statement = createStatementBuilder()
     .sid("DenyIamUserCreation")
     .deny()
-    .actions(["iam:CreateUser", "iam:CreateAccessKey", "iam:CreateLoginProfile"])
-    .resources(["*"]);
+    .actions([
+      "iam:CreateUser",
+      "iam:CreateAccessKey",
+      "iam:CreateLoginProfile",
+      "iam:CreateServiceSpecificCredential",
+      "iam:UploadSSHPublicKey",
+      "iam:UploadSigningCertificate",
+    ]);
+  return paths.length === 0
+    ? statement.resources(["*"])
+    : statement.notResources(paths.map((path) => `arn:aws:iam::*:user${path}*`));
 }
+
+/** @see https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html */
+const USER_PATH: StringConstraint = {
+  name: "scpGuardrails.denyIamUsers exceptUserPaths entry",
+  // Printable ASCII between slashes, less `*` and `?`: `/` alone would exempt
+  // every user, and a wildcard would widen the exemption past its path.
+  pattern: /^\/[\x21-\x29\x2B-\x3E\x40-\x7E]+\/$/,
+  maxLength: 512,
+  allowed:
+    'a path that starts and ends with "/", is not "/" alone and has no wildcard, e.g. "/arq/"',
+  source: "https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html",
+};
 
 /**
  * Denies turning off, deleting or quietly narrowing CloudTrail, AWS Config

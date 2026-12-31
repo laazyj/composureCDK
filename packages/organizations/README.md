@@ -202,7 +202,7 @@ createResourceControlPolicyBuilder()
   .name("OrgIdentitiesOnly")
   .addStatements([
     createStatementBuilder()
-      .sid("EnforceOrgIdentities")
+      .sid("DenyOutsideOrg")
       .deny()
       .actions(["s3:*", "sqs:*"])
       .resources(["*"])
@@ -216,7 +216,7 @@ createResourceControlPolicyBuilder()
   .build(stack, "OrgIdentitiesOnly");
 ```
 
-The methods are the same as the [SCP builder's](#service-control-policy-builder), and so are the target, name and size checks. `Type` is always `RESOURCE_CONTROL_POLICY`.
+The methods are the same as the [SCP builder's](#service-control-policy-builder), and so are the target, name and size checks. For the common data perimeter statements, use [`dataPerimeter.*`](#data-perimeter-statements) instead of writing them. `Type` is always `RESOURCE_CONTROL_POLICY`.
 
 - **RCPs cover only [the services AWS lists](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html#rcp-supported-services).** The builder doesn't check actions against that list, because it changes.
 - **The quotas are tighter.** A document can be [at most 5,120 characters](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html), and each root, OU and account can have at most 5 RCPs. `RCPFullAWSAccess` always takes one, which leaves 4.
@@ -242,7 +242,43 @@ Leave the principal out. Every RCP statement needs exactly `"Principal": "*"`, a
 - **Name the account in each ARN.** An RCP also applies to principals outside your organization, so `arn:aws:iam::*:role/Admin` exempts a role of that name in any AWS account.
 - **AWS services need their own exemption.** Some services call your resources as a service principal, as CloudTrail does to deliver logs. AWS describes [`aws:PrincipalArn`](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalarn) for IAM principals only, so don't rely on `exceptPrincipals` for these calls. Add `BoolIfExists: { "aws:PrincipalIsAWSService": "false" }` to the statement, as the example does. [That key](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalisawsservice) is false when a service uses a service role, so exempt the role by its ARN. `BoolIfExists` matters: anonymous requests don't carry the key, and with a plain `Bool` the statement would no longer deny them.
 
-AWS publishes [example RCPs](https://github.com/aws-samples/resource-control-policy-examples) and a set for [data perimeters](https://github.com/aws-samples/data-perimeter-policy-examples).
+### Data perimeter statements
+
+`dataPerimeter.*` are curated `Deny` statements for an RCP [data perimeter](https://aws.amazon.com/identity/data-perimeters-on-aws/): only your organization reaches your resources, AWS services reach them only on its behalf, and only over TLS. They follow AWS's [data perimeter](https://github.com/aws-samples/data-perimeter-policy-examples/tree/main/resource_control_policies) and [RCP](https://github.com/aws-samples/resource-control-policy-examples) examples, and are for RCPs only: each leaves the principal out for the builder to add.
+
+```ts
+import {
+  createResourceControlPolicyBuilder,
+  dataPerimeter,
+  target,
+} from "@composurecdk/organizations";
+
+createResourceControlPolicyBuilder()
+  .name("DataPerimeter")
+  .addStatements([
+    dataPerimeter.enforceOrgIdentities({
+      orgId: "o-a1b2c3d4e5",
+      trustedAccounts: ["111122223333"],
+    }),
+    dataPerimeter.enforceConfusedDeputyProtection({ orgId: "o-a1b2c3d4e5" }),
+    dataPerimeter.enforceSecureTransport(),
+  ])
+  .attachTo([target.ou("ou-ab12-cdef3456")])
+  .build(stack, "DataPerimeter");
+```
+
+| Statement                               | Denies                                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enforceOrgIdentities(opts)`            | Access by principals outside `opts.orgId`, unless their account is in `opts.trustedAccounts`. AWS services calling as a service principal are left to the next statement.        |
+| `enforceConfusedDeputyProtection(opts)` | AWS services calling for anyone but `opts.orgId` or a trusted account, where the request names a source account. Services using a role you pass, or a KMS grant, are unaffected. |
+| `enforceSecureTransport(opts?)`         | Access over an unencrypted connection.                                                                                                                                           |
+
+All three together fit in one RCP, inside its 5,120-character limit. If you use `exceptPrincipals`, which covers every statement in the policy, put `enforceSecureTransport` in an RCP of its own.
+
+- **Each covers a list of services** (`dataPerimeter.ORG_IDENTITY_ACTIONS`, `CONFUSED_DEPUTY_ACTIONS` and `SECURE_TRANSPORT_ACTIONS`), as AWS's examples did in December 2026. AWS keeps adding services that support RCPs, so pass `opts.actions` to replace a list until the default catches up.
+- **`orgId` is a validated string.** The organization ID isn't an attribute of anything a member stack creates, so pass it in. A token, such as one read from a `CfnOrganization`, is accepted unchecked.
+- **Exempt deliberately, and roll out on a test OU first.** An identity perimeter breaks access you may rely on. Elastic Load Balancing access logs in some regions, and FinSpace, call with AWS-owned accounts: put those in `trustedAccounts`. A CloudFront origin access identity (OAI) is blocked from an S3 origin: migrate to origin access control, or exempt the OAI's ARN with `exceptPrincipals`. `exceptResourcesTagged: "dp:exclude:identity"` exempts resources tagged with that key set to `"true"`, but anyone who can tag a resource can then exempt it, so limit who can set the tag with an SCP.
+- **Federation isn't covered.** `sts:AssumeRoleWithSAML` and `sts:AssumeRoleWithWebIdentity` carry no organization ID, so `enforceOrgIdentities` leaves them out, as AWS's example does. AWS's examples restrict trusted OIDC providers separately.
 
 ## Declarative Policy Builder
 
@@ -393,4 +429,4 @@ It reads every `AWS::Organizations::Policy` and `AWS::Budgets::BudgetsAction`, h
 
 ## Constraints
 
-`constraints.validate` exposes this package's validators: `policyName`, `policyDescription`, `rootId`, `organizationalUnitId`, `accountId`, `policyTargetId`, `organizationalUnitName` and `organizationalUnitParentId`. See [ADR-0010](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0010-aws-property-constraints.md).
+`constraints.validate` exposes this package's validators: `policyName`, `policyDescription`, `rootId`, `organizationalUnitId`, `accountId`, `policyTargetId`, `organizationalUnitName`, `organizationalUnitParentId` and `organizationId`. See [ADR-0010](https://github.com/laazyj/composureCDK/blob/main/docs/adr/0010-aws-property-constraints.md).

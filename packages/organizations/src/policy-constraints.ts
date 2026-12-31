@@ -34,3 +34,18 @@ export function validatePolicyName(value: string): void {
 export function validatePolicyDescription(value: string): void {
   validateString(value, POLICY_DESCRIPTION);
 }
+
+// Copied from @composurecdk/cloudtrail's constraints.ts rather than exported
+// from there: see Public APIs in AGENTS.md.
+/** @see https://docs.aws.amazon.com/organizations/latest/APIReference/API_Organization.html */
+const ORGANIZATION_ID: StringConstraint = {
+  name: "AWS Organizations organization ID",
+  pattern: /^o-[a-z0-9]{10,32}$/,
+  allowed: '"o-" followed by 10 to 32 lowercase letters or digits',
+  source: "https://docs.aws.amazon.com/organizations/latest/APIReference/API_Organization.html",
+};
+
+/** Validates an organization ID (`o-…`). @throws on invalid input. */
+export function validateOrganizationId(value: string): void {
+  validateString(value, ORGANIZATION_ID);
+}

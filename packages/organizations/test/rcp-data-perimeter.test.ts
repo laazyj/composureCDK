@@ -104,6 +104,115 @@ describe("dataPerimeter", () => {
     });
   });
 
+  describe("enforceTrustedOidcTenants", () => {
+    const GITHUB = "token.actions.githubusercontent.com";
+
+    it("denies a token whose sub isn't trusted, only for that provider's tokens", () => {
+      expect(
+        statementOf(
+          dataPerimeter.enforceTrustedOidcTenants({ provider: GITHUB, values: ["tenant-a"] }),
+        ),
+      ).toEqual({
+        Sid: "EnforceTrustedOIDCTenants",
+        Effect: "Deny",
+        Action: "sts:AssumeRoleWithWebIdentity",
+        Resource: "*",
+        Condition: {
+          StringNotEqualsIfExists: { [`${GITHUB}:sub`]: ["tenant-a"] },
+          Null: { [`${GITHUB}:sub`]: "false" },
+        },
+      });
+    });
+
+    it("matches patterns on another claim, still guarding on sub so a token without the claim is denied", () => {
+      const statement = statementOf(
+        dataPerimeter.enforceTrustedOidcTenants({
+          provider: GITHUB,
+          claim: "repository_owner_id",
+          values: ["123456"],
+          match: "pattern",
+          exceptResourcesTagged: "dp:exclude:identity",
+        }),
+      );
+      expect(statement.Condition).toEqual({
+        StringNotLikeIfExists: {
+          [`${GITHUB}:repository_owner_id`]: ["123456"],
+          "aws:ResourceTag/dp:exclude:identity": "true",
+        },
+        Null: { [`${GITHUB}:sub`]: "false" },
+      });
+    });
+
+    it.each([
+      [
+        "a provider with a scheme",
+        { provider: `https://${GITHUB}`, values: ["x"] },
+        /OIDC provider/,
+      ],
+      [
+        "a provider with a trailing slash",
+        { provider: `${GITHUB}/`, values: ["x"] },
+        /OIDC provider/,
+      ],
+      ["a malformed claim", { provider: GITHUB, claim: "a b", values: ["x"] }, /OIDC claim/],
+      ["no values", { provider: GITHUB, values: [] }, /values must name at least one/],
+      [
+        "a reserved tag key",
+        { provider: GITHUB, values: ["x"], exceptResourcesTagged: "aws:x" },
+        /aws:/,
+      ],
+    ])("rejects %s", (_reason, options, message) => {
+      expect(() => dataPerimeter.enforceTrustedOidcTenants(options)).toThrow(message);
+    });
+  });
+
+  describe("enforceTrustedOidcProviders", () => {
+    it("denies a token from none of the trusted providers", () => {
+      const eks = "oidc.eks.eu-west-2.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE";
+      expect(
+        statementOf(
+          dataPerimeter.enforceTrustedOidcProviders(["token.actions.githubusercontent.com", eks]),
+        ),
+      ).toEqual({
+        Sid: "EnforceTrustedOIDCProviders",
+        Effect: "Deny",
+        Action: "sts:AssumeRoleWithWebIdentity",
+        Resource: "*",
+        Condition: {
+          Null: { "token.actions.githubusercontent.com:sub": "true", [`${eks}:sub`]: "true" },
+        },
+      });
+    });
+
+    it("rejects an empty or malformed provider list", () => {
+      expect(() => dataPerimeter.enforceTrustedOidcProviders([])).toThrow(
+        /providers must name at least one value/,
+      );
+      expect(() => dataPerimeter.enforceTrustedOidcProviders(["https://x.example"])).toThrow(
+        /OIDC provider/,
+      );
+    });
+  });
+
+  it("builds the OIDC statements into a resource control policy", () => {
+    const { Statement } = contentOf(
+      buildAndSynth((b) =>
+        b.addStatements([
+          dataPerimeter.enforceTrustedOidcTenants({
+            provider: "token.actions.githubusercontent.com",
+            values: ["repo:my-org/*"],
+            match: "pattern",
+          }),
+          dataPerimeter.enforceTrustedOidcProviders(["token.actions.githubusercontent.com"]),
+        ]),
+      ),
+    );
+    expect(Statement.map((s) => [s.Sid, s.Principal])).toEqual([
+      ["EnforceTrustedOIDCTenants", "*"],
+      ["EnforceTrustedOIDCProviders", "*"],
+    ]);
+  });
+
   it("replaces the default actions when given its own", () => {
     for (const statement of [
       dataPerimeter.enforceOrgIdentities({ orgId: ORG, actions: ["s3:*"] }),
@@ -141,7 +250,11 @@ describe("dataPerimeter", () => {
       ["a malformed organization ID", { orgId: "o-short" }, /organization ID "o-short" is invalid/],
       ["a malformed trusted account", { orgId: ORG, trustedAccounts: ["1234"] }, /account ID/],
       ["a reserved tag key", { orgId: ORG, exceptResourcesTagged: "aws:x" }, /aws:/],
-      ["an empty actions list", { orgId: ORG, actions: [] }, /actions must name at least one/],
+      [
+        "an empty actions list",
+        { orgId: ORG, actions: [] },
+        /actions must name at least one value/,
+      ],
     ])("%s", (_reason, options, message) => {
       expect(() => dataPerimeter.enforceOrgIdentities(options)).toThrow(message);
       expect(() => dataPerimeter.enforceConfusedDeputyProtection(options)).toThrow(message);
@@ -149,7 +262,7 @@ describe("dataPerimeter", () => {
 
     it("an empty actions list for secure transport", () => {
       expect(() => dataPerimeter.enforceSecureTransport({ actions: [] })).toThrow(
-        /dataPerimeter.enforceSecureTransport: actions must name at least one/,
+        /dataPerimeter.enforceSecureTransport: actions must name at least one value/,
       );
     });
   });

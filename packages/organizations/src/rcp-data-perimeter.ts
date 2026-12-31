@@ -1,4 +1,4 @@
-import { validateTag } from "@composurecdk/cloudformation";
+import { type StringConstraint, validateString, validateTag } from "@composurecdk/cloudformation";
 import { createStatementBuilder, type StatementBuilder } from "@composurecdk/iam";
 import { validateOrganizationId } from "./policy-constraints.js";
 import { validateAccountId } from "./target.js";
@@ -6,7 +6,8 @@ import { validateAccountId } from "./target.js";
 /**
  * Curated `Deny` statements for a resource control policy data perimeter:
  * only your organization's identities reach your resources, AWS services
- * reach them only on your organization's behalf, and only over TLS. Each
+ * reach them only on your organization's behalf, only over TLS, and only
+ * trusted OIDC identities assume your roles. Each
  * factory returns a fresh statement builder, without a principal: the
  * resource control policy builder adds the `"Principal": "*"` an RCP needs.
  *
@@ -213,6 +214,126 @@ export function enforceSecureTransport(
     .conditions({ BoolIfExists: { "aws:SecureTransport": "false" } });
 }
 
+/** Options for {@link enforceTrustedOidcTenants}. */
+export interface EnforceTrustedOidcTenantsOptions {
+  /**
+   * The OIDC provider, as its condition keys name it: the issuer URL without
+   * `https://`, such as `"token.actions.githubusercontent.com"`.
+   */
+  provider: string;
+  /**
+   * The trusted values of {@link claim}: exact values, or patterns when
+   * {@link match} is `"pattern"`.
+   */
+  values: string[];
+  /**
+   * The token claim to compare. Only `sub` is shown to work in an RCP, in
+   * AWS's example. IAM evaluates other claims in role trust policies, such as
+   * GitHub's `repository_owner_id`; test that an RCP does too before relying
+   * on one.
+   *
+   * @default "sub"
+   */
+  claim?: string;
+  /**
+   * `"exact"` compares with `StringNotEqualsIfExists`; `"pattern"` with
+   * `StringNotLikeIfExists`, so `*` and `?` match, as a GitHub `sub` needs
+   * (`repo:my-org/*`).
+   *
+   * @default "exact"
+   */
+  match?: "exact" | "pattern";
+  /**
+   * As for {@link OrganizationPerimeterOptions.exceptResourcesTagged}.
+   *
+   * @default - no tag exempts a resource
+   */
+  exceptResourcesTagged?: string;
+}
+
+/**
+ * Denies assuming a role with a web identity token from `provider` unless the
+ * token's claim matches a trusted value: a backstop for role trust policies
+ * that trust the provider too loosely, such as one that would accept any
+ * GitHub repository's workflow.
+ *
+ * It applies to every token from `provider`, because every OIDC token has a
+ * `sub`, and denies one that lacks {@link EnforceTrustedOidcTenantsOptions.claim}.
+ *
+ * Each provider needs a statement of its own, and Sids are unique within a
+ * policy, so give the second and later ones a Sid of their own with `.sid()`.
+ *
+ * @throws If the provider, claim or tag key is malformed, or `values` is
+ *   empty.
+ * @see https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/resource_control_policies/identity_perimeter_rcp.json
+ */
+export function enforceTrustedOidcTenants(
+  options: EnforceTrustedOidcTenantsOptions,
+): StatementBuilder {
+  const { provider, values, claim = "sub", match = "exact", exceptResourcesTagged } = options;
+  validateString(provider, OIDC_PROVIDER);
+  validateString(claim, OIDC_CLAIM);
+  requireSome("enforceTrustedOidcTenants", "values", values);
+  return createStatementBuilder()
+    .sid("EnforceTrustedOIDCTenants")
+    .deny()
+    .actions(["sts:AssumeRoleWithWebIdentity"])
+    .resources(["*"])
+    .conditions({
+      [match === "pattern" ? "StringNotLikeIfExists" : "StringNotEqualsIfExists"]: {
+        [`${provider}:${claim}`]: [...values],
+        ...exemptTag(exceptResourcesTagged),
+      },
+      // On sub, not the compared claim: a token without that claim is then
+      // denied, where a guard on the claim itself would let it through.
+      Null: { [`${provider}:sub`]: "false" },
+    });
+}
+
+/**
+ * Denies assuming a role with a web identity token from any OIDC provider not
+ * in `providers`.
+ *
+ * Every web identity federation counts, so list each provider your accounts
+ * use: an Amazon Cognito identity pool (`cognito-identity.amazonaws.com`),
+ * and each EKS cluster's own provider for IAM roles for service accounts
+ * (`oidc.eks.<region>.amazonaws.com/id/<id>`).
+ *
+ * @throws If a provider is malformed, or `providers` is empty.
+ * @see https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/resource_control_policies/identity_perimeter_rcp.json
+ */
+export function enforceTrustedOidcProviders(providers: string[]): StatementBuilder {
+  requireSome("enforceTrustedOidcProviders", "providers", providers);
+  for (const provider of providers) validateString(provider, OIDC_PROVIDER);
+  return createStatementBuilder()
+    .sid("EnforceTrustedOIDCProviders")
+    .deny()
+    .actions(["sts:AssumeRoleWithWebIdentity"])
+    .resources(["*"])
+    .conditions({
+      // The keys are ANDed: denied when the token is from none of them.
+      Null: Object.fromEntries(providers.map((provider) => [`${provider}:sub`, "true"])),
+    });
+}
+
+const OIDC_PROVIDER: StringConstraint = {
+  name: "dataPerimeter OIDC provider",
+  pattern: /^[A-Za-z0-9.-]+(?:\/[A-Za-z0-9._~-]+)*$/,
+  maxLength: 255,
+  allowed:
+    'the issuer URL without "https://" or a trailing "/", e.g. "token.actions.githubusercontent.com"',
+  source:
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html",
+};
+
+const OIDC_CLAIM: StringConstraint = {
+  name: "dataPerimeter OIDC claim",
+  pattern: /^[A-Za-z0-9_.-]+$/,
+  allowed: 'a claim name such as "sub" or "repository_owner_id"',
+  source:
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html",
+};
+
 /**
  * The condition that leaves trusted callers out: the organization, the
  * trusted accounts and any exempt tag. Under one `IfExists` operator the
@@ -226,13 +347,10 @@ function notTrusted(
 ): Record<string, unknown> {
   validateOrganizationId(orgId);
   trustedAccounts.forEach(validateAccountId);
-  if (exceptResourcesTagged !== undefined) validateTag(exceptResourcesTagged, "true");
   return {
     [orgKey]: orgId,
     ...(trustedAccounts.length > 0 ? { [accountKey]: [...trustedAccounts] } : {}),
-    ...(exceptResourcesTagged === undefined
-      ? {}
-      : { [`aws:ResourceTag/${exceptResourcesTagged}`]: "true" }),
+    ...exemptTag(exceptResourcesTagged),
   };
 }
 
@@ -241,8 +359,19 @@ function actionsOf(
   actions: string[] | undefined,
   defaults: readonly string[],
 ): string[] {
-  if (actions?.length === 0) {
-    throw new Error(`dataPerimeter.${factory}: actions must name at least one action.`);
-  }
+  if (actions !== undefined) requireSome(factory, "actions", actions);
   return actions ?? [...defaults];
+}
+
+/** The condition entry that exempts resources tagged `<key>: "true"`, after checking the key. */
+function exemptTag(key: string | undefined): Record<string, string> {
+  if (key === undefined) return {};
+  validateTag(key, "true");
+  return { [`aws:ResourceTag/${key}`]: "true" };
+}
+
+function requireSome(factory: string, param: string, values: string[]): void {
+  if (values.length === 0) {
+    throw new Error(`dataPerimeter.${factory}: ${param} must name at least one value.`);
+  }
 }

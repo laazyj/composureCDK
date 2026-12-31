@@ -244,7 +244,7 @@ Leave the principal out. Every RCP statement needs exactly `"Principal": "*"`, a
 
 ### Data perimeter statements
 
-`dataPerimeter.*` are curated `Deny` statements for an RCP [data perimeter](https://aws.amazon.com/identity/data-perimeters-on-aws/): only your organization reaches your resources, AWS services reach them only on its behalf, and only over TLS. They follow AWS's [data perimeter](https://github.com/aws-samples/data-perimeter-policy-examples/tree/main/resource_control_policies) and [RCP](https://github.com/aws-samples/resource-control-policy-examples) examples, and are for RCPs only: each leaves the principal out for the builder to add.
+`dataPerimeter.*` are curated `Deny` statements for an RCP [data perimeter](https://aws.amazon.com/identity/data-perimeters-on-aws/): only your organization reaches your resources, AWS services reach them only on its behalf, only over TLS, and only trusted OIDC identities assume your roles. They follow AWS's [data perimeter](https://github.com/aws-samples/data-perimeter-policy-examples/tree/main/resource_control_policies) and [RCP](https://github.com/aws-samples/resource-control-policy-examples) examples, and are for RCPs only: each leaves the principal out for the builder to add.
 
 ```ts
 import {
@@ -278,7 +278,37 @@ All three together fit in one RCP, inside its 5,120-character limit. If you use 
 - **Each covers a list of services** (`dataPerimeter.ORG_IDENTITY_ACTIONS`, `CONFUSED_DEPUTY_ACTIONS` and `SECURE_TRANSPORT_ACTIONS`), as AWS's examples did in December 2026. AWS keeps adding services that support RCPs, so pass `opts.actions` to replace a list until the default catches up.
 - **`orgId` is a validated string.** The organization ID isn't an attribute of anything a member stack creates, so pass it in. A token, such as one read from a `CfnOrganization`, is accepted unchecked.
 - **Exempt deliberately, and roll out on a test OU first.** An identity perimeter breaks access you may rely on. Elastic Load Balancing access logs in some regions, and FinSpace, call with AWS-owned accounts: put those in `trustedAccounts`. A CloudFront origin access identity (OAI) is blocked from an S3 origin: migrate to origin access control, or exempt the OAI's ARN with `exceptPrincipals`. `exceptResourcesTagged: "dp:exclude:identity"` exempts resources tagged with that key set to `"true"`, but anyone who can tag a resource can then exempt it, so limit who can set the tag with an SCP.
-- **Federation isn't covered.** `sts:AssumeRoleWithSAML` and `sts:AssumeRoleWithWebIdentity` carry no organization ID, so `enforceOrgIdentities` leaves them out, as AWS's example does. AWS's examples restrict trusted OIDC providers separately.
+- **Federation isn't in `enforceOrgIdentities`.** `sts:AssumeRoleWithSAML` and `sts:AssumeRoleWithWebIdentity` carry no organization ID, so it leaves them out, as AWS's example does. For OIDC, use the statements below.
+
+#### OIDC federation
+
+Two more statements limit `sts:AssumeRoleWithWebIdentity`, as a backstop for role trust policies. A role that trusts a provider too loosely, such as one that would accept any GitHub repository's workflow, still can't be assumed with a token from outside the tenants you trust.
+
+```ts
+createResourceControlPolicyBuilder()
+  .name("TrustedOidc")
+  .addStatements([
+    dataPerimeter.enforceTrustedOidcTenants({
+      provider: "token.actions.githubusercontent.com",
+      values: ["repo:my-org/*"],
+      match: "pattern",
+    }),
+    dataPerimeter.enforceTrustedOidcProviders(["token.actions.githubusercontent.com"]),
+  ])
+  .attachTo([target.ou("ou-ab12-cdef3456")])
+  .build(stack, "TrustedOidc");
+```
+
+| Statement                           | Denies                                                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `enforceTrustedOidcTenants(opts)`   | A token from `opts.provider` whose `opts.claim` (default `sub`) matches none of `opts.values`, exactly or as patterns. |
+| `enforceTrustedOidcProviders(list)` | A token from any provider not in `list`.                                                                               |
+
+- **A GitHub `sub` needs a pattern.** It changes with the repository, the event and the ref (`repo:my-org/app:ref:refs/heads/main`, `repo:my-org/app:pull_request`), so match it with `match: "pattern"`. A pattern names the owner by name, so it would match a different owner that later registers the name.
+- **Another claim is unverified in an RCP (verify).** IAM evaluates claims such as GitHub's fixed `repository_owner_id` in role trust policies, and `claim` lets you name one. AWS's example only shows `sub` working in an RCP, so test another claim before relying on it: attach the RCP to one test account, with a value that doesn't match your token, and check that assuming the role fails.
+- **The statement guards on `sub`, whichever claim it compares.** Every OIDC token has a `sub`, so a token from the provider that lacks the compared claim is denied, not let through.
+- **One tenant statement per provider.** Sids are unique within a policy, so give the second and later ones their own with `.sid("…")`.
+- **`enforceTrustedOidcProviders` covers every web identity federation.** List each provider your accounts use, including an Amazon Cognito identity pool (`cognito-identity.amazonaws.com`) and each EKS cluster's own provider for IAM roles for service accounts (`oidc.eks.<region>.amazonaws.com/id/<id>`). Leave one out and its roles stop being assumable.
 
 ## Declarative Policy Builder
 
